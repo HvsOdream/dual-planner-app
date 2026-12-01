@@ -337,7 +337,7 @@ mark.hl { background: linear-gradient(transparent 52%, var(--postit) 52%); color
 .legal { display: flex; gap: 16px; justify-content: center; padding: 14px 0 2px; } .legal a { font-size: 12px; color: var(--muted); }
 .acct { display: flex; align-items: center; gap: 10px; min-height: 52px; border-bottom: 1px solid var(--rule); }
 .acct .who { flex: 1; min-width: 0; } .acct .who b { display: block; font-size: 15px; } .acct .who span { font-size: 12px; color: var(--muted); }
-.acts { display: flex; gap: 18px; padding: 10px 0 18px; } .acts button { font-size: 13px; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; padding: 4px 0; } .acts .del { color: var(--check); margin-left: auto; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 10px 0 18px; } .acts button { font-size: 13px; white-space: nowrap; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; padding: 4px 0; } .acts .del { color: var(--check); margin-left: auto; }
 
 /* 일정: 인쇄된 시간 칸처럼 */
 .ev { display: flex; align-items: baseline; gap: 10px; padding-left: 52px; min-height: 38px; padding-top: 9px; font-size: 15px; }
@@ -1001,7 +1001,7 @@ function renderNotis() {
   document.getElementById('notis').innerHTML = h + `<div class="sp"></div>`;
 }
 // 메뉴: 첫 화면은 한 줄씩(현재 상태 + ›), 누르면 그 항목만 있는 쪽으로 들어간다
-const APP_VER = '0.7.110'; // VERSION 파일과 같이 올린다
+const APP_VER = '0.7.111'; // VERSION 파일과 같이 올린다
 let moreSec = '';
 const MORE_SECS = { acct: T('계정'), feats: T('비서 포스트잇'), roles: T('내 역할'), cal: T('캘린더'), notify: T('알림'), cover: T('표지'), conn: T('비서 연결'), digest: T('매일 아침 정리 시작하기'), legal: T('약관·개인정보처리방침') };
 function openSec(k) { moreSec = k; render(); window.scrollTo(0, 0); const p = document.getElementById('p-more'); if (p) p.scrollTop = 0; }
