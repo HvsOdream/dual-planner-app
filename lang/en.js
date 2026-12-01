@@ -962,4 +962,7 @@ window.DP_DICT = {
   "사용 예정": "Up next",
   "결제가 승인을 기다리고 있어요": "Payment is waiting for approval",
   "결제를 마치지 못했어요": "Couldn't finish the payment",
+  "결제를 마치지 못했어요. 잠시 뒤 다시 눌러 주세요": "The payment didn't go through. Please try again in a moment",
+  "돈이 나갔다면 아래 「구매 복원」을 눌러 주세요": "If you were charged, tap “Restore purchase” below",
+  "다시 시도": "Try again",
 };

@@ -189,6 +189,8 @@ a { color: inherit; }
 .sjfe { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; } .sjfe li { font-size: 13.5px; color: var(--ink); display: flex; gap: 8px; } .sjfe li::before { content: '✓'; color: var(--check); font-weight: 900; }
 .sjpr { display: flex; align-items: baseline; gap: 8px; margin: 14px 0 10px; } .sjpr b { font-size: 26px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; } .sjpr span { font-size: 12.5px; color: var(--muted); }
 .sjbuy { width: 100%; height: 54px; border-radius: 12px; background: var(--check); color: #fff; font-size: 17px; font-weight: 800; letter-spacing: .01em; box-shadow: 0 3px 0 rgba(0,0,0,.18); cursor: pointer; } .sjbuy:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.18); } .sjbuy[disabled] { opacity: .6; }
+.sjlegal { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0 0; font-size: 12px; } .sjlegal a, .sjlegal button { color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; font-size: 12px; white-space: nowrap; }
+.sjfail { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: #fdecea; color: var(--ink); font-size: 13.5px; font-weight: 700; line-height: 1.5; } .sjfail span { font-weight: 400; font-size: 12.5px; color: var(--ink-2); }
 .sjnote { margin: 8px 0 0; font-size: 12px; color: var(--muted); text-align: center; }
 .sjstamp { position: absolute; right: 14px; top: 12px; transform: rotate(8deg); border: 2.5px solid var(--check); color: var(--check); border-radius: 8px; padding: 2px 10px; font-size: 15px; font-weight: 900; letter-spacing: .08em; }
 .dgtx { white-space: pre-wrap; font-size: 12.5px; line-height: 1.65; color: var(--ink-2); border: 1px dashed var(--rule); border-radius: 6px; padding: 10px 12px; margin: 2px 0 6px; max-height: 190px; overflow: auto; -webkit-overflow-scrolling: touch; }
@@ -1001,7 +1003,7 @@ function renderNotis() {
   document.getElementById('notis').innerHTML = h + `<div class="sp"></div>`;
 }
 // 메뉴: 첫 화면은 한 줄씩(현재 상태 + ›), 누르면 그 항목만 있는 쪽으로 들어간다
-const APP_VER = '0.7.112'; // VERSION 파일과 같이 올린다
+const APP_VER = '0.7.113'; // VERSION 파일과 같이 올린다
 let moreSec = '';
 const MORE_SECS = { acct: T('계정'), feats: T('비서 포스트잇'), roles: T('내 역할'), cal: T('캘린더'), notify: T('알림'), cover: T('표지'), conn: T('비서 연결'), digest: T('매일 아침 정리 시작하기'), legal: T('약관·개인정보처리방침') };
 function openSec(k) { moreSec = k; render(); window.scrollTo(0, 0); const p = document.getElementById('p-more'); if (p) p.scrollTop = 0; }
@@ -1718,6 +1720,7 @@ function togglePaidPreview() { D.preview = D.preview === 'free' ? 'paid' : D.pre
 const IAP_ID = 'sokji1y';
 let _buy = '', _subMsg = '', _subErr = '', _iapPrice = '', _iapLog = [];
 function ilog(m) { const d = new Date(); _iapLog.push(`${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')} ${m}`); if (_iapLog.length > 14) _iapLog.shift(); const el = document.getElementById('sjLog'); if (el) el.textContent = _iapLog.join('\n'); }
+function sjTap() { sjTap.n = (sjTap.n || 0) + 1; clearTimeout(sjTap.t); sjTap.t = setTimeout(() => { sjTap.n = 0; }, 1500); if (sjTap.n >= 5) { sjTap.n = 0; D.settings = D.settings || {}; D.settings.iapDebug = !D.settings.iapDebug; save(); toast(D.settings.iapDebug ? 'IAP log on' : 'IAP log off'); renderSubPage(); } }
 function ilogListen() { const n = nat(); if (!n || ilogListen._on || !n.addListener) return; ilogListen._on = true; try { n.addListener('iapLog', d => ilog((d && d.m) || '?')); } catch (e) {} }
 function isIOS() { const C = window.Capacitor; return !!(C && C.getPlatform && C.getPlatform() === 'ios'); }
 function iap() { return isIOS() && nat(); }
@@ -1741,7 +1744,7 @@ async function subscribe() {
   render();
   if (_subMsg === 'done') { toast(T('1년치 속지를 끼웠어요 · {a}까지', { a: D.sub.until.replace(/-/g, '.') })); const el = document.getElementById('subP'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
   else if (st === 'canceled') toast(T('결제를 닫았어요') + (_subErr ? ' · ' + _subErr : ''));
-  else { toast(_subMsg === 'pending' ? T('결제가 승인을 기다리고 있어요') : T('결제를 마치지 못했어요') + (_subErr ? ' · ' + _subErr : ' · ' + st)); const el = document.getElementById('subP'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }
+  else toast(_subMsg === 'pending' ? T('결제가 승인을 기다리고 있어요') : T('결제를 마치지 못했어요')); }
 async function subRestore() {
   if (!iap()) { toast(isNative() ? T('이 기기에서는 아직 속지를 살 수 없어요') : T('속지는 앱에서 살 수 있어요')); return; }
   if (_buy) return; _buy = 'restore'; _subMsg = ''; renderSubPage();
@@ -1776,12 +1779,14 @@ function renderSubPage() {
   const krw = !_iapPrice || /₩|원/.test(_iapPrice), perDay = krw ? T('하루 {n}원꼴', { n: Math.round(SUB_YEAR / 365) }) : '';
   const card = (fromDs, untilDs, bought) => `<div class="sjcard">${bought ? `<span class="sjstamp">${fromDs <= td ? T('사용 중') : T('사용 예정')}</span>` : ''}<div class="sjtop"><div class="sjpg" aria-hidden="true"><i></i><i></i><i></i><b></b></div><div class="sjnm"><div class="k">DUAL PLANNER</div><h3>${T('1년치 속지')}</h3><div class="d">${T('{a}부터 {b}까지', { a: fromDs === td ? T('오늘') : sjDot(fromDs), b: sjDot(untilDs) })}${!bought && tl > 0 && !run ? '<br>' + T('한 달치가 끝난 다음 날부터 이어져요') : ''}</div></div></div>
     ${bought ? `<div class="sjnote" style="text-align:left">${T('끝나기 14일 전에 한 번 알려 드려요')}</div>` : `<ul class="sjfe"><li>${T('열두 달 치 오늘 장과 달력')}</li><li>${T('비서 포스트잇과 알림, 계획까지 전부')}</li><li>${T('로그인하면 웹과 다른 기기에서도 이어 써요')}</li></ul>
+    ${_subMsg === 'fail' || _subMsg === 'nostore' ? `<div class="sjfail" role="status">${T('결제를 마치지 못했어요. 잠시 뒤 다시 눌러 주세요')}<br><span>${T('돈이 나갔다면 아래 「구매 복원」을 눌러 주세요')}</span></div>` : ''}
     <div class="sjpr"><b>${subPriceText()}</b><span>${[T('한 번만 결제'), perDay].filter(Boolean).join(' · ')}</span></div>
-    <button class="sjbuy" id="subBuy" ${_buy ? 'disabled' : ''} onclick="subscribe()">${_buy === 'open' ? T('결제 창을 여는 중…') : run ? T('다음 속지 미리 끼우기') : T('1년치 속지 끼우기')}</button>
-    <div class="sjnote">${T('자동으로 다시 결제되지 않아요')}</div>`}</div>`;
+    <button class="sjbuy" id="subBuy" ${_buy ? 'disabled' : ''} onclick="subscribe()">${_buy === 'open' ? T('결제 창을 여는 중…') : _subMsg === 'fail' || _subMsg === 'nostore' ? T('다시 시도') : run ? T('다음 속지 미리 끼우기') : T('1년치 속지 끼우기')}</button>
+    <div class="sjnote" onclick="sjTap()">${T('자동으로 다시 결제되지 않아요')}</div>
+    <div class="sjlegal"><button onclick="subRestore()" ${_buy ? 'disabled' : ''}>${_buy === 'restore' ? T('찾는 중…') : T('구매 복원')}</button><a href="legal/terms.html" target="_blank">${T('이용약관')}</a><a href="legal/privacy.html" target="_blank">${T('개인정보처리방침')}</a></div>`}</div>`;
   const nextH = ahead ? `<div class="lbl" style="margin-top:8px">${T('다음 속지')}</div>${card(D.sub.from, D.sub.until, true)}`
     : `<div class="lbl" style="margin-top:8px">${T('다음 속지')}</div>${queued ? `${card(base, nx.until, true)}<div class="subst" style="font-size:12px">${T('다음 속지는 지금 속지가 한 해 안으로 남았을 때 살 수 있어요')}</div>` : card(base, nx.until, false)}`;
-  const logH = _iapLog.length ? `<pre id="sjLog" style="font-size:10.5px;color:var(--muted);white-space:pre-wrap;margin:6px 0 0">${esc(_iapLog.join('\n'))}</pre>` : '<pre id="sjLog" style="font-size:10.5px;color:var(--muted);white-space:pre-wrap;margin:6px 0 0"></pre>';
+  const logH = !(D.settings && D.settings.iapDebug) ? '<pre id="sjLog" hidden></pre>' : _iapLog.length ? `<pre id="sjLog" style="font-size:10.5px;color:var(--muted);white-space:pre-wrap;margin:6px 0 0">${esc(_iapLog.join('\n'))}</pre>` : '<pre id="sjLog" style="font-size:10.5px;color:var(--muted);white-space:pre-wrap;margin:6px 0 0"></pre>';
   el.innerHTML = `${subMsgHtml()}<div class="lbl">${T('지금 끼운 속지')}</div><div class="subst" style="font-size:16px;font-weight:700;color:var(--ink);margin-bottom:2px">${nowT}</div><div class="subst">${subStatus()}</div>${cal}
     ${nextH}${logH}
     <div class="lbl" style="margin-top:8px">${T('속지가 있는 날짜에는')}</div>
