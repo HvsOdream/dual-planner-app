@@ -235,12 +235,18 @@ public class DualNativePlugin: CAPPlugin, CAPBridgedPlugin {
         Task {
             guard let p = await self.iapProduct(pid) else { call.resolve(["status": "none", "tx": []]); return }
             do {
-                let res = try await p.purchase()
+                // 결제 창은 앱의 창(scene) 위에 띄워야 한다. 창을 안 주면 새 iOS에서는 암호 창만 뜨고 결제 창이 안 뜬 채 끝난다
+                let scene: UIWindowScene? = await MainActor.run {
+                    self.bridge?.viewController?.view.window?.windowScene
+                        ?? UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first { $0.activationState == .foregroundActive }
+                }
+                let res: Product.PurchaseResult
+                if #available(iOS 18.2, *), let sc = scene { res = try await p.purchase(confirmIn: sc) } else { res = try await p.purchase() }
                 switch res {
                 case .success(let v):
                     if case .verified(let t) = v { await t.finish(); call.resolve(["status": "ok", "tx": await self.iapTx(pid)]) }
                     else { call.resolve(["status": "error", "tx": []]) }
-                case .userCancelled: call.resolve(["status": "canceled", "tx": []])
+                case .userCancelled: call.resolve(["status": "canceled", "tx": [], "message": scene == nil ? "no scene" : ""])
                 case .pending: call.resolve(["status": "pending", "tx": []])
                 @unknown default: call.resolve(["status": "error", "tx": []])
                 }
