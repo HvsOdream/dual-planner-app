@@ -960,4 +960,6 @@ window.DP_DICT = {
   "자동으로 다시 결제되지 않아요": "It never renews automatically",
   "사용 중": "In use",
   "사용 예정": "Up next",
+  "결제가 승인을 기다리고 있어요": "Payment is waiting for approval",
+  "결제를 마치지 못했어요": "Couldn't finish the payment",
 };

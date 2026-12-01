@@ -1001,7 +1001,7 @@ function renderNotis() {
   document.getElementById('notis').innerHTML = h + `<div class="sp"></div>`;
 }
 // 메뉴: 첫 화면은 한 줄씩(현재 상태 + ›), 누르면 그 항목만 있는 쪽으로 들어간다
-const APP_VER = '0.7.108'; // VERSION 파일과 같이 올린다
+const APP_VER = '0.7.109'; // VERSION 파일과 같이 올린다
 let moreSec = '';
 const MORE_SECS = { acct: T('계정'), feats: T('비서 포스트잇'), roles: T('내 역할'), cal: T('캘린더'), notify: T('알림'), cover: T('표지'), conn: T('비서 연결'), digest: T('매일 아침 정리 시작하기'), legal: T('약관·개인정보처리방침') };
 function openSec(k) { moreSec = k; render(); window.scrollTo(0, 0); const p = document.getElementById('p-more'); if (p) p.scrollTop = 0; }
@@ -1737,7 +1737,8 @@ async function subscribe() {
   if (st === 'ok') { subApply(r.tx || []); _subMsg = D.sub && D.sub.until ? 'done' : 'fail'; if (_subMsg === 'fail') _subErr = _subErr || 'no transaction'; } else if (st === 'pending') _subMsg = 'pending'; else if (st === 'canceled') _subMsg = ''; else _subMsg = st === 'none' ? 'nostore' : 'fail';
   render();
   if (_subMsg === 'done') { toast(T('1년치 속지를 끼웠어요 · {a}까지', { a: D.sub.until.replace(/-/g, '.') })); const el = document.getElementById('subP'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
-  else if (st === 'canceled') toast(T('결제를 닫았어요')); }
+  else if (st === 'canceled') toast(T('결제를 닫았어요') + (_subErr ? ' · ' + _subErr : ''));
+  else { toast(_subMsg === 'pending' ? T('결제가 승인을 기다리고 있어요') : T('결제를 마치지 못했어요') + (_subErr ? ' · ' + _subErr : ' · ' + st)); const el = document.getElementById('subP'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }
 async function subRestore() {
   if (!iap()) { toast(isNative() ? T('이 기기에서는 아직 속지를 살 수 없어요') : T('속지는 앱에서 살 수 있어요')); return; }
   if (_buy) return; _buy = 'restore'; _subMsg = ''; renderSubPage();

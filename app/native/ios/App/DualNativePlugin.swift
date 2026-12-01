@@ -245,12 +245,12 @@ public class DualNativePlugin: CAPPlugin, CAPBridgedPlugin {
                 switch res {
                 case .success(let v):
                     if case .verified(let t) = v { await t.finish(); call.resolve(["status": "ok", "tx": await self.iapTx(pid)]) }
-                    else { call.resolve(["status": "error", "tx": []]) }
+                    else { call.resolve(["status": "error", "tx": [], "message": "unverified"]) }
                 case .userCancelled: call.resolve(["status": "canceled", "tx": [], "message": scene == nil ? "no scene" : ""])
                 case .pending: call.resolve(["status": "pending", "tx": []])
-                @unknown default: call.resolve(["status": "error", "tx": []])
+                @unknown default: call.resolve(["status": "error", "tx": [], "message": "unknown result"])
                 }
-            } catch { call.resolve(["status": "error", "tx": [], "message": error.localizedDescription]) }
+            } catch { call.resolve(["status": "error", "tx": [], "message": "\(error.localizedDescription) [\(String(describing: error).prefix(120))]"]) }
         }
     }
 
