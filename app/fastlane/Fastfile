@@ -1,18 +1,30 @@
 # DUAL Planner — TestFlight 업로드 (GitHub Actions macOS 러너)
 # 비밀값(레포 Secrets): ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64, APPLE_TEAM_ID,
 #                       MATCH_PASSWORD, MATCH_GIT_BASIC_AUTHORIZATION(base64 "user:PAT", ios-certs 레포 접근용)
+require "base64"
 default_platform(:ios)
 
 platform :ios do
   desc "빌드해서 TestFlight에 올린다"
   lane :beta do
     app_id = ENV.fetch("APP_ID", "com.hvsodream.dualplanner")
+    # 출시용 계정은 .p8 내용 그대로(ASC_KEY_P8), 예전 계정은 base64(ASC_KEY_P8_BASE64).
+    # 붙여 넣다 생기는 흔한 흠(줄바꿈이 \r\n, 한 줄로 붙음, 머리말 빠짐, base64로 넣음)은 여기서 바로잡는다. 키 내용은 찍지 않고 모양만 찍는다.
+    raw = ENV["ASC_KEY_P8"].to_s.strip
+    if raw.empty?
+      key_pem = Base64.decode64(ENV.fetch("ASC_KEY_P8_BASE64"))
+    else
+      raw = Base64.decode64(raw) if !raw.include?("PRIVATE KEY") && (Base64.decode64(raw).include?("PRIVATE KEY") rescue false)
+      body = raw.gsub(/-----[A-Z ]+-----/, "").gsub(/[^A-Za-z0-9+\/=]/, "")
+      UI.message("키 모양: 글자 #{raw.length}, 머리말 #{raw.include?('BEGIN PRIVATE KEY') ? '있음' : '없음'}, 본문 #{body.length}자")
+      UI.user_error!("ASC_KEY_P8_HIBI 값이 .p8 내용이 아닙니다(본문 #{body.length}자, 보통 200자 안팎). .p8 파일을 메모장으로 열어 전체를 다시 붙여 넣으세요") unless body.length.between?(150, 400)
+      key_pem = "-----BEGIN PRIVATE KEY-----\n" + body.scan(/.{1,64}/).join("\n") + "\n-----END PRIVATE KEY-----\n"
+    end
     api_key = app_store_connect_api_key(
       key_id: ENV.fetch("ASC_KEY_ID"),
       issuer_id: ENV.fetch("ASC_ISSUER_ID"),
-      # 출시용 계정은 .p8 내용 그대로(ASC_KEY_P8), 예전 계정은 base64(ASC_KEY_P8_BASE64)
-      key_content: ENV["ASC_KEY_P8"].to_s.strip.empty? ? ENV.fetch("ASC_KEY_P8_BASE64") : ENV["ASC_KEY_P8"],
-      is_key_content_base64: ENV["ASC_KEY_P8"].to_s.strip.empty?,
+      key_content: key_pem,
+      is_key_content_base64: false,
       in_house: false,
     )
     setup_ci
