@@ -365,9 +365,13 @@ async function ui(browser, label, ctxOpts) {
   C('오늘 고르기: 나중에를 누르면 아무것도 안 바꾸고 그날은 다시 안 뜬다', await ev(() => dayOf(today()).pickAt === 'skip' && dayOf(today()).picks.length === 3 && !/오늘 고르기/.test(document.getElementById('today').innerText)));
   await ev(() => { const o = JSON.parse(window._pkS); D.rocks = o.r; D.days = o.d; D.plans = o.p; D.guide = o.g; D.carried = o.c; _pk = null; go('today'); });
   await ev(() => { _dump = 'more'; go('today'); });
+  C('쏟아 적기: 끝에 붙은 오늘·내일을 읽고, 날짜 말은 제목에서 덜고, 선물·준비는 하루 전 마감', await ev(() => { const td = today(), wd = n => '일월화수목금토'[new Date(addDays(td, n) + 'T00:00').getDay()] + '요일';
+    const a = putLine('점검 예산안 공유 오늘'), b = putLine('점검 사진 올리기 내일'), c = putLine('점검 기획안 ' + wd(2)), d = putLine('점검 생신 선물 ' + md(addDays(td, 5))), e = putLine('점검 회고 쓰기');
+    const inDay = (r, ds) => (dayOf(ds).picks || []).includes(r.id);
+    return a.title === '점검 예산안 공유' && inDay(a, td) && b.title === '점검 사진 올리기' && b.due === addDays(td, 1) && inDay(b, addDays(td, 1)) && c.title === '점검 기획안' && d.due === addDays(td, 4) && /선물/.test(d.title) && e.bucket === 'important' && !e.due; }));
   C('쏟아 적기에 [사진 불러오기]가 있고 누르면 찍기·보관함이 나온다', await ev(() => { const l = document.querySelector('#today .scanb'); if (!l || !/사진 불러오기/.test(l.textContent)) return false; l.click(); const m = document.querySelector('#today .scanm'); const ok = !!m && m.querySelectorAll('input[type=file][accept="image/*"]').length === 2 && m.querySelectorAll('input[capture]').length === 1; l.click(); return ok && !document.querySelector('.scanm'); }));
-  C('줄 앞의 A·B·C가 칸이 된다(B는 날짜 칸에 놓지 않고, 날짜 없으면 묻는다)', await ev(() => { const a = putLine('A 점검가 하나'), b = putLine('B 점검나 둘 ' + md(addDays(today(), 3)) + '까지'), c = putLine('C. 점검다 셋'), n = putLine('점검라 넷'), b2 = putLine('B 점검마 다섯');
-    const ok = a.bucket === 'urgent' && a.title === '점검가 하나' && b.bucket === 'important' && !!b.due && !Object.values(D.days).some(d => (d.picks || []).includes(b.id)) && c.bucket === 'light' && c.title === '점검다 셋' && n.bucket === 'urgent';
+  C('줄 앞의 A·B·C가 칸이 된다(B는 날짜 칸에 놓지 않고, 날짜 없으면 묻는다. 표시 없는 날짜 없는 줄은 B)', await ev(() => { const a = putLine('A 점검가 하나'), b = putLine('B 점검나 둘 ' + md(addDays(today(), 3)) + '까지'), c = putLine('C. 점검다 셋'), n = putLine('점검라 넷'), b2 = putLine('B 점검마 다섯');
+    const ok = a.bucket === 'urgent' && a.title === '점검가 하나' && b.bucket === 'important' && !!b.due && !Object.values(D.days).some(d => (d.picks || []).includes(b.id)) && c.bucket === 'light' && c.title === '점검다 셋' && n.bucket === 'important';
     askDues([a, b, b2]); const asked = !!document.getElementById('dpick'); closeDate(true); const fell = b2.bucket === 'light';
     [a, b, c, n, b2].forEach(r => { r._deleted = true; }); return ok && asked && fell; }));
   C('같은 계획의 할 일은 계획 이름 아래로 묶이고, 접으면 한 줄만 보인다', await ev(() => { const now = new Date().toISOString(), pid = 'pl_grp'; D.plans = D.plans || []; D.plans.push({ id: pid, at: now, name: '묶음 점검 계획', goal: '', due: '', how: '', u: now });

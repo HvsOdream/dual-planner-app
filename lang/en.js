@@ -797,7 +797,6 @@ window.DP_DICT = {
   "내일까지: {t} 외 {a}개.": "Due tomorrow: {t} and {a} more.",
   "내일까지: {t}.": "Due tomorrow: {t}.",
   "오늘 {a}개 중 끝 {done} · 일부 진행 {pn}": "{done} of {a} done today · {pn} partly",
-  "날짜만 놓았어요. 급한지 중요한지는 직접 정해요": "I only placed them by date. How urgent or important each one is, is yours to decide",
   "매일 아침 정리 시작하기": "Start the morning roundup",
   "매일 아침 정리": "Morning roundup",
   "매일 아침 7시에 아래를 해 줘.": "Every morning at 7, do the following.",
@@ -965,4 +964,5 @@ window.DP_DICT = {
   "결제를 마치지 못했어요. 잠시 뒤 다시 눌러 주세요": "The payment didn't go through. Please try again in a moment",
   "돈이 나갔다면 아래 「구매 복원」을 눌러 주세요": "If you were charged, tap “Restore purchase” below",
   "다시 시도": "Try again",
+  "이번 주 안의 일은 A, 날짜 없는 일·먼 마감은 B에 두었어요. 칸은 줄을 눌러 바꿔요": "This week's items went to A; undated items and far deadlines went to B. Tap a line to change its box",
 };

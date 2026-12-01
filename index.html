@@ -1003,7 +1003,7 @@ function renderNotis() {
   document.getElementById('notis').innerHTML = h + `<div class="sp"></div>`;
 }
 // 메뉴: 첫 화면은 한 줄씩(현재 상태 + ›), 누르면 그 항목만 있는 쪽으로 들어간다
-const APP_VER = '0.7.113'; // VERSION 파일과 같이 올린다
+const APP_VER = '0.7.114'; // VERSION 파일과 같이 올린다
 let moreSec = '';
 const MORE_SECS = { acct: T('계정'), feats: T('비서 포스트잇'), roles: T('내 역할'), cal: T('캘린더'), notify: T('알림'), cover: T('표지'), conn: T('비서 연결'), digest: T('매일 아침 정리 시작하기'), legal: T('약관·개인정보처리방침') };
 function openSec(k) { moreSec = k; render(); window.scrollTo(0, 0); const p = document.getElementById('p-more'); if (p) p.scrollTop = 0; }
@@ -1311,18 +1311,36 @@ function dumpHtml(kind) {
     <textarea id="dumpIn" class="dump" rows="7" placeholder="${T('금요일까지 보고서 제출&#10;수요일 저녁 학원 픽업&#10;목요일 회의 자료 준비&#10;12/5 원고 마감&#10;미뤄 둔 건강검진 예약&#10;세금 신고 서류 챙기기&#10;엄마한테 전화')}"></textarea>
     <div class="act"><button class="go" onclick="weekDump()">${T('정리해 주세요')}</button>${scanBtn('dumpIn')}${first ? '' : `<button onclick="_dump=null;render()">${T('닫기')}</button>`}</div></div></div>`;
 }
+function stripWhen(x) {
+  return String(x || '').replace(/(?:^|\s)(?:이번\s*주\s*|다음\s*주\s*)?[월화수목금토일]요일(?:\s*(?:까지|전까지|전))?(?=\s|$)/g, ' ')
+    .replace(/(?:^|\s)(?:오늘|내일|모레)(?:\s*(?:까지|전까지))?(?=\s|$)/g, ' ')
+    .replace(/(?:^|\s)\d{1,2}\s*\/\s*\d{1,2}(?:\s*(?:까지|전까지|전))?(?=\s|$)/g, ' ')
+    .replace(/(?:^|\s)\d{1,2}\s*월\s*\d{1,2}\s*일(?:\s*(?:까지|전까지|전))?(?=\s|$)/g, ' ')
+    .replace(/(?:^|\s)(?:오전|오후|아침|저녁|밤)?\s*\d{1,2}\s*시(?:\s*\d{1,2}\s*분|\s*반)?(?:\s*(?:까지|전까지|전))?(?=\s|$)/g, ' ')
+    .replace(/(?:^|\s)\d{1,2}:\d{2}(?:\s*(?:까지|전까지|전))?(?=\s|$)/g, ' ')
+    .replace(/\s{2,}/g, ' ').trim();
+}
 let _dupN = 0; // 한 번에 넣다가 이미 적혀 있어 건너뛴 줄 수
 function putLine(t) {
   t = String(t || '').replace(/^\s*(?:[-–·•*]\s*|\d+[.)]\s+)/, '').trim(); if (!t) return null;
   // 줄 앞의 'A ', 'B ', 'C '는 칸이다(종이에 적은 표시나 비서가 사진을 읽으며 붙인 것). 없으면 A
-  const bm = t.match(/^([ABC])(?:[.):]\s*|\s+)(?=\S)/), bk = bm ? { A: 'urgent', B: 'important', C: 'light' }[bm[1]] : 'urgent'; if (bm) t = t.slice(bm[0].length).trim();
-  const td = today(), r = { id: uid(), week: weekKey(new Date()), bucket: bk, role: '', title: t, due: '', done: false, carry: 0, checks: {}, c: td };
+  const bm = t.match(/^([ABC])(?:[.):]\s*|\s+)(?=\S)/); let bk = bm ? { A: 'urgent', B: 'important', C: 'light' }[bm[1]] : ''; if (bm) t = t.slice(bm[0].length).trim();
+  // 줄 끝의 '오늘·내일·모레'(… 올리기 내일)도 앞에 적은 것과 똑같이 읽는다
+  const tail = t.match(/^(.{2,}?)\s+(오늘|내일|모레)(?:까지)?$/); if (tail) t = tail[2] + (/까지$/.test(t) ? '까지 ' : ' ') + tail[1];
+  const td = today(), r = { id: uid(), week: weekKey(new Date()), bucket: bk || 'urgent', role: '', title: t, due: '', done: false, carry: 0, checks: {}, c: td };
   const pd = parseDue(t), lo = pd ? null : parseDue(t, true), g = pd || lo;
   if (g) { r.due = g.due; if (g.t) r.dueT = g.t; if (pd && pd.cut) r.title = pd.cut; if (g.due > td) r.title = relFix(r.title, g.due, td); }
   // 오늘 칸은 본인이 고른다: '오늘'이라고 적은 일과 오늘이 마감인 일만 오늘에. 이번 주 안의 마감('까지')은 마감 날 칸에 놓고 그 전에는 「곧 마감」에서 보인다. 날짜만 적힌 일은 그날, 먼 마감·날짜 없는 일은 목록에만
   const tdy = !g && /^오늘(?:은|엔|에)?\s+\S/.test(t); if (tdy) r.title = t.replace(/^오늘(?:은|엔|에)?\s+/, '');
   if (pd) { const lead = r.title.replace(/^(?:오늘|내일|모레|(?:다음\s*주\s*)?[월화수목금토일](?:요일)?|\d{1,2}\s*(?:\/|월)\s*\d{1,2}\s*일?)\s*(?:까지|전까지)\s+/, ''); if (lead.length >= 2) r.title = lead; } // 제목 앞머리의 '수요일까지'는 마감 칸에 있으니 덜어 낸다
+  // 선물·준비·예매처럼 그날 '전에' 해 둬야 하는 일('엄마 생신 선물 12/10', 'KTX 예매 12/9')은 적힌 날의 하루 전을 마감으로. 적힌 날은 제목에 남긴다
+  const prep = lo && !lo.t && /선물|준비|예매|챙기|출력|인쇄|포장|구매|사\s*두기/.test(t);
+  if (prep) { const pv = addDays(lo.due, -1); lo.due = pv < td ? td : pv; r.due = lo.due; r.title = t.replace(/^(?:오늘|내일|모레)\s+/, ''); if (/^(?:내일|모레)\s/.test(t)) r.title = relFix(r.title, g.due, td); }
+  // 날짜·시각 말은 칸과 마감에 있으니 제목에서 덜어 낸다('인스타 릴스 기획안 목요일' → '인스타 릴스 기획안', '수요일 3시 에이전시 미팅' → '에이전시 미팅')
+  if (g && !prep) { const cl = stripWhen(r.title); if (cl.length >= 2) r.title = cl; }
   const day = tdy ? td : pd ? (dleft(pd.due) <= 6 ? pd.due : '') : lo ? lo.due : '';
+  // 칸: 적은 칸 표시가 없으면 오늘·이번 주 안에 할 일은 A, 날짜 없는 일·먼 마감은 B(중요한 장기 일). 고르는 건 본인이다
+  if (!bk) bk = day ? 'urgent' : 'important'; r.bucket = bk;
   if (lo) r.on = 1; // 그날 하는 일(마감이 아니라 그날의 일)
   // 시각까지 적힌 그날의 일('목요일 3시 회의')은 약속이다: 그날 일정 칸에 보이고 그 시각 전에 알린다
   if (lo && lo.t) { r.at = lo.due + 'T' + lo.t; r.appt = true; r.bucket = 'light'; r.vol = (curVol() || {}).id; D.rocks.push(r); return r; }
@@ -1344,7 +1362,7 @@ function sheetHtml() {
   const lab = d => !d ? T('할 일 목록에 (필요한 날 오늘로)') : d === td ? T('오늘') : mdw(d);
   const rows = Object.keys(by).sort((a, b) => !a ? 1 : !b ? -1 : a < b ? -1 : 1).map(d => `<div class="shd">${lab(d)}</div>` + by[d].map(r => `<div class="shr"><span class="sht">${esc(r.title)}</span>${r.due ? `<span class="shm">${r.due === d ? (r.on ? (r.dueT || '') : T('{a}마감', { a: (r.dueT ? r.dueT + ' ' : '') })) : T('{due}{b}까지', { due: md(r.due), b: (r.dueT ? ' ' + r.dueT : '') })}</span>` : ''}${!d ? `<button class="pill" style="color:inherit" onclick="pick('${r.id}')">${T('오늘로')}</button>` : ''}</div>`).join('')).join('');
   return `<div class="stickies" style="padding-top:12px"><div class="sticky wide"><div class="who"><span>${T('비서')}</span><span>${T('이렇게 놓았어요 · {n}개', { n: rs.length })}</span></div>${rows}
-    <div class="bev" style="white-space:normal;margin-top:8px">${T('날짜만 놓았어요. 급한지 중요한지는 직접 정해요')}</div>
+    <div class="bev" style="white-space:normal;margin-top:8px">${T('이번 주 안의 일은 A, 날짜 없는 일·먼 마감은 B에 두었어요. 칸은 줄을 눌러 바꿔요')}</div>
     <div class="bev" style="white-space:normal;opacity:.8;margin-top:6px">${offer ? T('알림을 켜면 마감 사흘 전과 전날, 그날 아침에 알려 드려요. 안 열어도 챙길 수 있게요') : T('그날 아침에 알려 드리고, 남은 일은 다음 날로 넘겨 둘게요')}</div>
     <div class="act">${offer ? `<button class="go" onclick="enableNotifs()">${T('알림 켜기')}</button>` : ''}<button onclick="_dump='more';render()">${T('더 적기')}</button><button onclick="D.guide.sheet=null;_save0();render()">${T('떼기')}</button></div></div></div>`;
 }
