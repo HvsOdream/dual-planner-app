@@ -197,6 +197,7 @@ public class DualNativePlugin: CAPPlugin, CAPBridgedPlugin {
     // ── 속지 구매(StoreKit 2). 상품은 자동 갱신 없는 1년 속지 하나. 애플 서명이 확인된 거래만 돌려준다 ──
     // 앱이 떠 있는 동안 밖에서 끝난 거래(가족 승인, 환불 등)를 받아 웹에 알린다
     override public func load() {
+        SKPaymentQueue.default().add(self)
         iapWatch = Task { [weak self] in
             for await r in Transaction.updates {
                 if case .verified(let t) = r { await t.finish() }
@@ -207,6 +208,7 @@ public class DualNativePlugin: CAPPlugin, CAPBridgedPlugin {
     deinit { iapWatch?.cancel() }
 
     // 이 Apple 계정이 산 속지 전부: [{ id, d: "YYYY-MM-DD"(산 날), rv: 환불됨 }]
+    func iapTxPublic(_ pid: String) async -> [[String: Any]] { await iapTx(pid) }
     private func iapTx(_ pid: String) async -> [[String: Any]] {
         let df = DateFormatter(); df.dateFormat = "yyyy-MM-dd"; df.timeZone = .current
         var out: [[String: Any]] = []
@@ -237,6 +239,8 @@ public class DualNativePlugin: CAPPlugin, CAPBridgedPlugin {
         Task {
             guard let p = await self.iapProduct(pid) else { self.ilog("native: no product"); call.resolve(["status": "none", "tx": []]); return }
             self.ilog("native: product \(p.displayPrice) type=\(p.type.rawValue)")
+            let sf = await Storefront.current
+            self.ilog("native: canPay=\(AppStore.canMakePayments) store=\(sf?.countryCode ?? "?")")
             do {
                 // 결제 창은 앱의 창(scene) 위에 띄워야 한다. 창을 안 주면 새 iOS에서는 암호 창만 뜨고 결제 창이 안 뜬 채 끝난다
                 let scene: UIWindowScene? = await MainActor.run {
@@ -251,7 +255,7 @@ public class DualNativePlugin: CAPPlugin, CAPBridgedPlugin {
                 case .success(let v):
                     if case .verified(let t) = v { await t.finish(); call.resolve(["status": "ok", "tx": await self.iapTx(pid)]) }
                     else { call.resolve(["status": "error", "tx": [], "message": "unverified"]) }
-                case .userCancelled: call.resolve(["status": "canceled", "tx": [], "message": scene == nil ? "no scene" : ""])
+                case .userCancelled: self.ilog("native: SK2 canceled → SK1로 다시"); await MainActor.run { self.sk1Buy(pid, call) }
                 case .pending: call.resolve(["status": "pending", "tx": []])
                 @unknown default: call.resolve(["status": "error", "tx": [], "message": "unknown result"])
                 }
@@ -307,5 +311,72 @@ final class AppleSignInDelegate: NSObject, ASAuthorizationControllerDelegate, AS
         let canceled = (error as? ASAuthorizationError)?.code == .canceled
         call.reject(canceled ? "canceled" : error.localizedDescription)
         done()
+    }
+}
+
+
+// ── 예전 방식(StoreKit 1) 결제: StoreKit 2가 결제 창 없이 「취소」를 돌려줄 때 한 번 더 시도하고, 실패하면 SKError 코드를 그대로 알린다 ──
+private var sk1Pending: [String: CAPPluginCall] = [:]
+private var sk1Requests: [SKProductsRequest: String] = [:]
+private final class SK1ReqDelegate: NSObject, SKProductsRequestDelegate {
+    weak var owner: DualNativePlugin?
+    init(_ o: DualNativePlugin) { owner = o }
+    func productsRequest(_ request: SKProductsRequest, didReceive response: SKProductsResponse) {
+        DispatchQueue.main.async {
+            let pid = sk1Requests.removeValue(forKey: request) ?? ""
+            guard let o = self.owner else { return }
+            guard let prod = response.products.first else {
+                o.sk1Log("SK1 no product (invalid=\(response.invalidProductIdentifiers))")
+                if let c = sk1Pending.removeValue(forKey: pid) { c.resolve(["status": "none", "tx": [], "message": "SK1 invalid product"]) }
+                return
+            }
+            o.sk1Log("SK1 product ok, addPayment")
+            SKPaymentQueue.default().add(SKPayment(product: prod))
+        }
+    }
+    func request(_ request: SKRequest, didFailWithError error: Error) {
+        DispatchQueue.main.async {
+            guard let r = request as? SKProductsRequest, let pid = sk1Requests.removeValue(forKey: r) else { return }
+            self.owner?.sk1Log("SK1 request fail \(error.localizedDescription)")
+            if let c = sk1Pending.removeValue(forKey: pid) { c.resolve(["status": "error", "tx": [], "message": "SK1 request: \(error.localizedDescription)"]) }
+        }
+    }
+}
+private var sk1Delegate: SK1ReqDelegate?
+
+extension DualNativePlugin: SKPaymentTransactionObserver {
+    func sk1Log(_ m: String) { notifyListeners("iapLog", data: ["m": "native: " + m]) }
+    @MainActor func sk1Buy(_ pid: String, _ call: CAPPluginCall) {
+        sk1Pending[pid] = call
+        if sk1Delegate == nil { sk1Delegate = SK1ReqDelegate(self) }
+        let req = SKProductsRequest(productIdentifiers: [pid])
+        sk1Requests[req] = pid
+        req.delegate = sk1Delegate
+        req.start()
+    }
+    public func paymentQueue(_ queue: SKPaymentQueue, updatedTransactions transactions: [SKPaymentTransaction]) {
+        for t in transactions {
+            let pid = t.payment.productIdentifier
+            switch t.transactionState {
+            case .purchased, .restored:
+                queue.finishTransaction(t)
+                sk1Log("SK1 \(t.transactionState == .purchased ? "purchased" : "restored")")
+                if let c = sk1Pending.removeValue(forKey: pid) {
+                    Task { c.resolve(["status": "ok", "tx": await self.iapTxPublic(pid)]) }
+                }
+            case .failed:
+                let e = t.error as? SKError
+                sk1Log("SK1 failed code=\(e?.code.rawValue ?? -1) \(t.error?.localizedDescription ?? "")")
+                queue.finishTransaction(t)
+                if let c = sk1Pending.removeValue(forKey: pid) {
+                    c.resolve(["status": e?.code == .paymentCancelled ? "canceled" : "error", "tx": [], "message": "SKError \(e?.code.rawValue ?? -1): \(t.error?.localizedDescription ?? "")"])
+                }
+            case .purchasing: sk1Log("SK1 purchasing…")
+            case .deferred:
+                sk1Log("SK1 deferred")
+                if let c = sk1Pending.removeValue(forKey: pid) { c.resolve(["status": "pending", "tx": []]) }
+            @unknown default: break
+            }
+        }
     }
 }
