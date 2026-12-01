@@ -1001,7 +1001,7 @@ function renderNotis() {
   document.getElementById('notis').innerHTML = h + `<div class="sp"></div>`;
 }
 // 메뉴: 첫 화면은 한 줄씩(현재 상태 + ›), 누르면 그 항목만 있는 쪽으로 들어간다
-const APP_VER = '0.7.109'; // VERSION 파일과 같이 올린다
+const APP_VER = '0.7.110'; // VERSION 파일과 같이 올린다
 let moreSec = '';
 const MORE_SECS = { acct: T('계정'), feats: T('비서 포스트잇'), roles: T('내 역할'), cal: T('캘린더'), notify: T('알림'), cover: T('표지'), conn: T('비서 연결'), digest: T('매일 아침 정리 시작하기'), legal: T('약관·개인정보처리방침') };
 function openSec(k) { moreSec = k; render(); window.scrollTo(0, 0); const p = document.getElementById('p-more'); if (p) p.scrollTop = 0; }
@@ -1716,7 +1716,9 @@ function paid() {
 function togglePaidPreview() { D.preview = D.preview === 'free' ? 'paid' : D.preview === 'paid' ? '' : 'free'; delete D.paidPreview; _save0(); closeMore(); render(); toast(D.preview === 'free' ? T('속지 없는 화면으로 보는 중') : D.preview === 'paid' ? T('속지 끼운 화면으로 보는 중') : T('실제 상태로 보는 중')); }
 // ── 속지 사기: 아이폰은 App Store 앱 내 구입(자동 갱신 없는 1년치 속지 하나). 산 기록은 D.sub.tx에 두고 날짜는 거기서 계산한다 ──
 const IAP_ID = 'sokji1y';
-let _buy = '', _subMsg = '', _subErr = '', _iapPrice = '';
+let _buy = '', _subMsg = '', _subErr = '', _iapPrice = '', _iapLog = [];
+function ilog(m) { const d = new Date(); _iapLog.push(`${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')} ${m}`); if (_iapLog.length > 14) _iapLog.shift(); const el = document.getElementById('sjLog'); if (el) el.textContent = _iapLog.join('\n'); }
+function ilogListen() { const n = nat(); if (!n || ilogListen._on || !n.addListener) return; ilogListen._on = true; try { n.addListener('iapLog', d => ilog((d && d.m) || '?')); } catch (e) {} }
 function isIOS() { const C = window.Capacitor; return !!(C && C.getPlatform && C.getPlatform() === 'ios'); }
 function iap() { return isIOS() && nat(); }
 // 산 날짜 순으로 열두 달씩 잇는다. 한 달치가 남았으면 그 다음 날부터, 끝난 뒤에 사면 산 날부터
@@ -1730,8 +1732,9 @@ function subApply(txs) { const m = new Map(); ((D.sub || {}).tx || []).forEach(t
 async function subSync() { if (!SELL || !iap()) return; try { const r = await nat().iapList({ id: IAP_ID }); if (r && r.price) _iapPrice = r.price; if (subApply((r && r.tx) || [])) render(); else if (tab === 'sub' || rightTab === 'sub') renderSubPage(); } catch (e) {} }
 async function subscribe() {
   if (!iap()) { toast(isNative() ? T('이 기기에서는 아직 속지를 살 수 없어요') : T('속지는 앱에서 살 수 있어요')); return; }
-  if (_buy) return; _buy = 'open'; _subMsg = ''; renderSubPage();
-  let r; try { r = await nat().iapBuy({ id: IAP_ID }); } catch (e) { r = { status: 'error' }; }
+  if (_buy) { ilog('busy: ' + _buy); return; } ilogListen(); _iapLog = []; ilog('tap'); _buy = 'open'; _subMsg = ''; renderSubPage();
+  let r; try { r = await Promise.race([nat().iapBuy({ id: IAP_ID }), new Promise(res => setTimeout(() => res({ status: 'error', message: 'timeout 120s' }), 120000))]); } catch (e) { r = { status: 'error', message: String(e && e.message || e) }; }
+  ilog('js: ' + JSON.stringify({ s: r && r.status, m: r && r.message, n: r && r.tx && r.tx.length }));
   _buy = ''; const st = (r && r.status) || 'error';
   _subErr = (r && r.message) || '';
   if (st === 'ok') { subApply(r.tx || []); _subMsg = D.sub && D.sub.until ? 'done' : 'fail'; if (_subMsg === 'fail') _subErr = _subErr || 'no transaction'; } else if (st === 'pending') _subMsg = 'pending'; else if (st === 'canceled') _subMsg = ''; else _subMsg = st === 'none' ? 'nostore' : 'fail';
@@ -1778,8 +1781,9 @@ function renderSubPage() {
     <div class="sjnote">${T('자동으로 다시 결제되지 않아요')}</div>`}</div>`;
   const nextH = ahead ? `<div class="lbl" style="margin-top:8px">${T('다음 속지')}</div>${card(D.sub.from, D.sub.until, true)}`
     : `<div class="lbl" style="margin-top:8px">${T('다음 속지')}</div>${queued ? `${card(base, nx.until, true)}<div class="subst" style="font-size:12px">${T('다음 속지는 지금 속지가 한 해 안으로 남았을 때 살 수 있어요')}</div>` : card(base, nx.until, false)}`;
+  const logH = _iapLog.length ? `<pre id="sjLog" style="font-size:10.5px;color:var(--muted);white-space:pre-wrap;margin:6px 0 0">${esc(_iapLog.join('\n'))}</pre>` : '<pre id="sjLog" style="font-size:10.5px;color:var(--muted);white-space:pre-wrap;margin:6px 0 0"></pre>';
   el.innerHTML = `${subMsgHtml()}<div class="lbl">${T('지금 끼운 속지')}</div><div class="subst" style="font-size:16px;font-weight:700;color:var(--ink);margin-bottom:2px">${nowT}</div><div class="subst">${subStatus()}</div>${cal}
-    ${nextH}
+    ${nextH}${logH}
     <div class="lbl" style="margin-top:8px">${T('속지가 있는 날짜에는')}</div>
     <div class="subst" style="font-size:13px;line-height:1.8">${T('오늘 장과 달력, 비서 포스트잇과 알림, 계획까지 전부 써요. 처음 한 달치 속지는 값 없이 끼워 드려요')}</div>
     <div class="lbl" style="margin-top:8px">${T('속지가 끝나면')}</div>

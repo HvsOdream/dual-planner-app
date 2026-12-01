@@ -230,18 +230,23 @@ public class DualNativePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     // { id } → { status: ok | canceled | pending | none | error, tx }
+    private func ilog(_ m: String) { notifyListeners("iapLog", data: ["m": m]) }
     @objc func iapBuy(_ call: CAPPluginCall) {
         guard let pid = call.getString("id"), !pid.isEmpty else { call.reject("no id"); return }
+        ilog("native: iapBuy \(pid)")
         Task {
-            guard let p = await self.iapProduct(pid) else { call.resolve(["status": "none", "tx": []]); return }
+            guard let p = await self.iapProduct(pid) else { self.ilog("native: no product"); call.resolve(["status": "none", "tx": []]); return }
+            self.ilog("native: product \(p.displayPrice) type=\(p.type.rawValue)")
             do {
                 // 결제 창은 앱의 창(scene) 위에 띄워야 한다. 창을 안 주면 새 iOS에서는 암호 창만 뜨고 결제 창이 안 뜬 채 끝난다
                 let scene: UIWindowScene? = await MainActor.run {
                     self.bridge?.viewController?.view.window?.windowScene
                         ?? UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first { $0.activationState == .foregroundActive }
                 }
+                self.ilog("native: scene=\(scene == nil ? "nil" : "ok") purchase…")
                 let res: Product.PurchaseResult
                 if #available(iOS 18.2, *), let sc = scene { res = try await p.purchase(confirmIn: sc) } else { res = try await p.purchase() }
+                self.ilog("native: result \(String(describing: res).prefix(80))")
                 switch res {
                 case .success(let v):
                     if case .verified(let t) = v { await t.finish(); call.resolve(["status": "ok", "tx": await self.iapTx(pid)]) }
@@ -250,7 +255,7 @@ public class DualNativePlugin: CAPPlugin, CAPBridgedPlugin {
                 case .pending: call.resolve(["status": "pending", "tx": []])
                 @unknown default: call.resolve(["status": "error", "tx": [], "message": "unknown result"])
                 }
-            } catch { call.resolve(["status": "error", "tx": [], "message": "\(error.localizedDescription) [\(String(describing: error).prefix(120))]"]) }
+            } catch { self.ilog("native: throw \(error)"); call.resolve(["status": "error", "tx": [], "message": "\(error.localizedDescription) [\(String(describing: error).prefix(120))]"]) }
         }
     }
 
