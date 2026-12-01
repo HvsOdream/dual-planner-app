@@ -178,6 +178,19 @@ a { color: inherit; }
 .sticky.blur .tx { filter: blur(4.5px); opacity: .75; user-select: none; pointer-events: none; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .sticky.blur .unlock { position: relative; margin-top: 8px; font-size: 12px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; opacity: .8; }
 .subst { font-size: 14px; color: var(--ink-2); margin: 2px 0 10px; }
+.sjcard { position: relative; margin: 10px 0 6px; padding: 16px 16px 14px; border: 1.5px solid var(--ink); border-radius: 14px; background: var(--white); box-shadow: 0 6px 0 -2px var(--paper-2), 0 6px 0 -0.5px var(--border), 0 12px 0 -4px var(--paper-2), 0 12px 0 -2.5px var(--border); }
+.sjcard .sjtop { display: flex; gap: 14px; align-items: flex-start; }
+.sjpg { flex: none; width: 58px; height: 74px; position: relative; }
+.sjpg i { position: absolute; inset: 0; border: 1.5px solid var(--ink); border-radius: 3px 6px 6px 3px; background: repeating-linear-gradient(var(--paper) 0 9px, var(--rule) 9px 10px); }
+.sjpg i:nth-child(1) { transform: translate(8px, -6px) rotate(4deg); opacity: .5; } .sjpg i:nth-child(2) { transform: translate(4px, -3px) rotate(2deg); opacity: .75; }
+.sjpg i:nth-child(3)::before { content: ''; position: absolute; left: 8px; top: 0; bottom: 0; border-left: 1.5px solid var(--margin); }
+.sjpg b { position: absolute; right: 10px; top: -3px; width: 9px; height: 40px; background: var(--check); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%); }
+.sjnm { flex: 1; min-width: 0; } .sjnm .k { font-size: 11px; font-weight: 800; letter-spacing: .06em; color: var(--check); } .sjnm h3 { margin: 2px 0 2px; font-size: 20px; font-weight: 800; color: var(--ink); } .sjnm .d { font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+.sjfe { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; } .sjfe li { font-size: 13.5px; color: var(--ink); display: flex; gap: 8px; } .sjfe li::before { content: '✓'; color: var(--check); font-weight: 900; }
+.sjpr { display: flex; align-items: baseline; gap: 8px; margin: 14px 0 10px; } .sjpr b { font-size: 26px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; } .sjpr span { font-size: 12.5px; color: var(--muted); }
+.sjbuy { width: 100%; height: 54px; border-radius: 12px; background: var(--check); color: #fff; font-size: 17px; font-weight: 800; letter-spacing: .01em; box-shadow: 0 3px 0 rgba(0,0,0,.18); cursor: pointer; } .sjbuy:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.18); } .sjbuy[disabled] { opacity: .6; }
+.sjnote { margin: 8px 0 0; font-size: 12px; color: var(--muted); text-align: center; }
+.sjstamp { position: absolute; right: 14px; top: 12px; transform: rotate(8deg); border: 2.5px solid var(--check); color: var(--check); border-radius: 8px; padding: 2px 10px; font-size: 15px; font-weight: 900; letter-spacing: .08em; }
 .dgtx { white-space: pre-wrap; font-size: 12.5px; line-height: 1.65; color: var(--ink-2); border: 1px dashed var(--rule); border-radius: 6px; padding: 10px 12px; margin: 2px 0 6px; max-height: 190px; overflow: auto; -webkit-overflow-scrolling: touch; }
 .dgseg { display: flex; border: 1px solid var(--ink-2); border-radius: 8px; overflow: hidden; } .dgseg button { flex: 1; height: 40px; font-size: 14px; color: var(--ink); background: none; } .dgseg button.on { background: var(--ink); color: var(--paper); font-weight: 700; }
 .dgmore { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; margin-top: 14px; border-top: 1px solid var(--rule); font-size: 13.5px; color: var(--ink-2); background: none; text-align: left; }
@@ -988,7 +1001,7 @@ function renderNotis() {
   document.getElementById('notis').innerHTML = h + `<div class="sp"></div>`;
 }
 // 메뉴: 첫 화면은 한 줄씩(현재 상태 + ›), 누르면 그 항목만 있는 쪽으로 들어간다
-const APP_VER = '0.7.106'; // VERSION 파일과 같이 올린다
+const APP_VER = '0.7.107'; // VERSION 파일과 같이 올린다
 let moreSec = '';
 const MORE_SECS = { acct: T('계정'), feats: T('비서 포스트잇'), roles: T('내 역할'), cal: T('캘린더'), notify: T('알림'), cover: T('표지'), conn: T('비서 연결'), digest: T('매일 아침 정리 시작하기'), legal: T('약관·개인정보처리방침') };
 function openSec(k) { moreSec = k; render(); window.scrollTo(0, 0); const p = document.getElementById('p-more'); if (p) p.scrollTop = 0; }
@@ -1703,7 +1716,7 @@ function paid() {
 function togglePaidPreview() { D.preview = D.preview === 'free' ? 'paid' : D.preview === 'paid' ? '' : 'free'; delete D.paidPreview; _save0(); closeMore(); render(); toast(D.preview === 'free' ? T('속지 없는 화면으로 보는 중') : D.preview === 'paid' ? T('속지 끼운 화면으로 보는 중') : T('실제 상태로 보는 중')); }
 // ── 속지 사기: 아이폰은 App Store 앱 내 구입(자동 갱신 없는 1년치 속지 하나). 산 기록은 D.sub.tx에 두고 날짜는 거기서 계산한다 ──
 const IAP_ID = 'sokji1y';
-let _buy = '', _subMsg = '', _iapPrice = '';
+let _buy = '', _subMsg = '', _subErr = '', _iapPrice = '';
 function isIOS() { const C = window.Capacitor; return !!(C && C.getPlatform && C.getPlatform() === 'ios'); }
 function iap() { return isIOS() && nat(); }
 // 산 날짜 순으로 열두 달씩 잇는다. 한 달치가 남았으면 그 다음 날부터, 끝난 뒤에 사면 산 날부터
@@ -1720,8 +1733,11 @@ async function subscribe() {
   if (_buy) return; _buy = 'open'; _subMsg = ''; renderSubPage();
   let r; try { r = await nat().iapBuy({ id: IAP_ID }); } catch (e) { r = { status: 'error' }; }
   _buy = ''; const st = (r && r.status) || 'error';
-  if (st === 'ok') { subApply(r.tx || []); _subMsg = 'done'; } else if (st === 'pending') _subMsg = 'pending'; else if (st === 'canceled') _subMsg = ''; else _subMsg = st === 'none' ? 'nostore' : 'fail';
-  render(); }
+  _subErr = (r && r.message) || '';
+  if (st === 'ok') { subApply(r.tx || []); _subMsg = D.sub && D.sub.until ? 'done' : 'fail'; if (_subMsg === 'fail') _subErr = _subErr || 'no transaction'; } else if (st === 'pending') _subMsg = 'pending'; else if (st === 'canceled') _subMsg = ''; else _subMsg = st === 'none' ? 'nostore' : 'fail';
+  render();
+  if (_subMsg === 'done') { toast(T('1년치 속지를 끼웠어요 · {a}까지', { a: D.sub.until.replace(/-/g, '.') })); const el = document.getElementById('subP'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  else if (st === 'canceled') toast(T('결제를 닫았어요')); }
 async function subRestore() {
   if (!iap()) { toast(isNative() ? T('이 기기에서는 아직 속지를 살 수 없어요') : T('속지는 앱에서 살 수 있어요')); return; }
   if (_buy) return; _buy = 'restore'; _subMsg = ''; renderSubPage();
@@ -1735,30 +1751,32 @@ function ymdOf(ds) { const [y, m, d] = String(ds || '').split('-').map(Number); 
 // 산 속지가 아직 시작 전인가(한 달치를 쓰는 중에 미리 산 것)
 function subAhead() { return !!(D.sub && D.sub.from && D.sub.until && D.sub.from > today()); }
 function subRunning() { return subActive() && !subAhead(); }
-function subShort() { return subRunning() ? T('{a}까지', { a: D.sub.until.replace(/-/g, '.') }) : trialLeft() > 0 ? T('한 달치 · {a}일 남음', { a: trialLeft() }) : T('속지 끝'); }
+function subShort() { return subActive() ? T('{a}까지', { a: D.sub.until.replace(/-/g, '.') }) : trialLeft() > 0 ? T('한 달치 · {a}일 남음', { a: trialLeft() }) : T('속지 끝'); }
 function subStatus() { return subRunning() ? T('{a}까지', { a: subUntil() }) : trialLeft() > 0 ? `${T('{a} 시작', { a: kDate(trialFrom() || today()) })} · ${T('{a}까지', { a: kDate(trialEnd()) })} · <mark class="hl">${T('{a}일 남았어요', { a: trialLeft() })}</mark>` : D.sub && D.sub.until ? T('속지가 {until}에 끝났어요', { until: kDate(D.sub.until) }) : T('한 달치 속지가 {a}에 끝났어요', { a: kDate(trialEnd()) }); }
 function subPriceText() { return _iapPrice || won(SUB_YEAR); }
 function subMsgHtml() { const m = _subMsg; if (!m) return '';
   if (m === 'done') return `<div class="stickies" style="padding:4px 0 10px"><div class="sticky wide"><div class="who"><span>${T('비서')}</span></div><div class="tx"><b>${T('1년치 속지를 끼웠어요')}</b><div class="hint" style="margin-top:2px">${T('{a}까지 씁니다', { a: subUntil() })}${D.account ? '' : '<br>' + T('웹이나 다른 기기에서도 이어 쓰려면 메뉴 › 계정에서 로그인해 두세요')}</div></div></div></div>`;
   const t = m === 'pending' ? T('결제 승인을 기다리고 있어요. 승인되면 속지가 끼워집니다') : m === 'restored' ? `${T('산 속지를 다시 끼웠어요')} · ${T('{a}까지', { a: subUntil() })}` : m === 'none' ? T('이 Apple 계정으로 산 속지가 없어요') : m === 'nostore' ? T('App Store에서 속지를 불러오지 못했어요. 잠시 뒤에 다시 해 주세요') : T('결제를 확인하지 못했어요. 돈이 나갔다면 「구매 복원」을 눌러 주세요');
-  return `<div class="subst" role="status" style="font-size:13px;color:var(--ink);font-weight:600;line-height:1.6">${t}</div>`; }
+  return `<div class="subst" role="status" style="font-size:13px;color:var(--ink);font-weight:600;line-height:1.6">${t}${m === 'fail' && _subErr ? `<div style="font-size:11px;font-weight:400;color:var(--muted)">${esc(_subErr)}</div>` : ''}</div>`; }
 // 속지 장: 메뉴 안의 노트 한 장. 지금 끼운 속지 / 다음 속지 / 속지가 끝나면
 function renderSubPage() {
   const el = document.getElementById('subP'); if (!el) return;
   const td = today(), run = subRunning(), ahead = subAhead(), tl = trialLeft(), te = trialEnd();
   // 지금 끼운 속지
-  const nowT = run ? T('1년치 속지') : tl > 0 ? T('한 달치 속지 · 무료') : T('끼운 속지가 없어요');
+  const nowT = run ? T('1년치 속지') : tl > 0 ? (ahead ? T('한 달치 속지 · 무료, 다음은 1년치') : T('한 달치 속지 · 무료')) : T('끼운 속지가 없어요');
   const cal = !run && tl > 0 && dgap(td, te) >= 1 ? `<div class="pvb" style="border-bottom:0;padding:6px 0 0">${pathCalSvg({ pts: [{ d: te, t: T('마지막 날'), k: 'goal' }], start: td, end: te, td, span: dgap(td, te), maxRows: 6 })}</div>` : '';
   // 다음 속지: 사 둔 것이 있으면 그 날짜, 없으면 살 수 있는 한 장
   const base = run ? addDays(D.sub.until, 1) : tl > 0 ? addDays(te, 1) : td, nx = subRange(base);
   const queued = ahead || (run && dgap(td, D.sub.until) > 366);
-  const nextH = ahead ? `<div class="lbl" style="margin-top:8px">${T('다음 속지 · 사 둠')}</div>
-    <div class="plan on" style="cursor:default"><span class="pk">●</span><span class="pn"><b>${T('1년치 속지')}</b><i>${T('{a}부터 {b}까지', { a: kDate(D.sub.from), b: subUntil() })}</i></span></div>
-    <div class="subst" style="font-size:12px">${T('끝나기 14일 전에 한 번 알려 드려요')}</div>`
-    : `<div class="lbl" style="margin-top:8px">${T('다음 속지')}</div>
-    <div class="plan on" style="cursor:default"><span class="pk">●</span><span class="pn"><b>${T('1년치 속지')}</b><i>${T('{a}부터 {b}까지', { a: base === td ? T('오늘') : kDate(base), b: ymdOf(nx.until) })}${tl > 0 && !run ? ' · ' + T('한 달치가 끝난 다음 날부터 이어져요') : ''}</i></span><span class="pp">${subPriceText()}</span></div>
-    ${queued ? `<div class="subst" style="font-size:12px">${T('다음 속지는 지금 속지가 한 해 안으로 남았을 때 살 수 있어요')}</div>` : `<button class="cta" id="subBuy" style="margin-top:8px" ${_buy ? 'disabled' : ''} onclick="subscribe()">${_buy === 'open' ? T('결제 창을 여는 중…') : run ? T('다음 속지 미리 사기') : T('1년치 속지 사기')}</button>`}
-    <div class="subst" style="font-size:12px">${T('한 번 사면 열두 달 써요. 자동으로 다시 결제되지 않아요')}</div>`;
+  const sjDot = ds => String(ds || '').split('-').map(Number).join('.');
+  const krw = !_iapPrice || /₩|원/.test(_iapPrice), perDay = krw ? T('하루 {n}원꼴', { n: Math.round(SUB_YEAR / 365) }) : '';
+  const card = (fromDs, untilDs, bought) => `<div class="sjcard">${bought ? `<span class="sjstamp">${fromDs <= td ? T('사용 중') : T('사용 예정')}</span>` : ''}<div class="sjtop"><div class="sjpg" aria-hidden="true"><i></i><i></i><i></i><b></b></div><div class="sjnm"><div class="k">DUAL PLANNER</div><h3>${T('1년치 속지')}</h3><div class="d">${T('{a}부터 {b}까지', { a: fromDs === td ? T('오늘') : sjDot(fromDs), b: sjDot(untilDs) })}${!bought && tl > 0 && !run ? '<br>' + T('한 달치가 끝난 다음 날부터 이어져요') : ''}</div></div></div>
+    ${bought ? `<div class="sjnote" style="text-align:left">${T('끝나기 14일 전에 한 번 알려 드려요')}</div>` : `<ul class="sjfe"><li>${T('열두 달 치 오늘 장과 달력')}</li><li>${T('비서 포스트잇과 알림, 계획까지 전부')}</li><li>${T('로그인하면 웹과 다른 기기에서도 이어 써요')}</li></ul>
+    <div class="sjpr"><b>${subPriceText()}</b><span>${[T('한 번만 결제'), perDay].filter(Boolean).join(' · ')}</span></div>
+    <button class="sjbuy" id="subBuy" ${_buy ? 'disabled' : ''} onclick="subscribe()">${_buy === 'open' ? T('결제 창을 여는 중…') : run ? T('다음 속지 미리 끼우기') : T('1년치 속지 끼우기')}</button>
+    <div class="sjnote">${T('자동으로 다시 결제되지 않아요')}</div>`}</div>`;
+  const nextH = ahead ? `<div class="lbl" style="margin-top:8px">${T('다음 속지')}</div>${card(D.sub.from, D.sub.until, true)}`
+    : `<div class="lbl" style="margin-top:8px">${T('다음 속지')}</div>${queued ? `${card(base, nx.until, true)}<div class="subst" style="font-size:12px">${T('다음 속지는 지금 속지가 한 해 안으로 남았을 때 살 수 있어요')}</div>` : card(base, nx.until, false)}`;
   el.innerHTML = `${subMsgHtml()}<div class="lbl">${T('지금 끼운 속지')}</div><div class="subst" style="font-size:16px;font-weight:700;color:var(--ink);margin-bottom:2px">${nowT}</div><div class="subst">${subStatus()}</div>${cal}
     ${nextH}
     <div class="lbl" style="margin-top:8px">${T('속지가 있는 날짜에는')}</div>
