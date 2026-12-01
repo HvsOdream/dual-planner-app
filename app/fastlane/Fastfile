@@ -10,13 +10,14 @@ platform :ios do
     api_key = app_store_connect_api_key(
       key_id: ENV.fetch("ASC_KEY_ID"),
       issuer_id: ENV.fetch("ASC_ISSUER_ID"),
-      key_content: ENV.fetch("ASC_KEY_P8_BASE64"),
-      is_key_content_base64: true,
+      # 출시용 계정은 .p8 내용 그대로(ASC_KEY_P8), 예전 계정은 base64(ASC_KEY_P8_BASE64)
+      key_content: ENV["ASC_KEY_P8"].to_s.strip.empty? ? ENV.fetch("ASC_KEY_P8_BASE64") : ENV["ASC_KEY_P8"],
+      is_key_content_base64: ENV["ASC_KEY_P8"].to_s.strip.empty?,
       in_house: false,
     )
     setup_ci
 
-    # App ID(com.hvsodream.dualplanner)는 2026-11-08 개발자 포털에서, 앱 레코드는 App Store Connect 웹에서 직접 만들었다
+    # App ID는 개발자 포털에서, 앱 레코드는 App Store Connect 웹에서 직접 만들었다(출시용 com.contenthibi.dualplanner 2026-11-27, 예전 com.hvsodream.dualplanner 2026-11-08)
 
     # 배포용 인증서·프로파일: 앱 + 위젯 + 공유 확장 세 개. ios-certs 레포에 암호화 보관, 없으면 API 키로 만든다
     targets = { "App" => app_id, "DualWidget" => "#{app_id}.widget", "DualShare" => "#{app_id}.share" }

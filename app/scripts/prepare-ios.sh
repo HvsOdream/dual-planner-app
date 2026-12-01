@@ -4,6 +4,18 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 test -f www/index.html
 
+# 번들 ID: 워크플로의 APP_ID(출시용 com.contenthibi.dualplanner / 예전 com.hvsodream.dualplanner).
+# 저장소의 기본값은 예전 ID라, 다르면 Capacitor 설정과 앱 그룹(엔타이틀먼트·SharedStore)을 여기서 바꿔 쓴다. 안드로이드 패키지는 건드리지 않는다.
+OLD_ID=com.hvsodream.dualplanner
+APP_ID="${APP_ID:-$OLD_ID}"
+if [ "$APP_ID" != "$OLD_ID" ]; then
+  sed -i '' "s/\"appId\": \"$OLD_ID\"/\"appId\": \"$APP_ID\"/" capacitor.config.json
+  grep -rl "group\.$OLD_ID" native/ios | while read -r f; do sed -i '' "s/group\.$OLD_ID/group.$APP_ID/g" "$f"; done
+  grep -q "\"$APP_ID\"" capacitor.config.json || { echo '번들 ID 교체 실패'; exit 1; }
+  ! grep -rq "group\.$OLD_ID" native/ios || { echo '앱 그룹 교체 실패'; exit 1; }
+fi
+echo "[prepare-ios] APP_ID=$APP_ID"
+
 # Capacitor 8.5+ 템플릿(UIScene) — iOS 27 SDK 빌드·아이폰 듀오 전체 화면 조건
 if [ ! -d ios ]; then npx cap add ios --packagemanager CocoaPods; fi
 npx cap sync ios
@@ -47,7 +59,7 @@ set_plist NSPhotoLibraryUsageDescription string "앨범에서 고른 사진을 �
 $PB "Delete :CFBundleURLTypes" "$PLIST" 2>/dev/null || true
 $PB "Add :CFBundleURLTypes array" "$PLIST"
 $PB "Add :CFBundleURLTypes:0 dict" "$PLIST"
-$PB "Add :CFBundleURLTypes:0:CFBundleURLName string com.hvsodream.dualplanner" "$PLIST"
+$PB "Add :CFBundleURLTypes:0:CFBundleURLName string $APP_ID" "$PLIST"
 $PB "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$PLIST"
 $PB "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string dualplanner" "$PLIST"
 

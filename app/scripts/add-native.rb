@@ -6,7 +6,7 @@ require 'fileutils'
 ROOT = File.expand_path('..', __dir__)
 IOS = File.join(ROOT, 'ios', 'App')
 SRC = File.join(ROOT, 'native', 'ios')
-APP_ID = 'com.hvsodream.dualplanner'
+APP_ID = ENV.fetch('APP_ID', 'com.hvsodream.dualplanner')
 DEPLOY = '17.0'
 
 proj = Xcodeproj::Project.open(File.join(IOS, 'App.xcodeproj'))

@@ -12,6 +12,11 @@ on:
       changelog:
         description: '테스터에게 보일 변경 내용 — 비우면 CHANGELOG.md 맨 위 항목'
         default: ''
+      account:
+        description: '어느 계정의 앱으로 올릴지 — hibi: 출시용(콘텐츠 히비), beta: 예전 테스트용(DUAL Planner Beta)'
+        type: choice
+        options: [hibi, beta]
+        default: hibi
 
 concurrency:
   group: ios-testflight
@@ -25,12 +30,15 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 60
     env:
-      APP_ID: com.hvsodream.dualplanner
+      # 출시용(hibi)은 콘텐츠 히비 계정. 키 ID·발급자 ID·팀 ID는 비밀이 아니라 여기 적는다. 키 본문만 Secrets(ASC_KEY_P8_HIBI, .p8 내용 그대로)
+      APP_ID: ${{ inputs.account == 'beta' && 'com.hvsodream.dualplanner' || 'com.contenthibi.dualplanner' }}
       APP_NAME: DUAL Planner
-      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-      ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ inputs.account == 'beta' && secrets.ASC_KEY_ID || 'PXVVVWP5L7' }}
+      ASC_ISSUER_ID: ${{ inputs.account == 'beta' && secrets.ASC_ISSUER_ID || '153da167-135e-41ac-94fc-6192081a4941' }}
+      ASC_KEY_P8_BASE64: ${{ inputs.account == 'beta' && secrets.ASC_KEY_P8_BASE64 || '' }}
+      ASC_KEY_P8: ${{ inputs.account != 'beta' && secrets.ASC_KEY_P8_HIBI || '' }}
+      APPLE_TEAM_ID: ${{ inputs.account == 'beta' && secrets.APPLE_TEAM_ID || 'H6F45B975N' }}
+      MATCH_GIT_BRANCH: ${{ inputs.account == 'beta' && 'dual-planner' || 'dual-planner-hibi' }}
       MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
       MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
       MATCH_GIT_URL: https://github.com/HvsOdream/ios-certs.git
@@ -44,9 +52,10 @@ jobs:
         id: check
         run: |
           missing=""
-          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64 APPLE_TEAM_ID MATCH_PASSWORD MATCH_GIT_BASIC_AUTHORIZATION; do
+          for v in ASC_KEY_ID ASC_ISSUER_ID APPLE_TEAM_ID MATCH_PASSWORD MATCH_GIT_BASIC_AUTHORIZATION; do
             [ -n "${!v}" ] || missing="$missing $v"
           done
+          [ -n "$ASC_KEY_P8$ASC_KEY_P8_BASE64" ] || missing="$missing ASC_KEY_P8_HIBI(또는 ASC_KEY_P8_BASE64)"
           if [ -n "$missing" ]; then
             if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "::error::TestFlight 시크릿 누락:$missing — docs/ios-testflight.md"; exit 1; fi
             echo "::notice::TestFlight 시크릿이 아직 없어 건너뜀:$missing"; echo "go=false" >> "$GITHUB_OUTPUT"

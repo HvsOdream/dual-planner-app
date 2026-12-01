@@ -12,6 +12,12 @@
 
 App ID `com.hvsodream.dualplanner` (Sign in with Apple·인앱결제 켜짐) · 웹 로그인 Services ID `com.hvsodream.dualplanner.web`.
 
+## 계정 두 개 (2026-12-01)
+워크플로 실행 때 `account`를 고른다. 기본은 `hibi`.
+- `hibi` 출시용: 콘텐츠 히비 계정(팀 `H6F45B975N`), 번들 ID `com.contenthibi.dualplanner`(+`.widget`·`.share`, 앱 그룹 `group.com.contenthibi.dualplanner`), 인증서 칸 `dual-planner-hibi`. 키 ID·발급자 ID·팀 ID는 워크플로에 적혀 있고, Secrets에는 `ASC_KEY_P8_HIBI`(.p8 내용 그대로) 하나만 넣는다.
+- `beta` 예전 테스트용(DUAL Planner Beta): 아래 Secrets 6개 그대로.
+저장소 안의 기본 번들 ID는 예전 것이고, `app/scripts/prepare-ios.sh`가 `APP_ID`에 맞춰 Capacitor 설정과 앱 그룹을 바꿔 쓴다.
+
 ## 1회 준비
 1. App Store Connect에 앱 레코드: 이름·번들 ID `com.hvsodream.dualplanner`·SKU `dual-planner`.
 2. 이 레포 Secrets 6개(서일 오피스와 같은 값): `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64`, `APPLE_TEAM_ID`, `MATCH_PASSWORD`, `MATCH_GIT_BASIC_AUTHORIZATION`
