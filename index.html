@@ -485,6 +485,8 @@ body.d-night .tag { color:#E8E4D8; border-color:#E8E4D8; } body.d-night .vcard {
 @media (min-width: 768px) {
   .sheet { max-width: 720px; }
 }
+/* 패드 세로(두 쪽이 아닌 넓은 화면): 폰 화면을 가운데 폭으로 */
+@media (min-width: 700px) { body:not(.spread) { --padw: 600px; } body:not(.spread) .cover, body:not(.spread) main, body:not(.spread) .tabbar { max-width: var(--padw); margin-left: auto; margin-right: auto; } body:not(.spread) .tabbar { left: 0; right: 0; } body:not(.spread) { background: var(--paper-2); } }
 
 /* ── 펼친 화면(듀오 안쪽 등 가로로 넓은 화면): 노트 두 쪽 ── */
 :root { --gutter: 28px; }
@@ -753,7 +755,8 @@ const N = s => s;
 function T(s, v, ctx) {
   let d = ctx ? DICT[s + '@' + ctx] : undefined; if (d === undefined) d = DICT[s];
   if (d === undefined && LANG !== 'ko') T_MISS[ctx ? s + '@' + ctx : s] = 1;
-  let out = d === undefined ? s : Array.isArray(d) ? (v && Number(v.n) === 1 ? d[0] : d[d.length - 1]) : d;
+  const pn = v ? ('n' in v ? v.n : Object.values(v).find(x => /^\d+$/.test(String(x)))) : undefined; // 여럿/하나: n이 없으면 처음 나오는 숫자 값으로
+  let out = d === undefined ? s : Array.isArray(d) ? (Number(pn) === 1 ? d[0] : d[d.length - 1]) : d;
   return v ? String(out).replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : out;
 }
 const WDS = { ko: ['일','월','화','수','목','금','토'], en: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], 'zh-Hans': ['周日','周一','周二','周三','周四','周五','周六'], 'zh-Hant': ['週日','週一','週二','週三','週四','週五','週六'] };
@@ -1004,7 +1007,7 @@ function renderNotis() {
   document.getElementById('notis').innerHTML = h + `<div class="sp"></div>`;
 }
 // 메뉴: 첫 화면은 한 줄씩(현재 상태 + ›), 누르면 그 항목만 있는 쪽으로 들어간다
-const APP_VER = '0.7.114'; // VERSION 파일과 같이 올린다
+const APP_VER = '0.7.116'; // VERSION 파일과 같이 올린다
 let moreSec = '';
 const MORE_SECS = { acct: T('계정'), feats: T('비서 포스트잇'), roles: T('내 역할'), cal: T('캘린더'), notify: T('알림'), cover: T('표지'), conn: T('비서 연결'), digest: T('매일 아침 정리 시작하기'), legal: T('약관·개인정보처리방침') };
 function openSec(k) { moreSec = k; render(); window.scrollTo(0, 0); const p = document.getElementById('p-more'); if (p) p.scrollTop = 0; }
@@ -2909,7 +2912,9 @@ function itemRow(r, n, inGrp) {
 let grpOpen = {}; function grpTog(k) { grpOpen[k] = !grpOpen[k]; if (!grpOpen[k]) rowOpen = null; renderWeek(); }
 function renderWeek() {
   const items = openItems();
-  const gh = roleFinder() + weekNotes() + groupHtml() + bundleHtml() + guidesNow('week').map(guideHtml).join('');
+  // 목록이 먼저 보이게: 맨 위에는 비서 포스트잇 한 장만, 나머지와 사용법 한 장은 목록 아래로
+  const parts = [weekNotes(), groupHtml(), bundleHtml(), roleFinder()].filter(Boolean), gd = guidesNow('week').slice(0, 1).map(guideHtml).join('');
+  const gh = parts[0] || '', ghLow = parts.slice(1).join('') + gd;
   const early = live().length < 5 && !livePlans().length; // 처음에는 '할 일부터 적기'만: 계획 배너는 다섯 개쯤 쌓인 뒤에
   let h = `<div style="padding:14px 16px 0 52px"><button onclick="openWrite()" style="width:100%;height:48px;border:1.5px solid var(--ink);border-radius:12px;background:none;font-size:16px;font-weight:700;color:var(--ink)">${T('＋ 할 일 추가')}</button></div>` + (early ? '' : planBanner()) + (gh ? `<div class="stickies" style="padding-top:12px">${gh}</div>` : `<div class="sp"></div>`);
   let n = 0;
@@ -2933,6 +2938,7 @@ function renderWeek() {
     if (loose.length) { h += `<div class="grph" style="cursor:default"><span class="grpn">${T('그 밖')}</span><span class="grpm">${T('{n}개', { n: loose.filter(x => !x.done).length })}</span></div>`; loose.forEach(x => { n++; h += itemRow(x, n); }); }
     h += `<div class="sp"></div>`;
   });
+  if (ghLow) h += `<div class="stickies" style="padding-top:4px">${ghLow}</div>`;
   h += plansHtml();
   document.getElementById('week').innerHTML = h;
 }
