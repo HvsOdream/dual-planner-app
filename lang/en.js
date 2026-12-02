@@ -940,7 +940,6 @@ window.DP_DICT = {
   "결제 창을 여는 중…": "Opening the payment sheet…",
   "지금 끼운 속지": "Current refill",
   "오늘 장과 달력, 비서 포스트잇과 알림, 계획까지 전부 써요. 처음 한 달치 속지는 값 없이 끼워 드려요": "Everything works: today's page, the calendar, assistant notes, reminders and plans. Your first one-month refill is free",
-  "그 뒤 날짜의 장은 열리지 않아요. 적어 둔 할 일과 메모, 지난 기록과 책장은 계속 볼 수 있어요. 내 AI 비서 연결과 기기 간 동기화도 그대로예요. 마감 날짜는 속지 끝 뒤로도 적을 수 있어요": "Pages after that date won't open. Your tasks, notes, past pages and shelf stay readable. Your AI assistant connection and sync keep working. Due dates can still be set beyond the end",
   "찾는 중…": "Looking…",
   "미리 사면 그 다음 날부터 열두 달이 이어져요": "Buy ahead and the next twelve months start the day after",
   "한 달치 속지가": "Free month:",
@@ -965,4 +964,10 @@ window.DP_DICT = {
   "돈이 나갔다면 아래 「구매 복원」을 눌러 주세요": "If you were charged, tap “Restore purchase” below",
   "다시 시도": "Try again",
   "이번 주 안의 일은 A, 날짜 없는 일·먼 마감은 B에 두었어요. 칸은 줄을 눌러 바꿔요": "This week's items went to A; undated items and far deadlines went to B. Tap a line to change its box",
+  "미뤄 둔 일 · 날짜 없이 적은 것": "Parked · written without a date",
+  "{n}일째": "day {n}",
+  "회색은 쓴 날, 노랑은 남은 날": "Gray: days used · Yellow: days left",
+  "이 속지에 남은 것": "In this refill so far",
+  "끝낸 일 {a} · 지킨 마감 {b} · 쓴 날 {c}": "Done {a} · Deadlines kept {b} · Days used {c}",
+  "적어 둔 것은 모두 그대로 남아요. 지난 기록과 책장, 할 일과 메모, 내 AI 비서 연결과 기기 간 동기화도 계속 써요. 새 날짜의 장만 다음 속지를 끼우면 이어집니다. 마감 날짜는 속지 끝 뒤로도 적을 수 있어요": "Everything you wrote stays. Past records and the bookshelf, tasks and memos, your AI assistant connection and sync across devices all keep working. Only new dated pages continue with the next refill. Deadlines can still be set past the end of the refill.",
 };
