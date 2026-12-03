@@ -20,6 +20,23 @@ def show():
     for v in versions(): print('version', v[1], '·', v[2], '·', v[3], '· build', v[4])
     for s in subs(): print('submission', s[1])
 show()
+def avail():
+    j = api('GET', f'/v1/apps/{APP}/appAvailabilityV2?include=territoryAvailabilities&limit[territoryAvailabilities]=200&fields[territoryAvailabilities]=available,contentStatuses,releaseDate')
+    return [(t['id'], t['attributes'].get('available'), ','.join(t['attributes'].get('contentStatuses') or [])) for t in j.get('included', []) if t['type'] == 'territoryAvailabilities']
+def show_avail():
+    a = avail(); on = [x for x in a if x[1]]; st = {}
+    for x in a: st[x[2]] = st.get(x[2], 0) + 1
+    print('territories', len(a), '· available', len(on), '·', st)
+show_avail()
+if ACTION == 'release':  # 심사 통과한 버전을 스토어에 낸다(수동 출시)
+    v = next((x for x in versions() if x[1] == VER), None)
+    if not v or v[2] != 'PENDING_DEVELOPER_RELEASE': print('출시할 수 없는 상태', v and v[2]); sys.exit(1)
+    api('POST', '/v1/appStoreVersionReleaseRequests', {'data': {'type': 'appStoreVersionReleaseRequests', 'relationships': {'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': v[0]}}}}})
+    time.sleep(10); print('--- 출시 요청 뒤'); show(); sys.exit(0)
+if ACTION == 'sell':  # 판매 재개: 꺼 둔 나라를 다시 켠다
+    off = [x for x in avail() if not x[1]]; print('켤 나라', len(off))
+    for tid, _, _ in off: api('PATCH', f'/v1/territoryAvailabilities/{tid}', {'data': {'type': 'territoryAvailabilities', 'id': tid, 'attributes': {'available': True}}})
+    time.sleep(8); print('--- 판매 재개 뒤'); show(); show_avail(); sys.exit(0)
 if ACTION != 'swap': sys.exit(0)
 v = next((x for x in versions() if x[1] == VER), None)
 if not v: print('버전 없음', VER); sys.exit(1)
