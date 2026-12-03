@@ -536,6 +536,7 @@ body.d-night .ptabs button.on { color: #0F1626; }
 .tour .dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--faint); }
 .tour .dots i.on { width: 20px; background: var(--ink); }
 .tour .nav { display: flex; align-items: center; justify-content: space-between; }
+.tour .aiask { display: flex; flex-direction: column; gap: 2px; margin: 0 0 6px; padding: 9px 12px; border: 1px solid var(--faint); border-radius: 12px; text-align: left; } .tour .aiask b { font-size: 15px; font-weight: 800; color: var(--ink); } .tour .aiask span { font-size: 12px; line-height: 1.6; color: var(--ink-2); }
 .tour .nav .sk { height: 48px; padding: 0 8px; font-size: 15px; color: var(--ink-2); }
 .tour .nav .nx { margin-left: auto; height: 48px; padding: 0 30px; border-radius: 10px; background: var(--ink); color: var(--paper); font-size: 16px; font-weight: 800; }
 /* 인사 장: 줄 없는 종이(여백선만)에 손글씨가 한 글자씩 써진다 */
@@ -1036,7 +1037,7 @@ function renderMoreIdx() {
   h += grp(T('비서'), row('conn', T('비서 연결'), agentOn() ? T('연결됨') : T('연결 안 됨'), "openSec('conn')") + row('digest', T('매일 아침 정리'), '', "openSec('digest')") + row('roles', T('내 역할'), D.roles.length ? T('{n}개', { n: D.roles.length }) : T('정하지 않음'), "openSec('roles')") + row('feats', T('비서 포스트잇'), T('{n}종 켜짐', { n: FEATS.filter(f => featOn(f[0])).length }), "openSec('feats')"));
   h += grp(isNative() ? T('알림·일정') : T('일정'), (isNative() ? row('notify', T('알림'), c.on ? T('켜짐') + (c.off && c.off.evening ? '' : T(' · 저녁 {t}', { t: c.evening || '21:30' })) : T('꺼짐'), "openSec('notify')") : '') + row('cal', T('캘린더'), nat() ? (st.calNative ? T('아이폰 캘린더') : T('꺼짐')) : (st.calUrl ? T('연결됨') : T('연결 안 함')), "openSec('cal')"));
   h += grp(T('모양'), row('cover', T('표지'), T((COVERS.find(x => x[0] === curTheme()) || [, ''])[1]), "openSec('cover')"));
-  h += grp(T('정보'), row('help', T('사용법 다시 보기'), '', 'tourOpen()') + row('info', T('내 정보가 가는 곳'), aiOk() ? T('비서 AI 켬') : T('비서 AI 끔'), 'openPrivacy()') + row('doc', T('약관·개인정보처리방침'), '', "openSec('legal')") + row('mail', T('의견 보내기'), '', "openOpinion()"));
+  h += grp(T('정보'), row('help', T('사용법 다시 보기'), '', 'tourOpen()') + row('info', T('AI 비서 설정'), aiOk() ? T('비서 AI 켬') : T('비서 AI 끔'), 'openPrivacy()') + row('doc', T('약관·개인정보처리방침'), '', "openSec('legal')") + row('mail', T('의견 보내기'), '', "openOpinion()"));
   h += `<div class="mver">DUAL Planner ${APP_VER}</div><div class="mby" role="img" aria-label="Content Hibi">${HIBI_LOGO}</div><div id="devBox"></div>`;
   idx.innerHTML = h;
   if (moreSec && !MORE_SECS[moreSec]) moreSec = '';
@@ -1122,7 +1123,7 @@ function coverParts(tab) {
   const yw = `${now.getFullYear()} · W${weekNo(now)}`;
   if (tab==='today') { const pk = (dayOf(today()).picks || []).map(rock).filter(r => r && !r._deleted && !(r.at && r.at.slice(0, 10) > today())), dn = pk.filter(r => r.checks && r.checks[today()]).length; t1 = dayHead(now.getMonth()+1, now.getDate(), DOW[(now.getDay()+6)%7]); t2 = yw + (pk.length ? ` ${T('· 오늘')} ${dn}/${pk.length}` : ''); }
   else if (tab==='sub') { t1 = T('속지'); t2 = subShort(); left = `<button class="ibtn" aria-label="${T('뒤로')}" onclick="go(subBack === 'sub' ? 'more' : subBack)">‹</button>`; }
-  else if (tab==='priv') { t1 = T('내 정보가 가는 곳'); t2 = aiOk() ? T('비서 AI 켬') : T('비서 AI 끔'); left = `<button class="ibtn" aria-label="${T('뒤로')}" onclick="go(privBack === 'priv' ? 'more' : privBack)">‹</button>`; }
+  else if (tab==='priv') { t1 = T('AI 비서 설정'); t2 = aiOk() ? T('비서 AI 켬') : T('비서 AI 끔'); left = `<button class="ibtn" aria-label="${T('뒤로')}" onclick="go(privBack === 'priv' ? 'more' : privBack)">‹</button>`; }
   else if (tab==='roles') { t1 = T('내 역할'); t2 = roleItems ? T('할 일·일정마다 역할 정하기') : T('역할 이름 고치기'); left = `<button class="ibtn" aria-label="${T('뒤로')}" onclick="closeRoles()">‹</button>`; }
   else if (tab==='plan') { const pl = planOf(planView.replace('edit:', '')); t1 = planView === 'new' ? T('새 계획') : pl ? esc(pl.name) : T('계획'); t2 = planView === 'new' ? T('할 일') : T('계획') + (pl && pl.due ? ' · ' + T('{due}까지', { due: md(pl.due) }) : '') + (pl && pl.closedAt ? ' ' + T('· 닫음') : ''); left = `<button class="ibtn" aria-label="${T('할 일로')}" onclick="go('week')">‹</button>`; }
   else if (tab==='notis') { t1 = T('지난 알림'); t2 = T('최근 2주 · 알림과 비서 포스트잇'); left = `<button class="ibtn" aria-label="${T('뒤로')}" onclick="go(notisBack === 'notis' ? 'today' : notisBack)">‹</button>`; }
@@ -1284,7 +1285,7 @@ function scanMenu(btn, target) { // 사진 불러오기 › 찍기 / 보관함. 
 }
 async function scanInto(target, file) {
   if (!file || _scanBusy) return;
-  if (aiOff()) { toast(T('비서 AI가 꺼져 있어요. 메뉴 › 내 정보가 가는 곳에서 켜 주세요')); return; }
+  if (aiOff()) { toast(T('비서 AI가 꺼져 있어요. 메뉴 › AI 비서 설정에서 켜 주세요')); return; }
   if (!baseUrl() || !D.token) { toast(T('지금은 사진을 읽을 수 없어요. 직접 적어 주세요')); return; }
   const box = () => document.getElementById(target), keep = (box() || {}).value || '';
   _scanBusy = true; toast(T('메모를 읽는 중이에요')); document.querySelectorAll('.scanb').forEach(l => { l.firstChild.textContent = T('읽는 중…'); });
@@ -1494,8 +1495,8 @@ function renderPrivPage() {
   const el = document.getElementById('privP'); if (!el) return;
   const row = (a, b) => `<div class="pv"><b>${a}</b><span>${b}</span></div>`;
   el.innerHTML = `<div class="lbl" style="padding-left:0">${T('비서 AI')}</div>
-    <button class="feat ${aiOk() ? 'on' : ''}" onclick="setAi(${!aiOk()});renderPrivPage()"><span class="nm"><b>${T('비서가 AI로 역할 찾기·주간 리뷰 쓰기')}</b><i>${T('끄면 할 일 제목이 AI 회사로 가지 않아요. 역할은 직접 정하고, 주간 리뷰 글은 안 나와요')}</i></span><span class="st">${aiOk() ? T('켬') : T('끔')}</span></button>
-    ${gcal() ? `<button class="feat ${gcalAiOk() ? 'on' : ''}" onclick="setGcal({ai:${!gcal().ai}});renderPrivPage()"><span class="nm"><b>${T('비서도 Google 일정 읽기')}</b><i>${T('끄면 Google 캘린더 일정은 화면에 보여 주는 데만 쓰고 AI 회사로 가지 않아요')}</i></span><span class="st">${gcalAiOk() ? T('켬') : T('끔')}</span></button>` : ''}
+    <button class="feat ${aiOk() ? 'on' : ''}" onclick="setAi(${!aiOk()});renderPrivPage()"><span class="nm"><b>${T('비서가 AI로 역할 찾기·주간 리뷰 쓰기')}</b><i>${T('끄면 할 일 제목이 AI 회사로 가지 않아요. 역할은 직접 정하고, 주간 리뷰 글은 안 나와요')}</i></span><span class="sw" role="switch" aria-checked="${aiOk()}" aria-label="${aiOk() ? T('켬') : T('끔')}"></span></button>
+    ${gcal() ? `<button class="feat ${gcalAiOk() ? 'on' : ''}" onclick="setGcal({ai:${!gcal().ai}});renderPrivPage()"><span class="nm"><b>${T('비서도 Google 일정 읽기')}</b><i>${T('끄면 Google 캘린더 일정은 화면에 보여 주는 데만 쓰고 AI 회사로 가지 않아요')}</i></span><span class="sw" role="switch" aria-checked="${gcalAiOk()}" aria-label="${gcalAiOk() ? T('켬') : T('끔')}"></span></button>` : ''}
     <div class="lbl" style="padding-left:0;margin-top:10px">${T('무엇이 어디로 가나요')}</div>
     ${row(T('내 폰'), T('할 일·오늘·기록·약속 전부. 로그인하지 않으면 여기에만 있어요'))}
     ${row(T('DUAL 서버 (Cloudflare, 미국)'), T('로그인하거나 비서를 쓰면 플래너 내용이 저장돼요. 다른 기기와 맞추고 비서가 읽기 위해서예요'))}
@@ -1598,7 +1599,7 @@ function roleFinder() {
   // 처음 한 번: 보내기 전에 묻는다. 하는 일 한 줄을 같이 받으면 직함이 정확해진다
   if (!aiAsked()) return `<div class="sticky wide">${head(T('내 역할'))}<div class="tx">${T('{what}를 보고 비서가 내 역할을 찾아 드릴까요?', { what })}<div class="hint" style="opacity:.8">${T('역할을 찾아 두면 한 주 동안 어디에 시간을 썼는지 보여 드려요')}</div><div class="ppl"><b>${T('하는 일')}</b><span><input class="inp" id="meIn" maxlength="40" value="${esc(meLine())}" placeholder="${T('예: 영업 과장, 프리랜서 디자이너, 대학원생')}" onkeydown="if(event.key==='Enter')setAi(true,this.value)"></span></div><div class="hint" style="opacity:.8;margin-top:8px">${T('한 줄 적어 주면 더 정확해요(안 적어도 돼요). 할 일·일정 제목과 이 한 줄이 AI 서버로 전송돼요. 이름·이메일은 보내지 않아요')} <a href="#" onclick="openPrivacy();return false" style="text-decoration:underline">${T('자세히')}</a></div></div>
     <div class="act"><button onclick="setAi(false)">${T('직접 정할게요')}</button><button onclick="setAi(true,document.getElementById('meIn').value)">${T('찾아 주세요')}</button></div></div>`;
-  if (!aiOk()) return `<div class="sticky guide"><div class="who"><span>DUAL</span><span>${T('내 역할')}</span></div><div class="tx">${T('역할을 직접 정해 보세요')}<div class="hint">${T('비서에게 맡기려면 메뉴 › 내 정보가 가는 곳에서 켜요')}</div></div><div class="act"><button onclick="openRoles()">${T('정하기')}</button></div></div>`;
+  if (!aiOk()) return `<div class="sticky guide"><div class="who"><span>DUAL</span><span>${T('내 역할')}</span></div><div class="tx">${T('역할을 직접 정해 보세요')}<div class="hint">${T('비서에게 맡기려면 메뉴 › AI 비서 설정에서 켜요')}</div></div><div class="act"><button onclick="openRoles()">${T('정하기')}</button></div></div>`;
   if (!g || !g.groups) return `<div class="sticky wide">${head(T('내 역할'))}<div class="tx">${T('{what}를 읽는 중이에요', { what })}</div></div>`;
   // 역할 먼저 보여 주고, 할 일에 나온 이름은 그 아래에서 묻는다
   const pm = peopleMap(), ask = (g.people || []).filter(x => !(x.name in pm)).slice(0, 3);
@@ -1610,7 +1611,7 @@ function roleFinder() {
 function acceptGroups() { const g = sugGroups(); if (g) sendFeedback(g, null); applyGroups(); }
 function renderRoleBox() {
   const el = document.getElementById('roleBox'); if (!el) return;
-  el.innerHTML = `<div class="lbl" style="padding-left:0">${T('내 역할')}</div><div class="subst">${D.roles.length ? D.roles.map(esc).join(' · ') : T('아직 정하지 않았어요')}</div><div class="acts" style="padding:0 0 4px;gap:20px"><button class="cta" style="width:auto;margin:0" onclick="openRoles()">${D.roles.length ? T('이름 고치기') : T('정하기')}</button>${D.roles.length ? `<button class="cta" style="width:auto;margin:0" onclick="openAllRoles()">${T('할 일·일정마다 정하기')}</button>` : ''}</div><div class="ppl" style="margin:2px 0 10px"><b style="font-size:13px;color:var(--ink-2)">${T('하는 일 한 줄')}</b><span><input class="inp" id="meMenu" maxlength="40" style="border:0;border-bottom:1px solid var(--rule);background:transparent;padding:6px 0;font-size:15px" value="${esc(meLine())}" placeholder="${T('예: 영업 과장, 프리랜서 디자이너')}" onblur="setMe(this.value)" onkeydown="if(event.key==='Enter')this.blur()"></span></div><button class="feat ${learnOk() ? 'on' : ''}" style="margin-bottom:12px" onclick="setLearn(${!learnOk()});renderRoleBox()"><span class="nm"><b>${T('고친 내용을 비서 학습에 쓰기')}</b><i>${T('할 일 제목과 고친 역할이 이름 없이 저장돼요')}</i></span><span class="st">${learnOk() ? T('켬') : T('끔')}</span></button>`;
+  el.innerHTML = `<div class="lbl" style="padding-left:0">${T('내 역할')}</div><div class="subst">${D.roles.length ? D.roles.map(esc).join(' · ') : T('아직 정하지 않았어요')}</div><div class="acts" style="padding:0 0 4px;gap:20px"><button class="cta" style="width:auto;margin:0" onclick="openRoles()">${D.roles.length ? T('이름 고치기') : T('정하기')}</button>${D.roles.length ? `<button class="cta" style="width:auto;margin:0" onclick="openAllRoles()">${T('할 일·일정마다 정하기')}</button>` : ''}</div><div class="ppl" style="margin:2px 0 10px"><b style="font-size:13px;color:var(--ink-2)">${T('하는 일 한 줄')}</b><span><input class="inp" id="meMenu" maxlength="40" style="border:0;border-bottom:1px solid var(--rule);background:transparent;padding:6px 0;font-size:15px" value="${esc(meLine())}" placeholder="${T('예: 영업 과장, 프리랜서 디자이너')}" onblur="setMe(this.value)" onkeydown="if(event.key==='Enter')this.blur()"></span></div><button class="feat ${learnOk() ? 'on' : ''}" style="margin-bottom:12px" onclick="setLearn(${!learnOk()});renderRoleBox()"><span class="nm"><b>${T('고친 내용을 비서 학습에 쓰기')}</b><i>${T('할 일 제목과 고친 역할이 이름 없이 저장돼요')}</i></span><span class="sw" role="switch" aria-checked="${!!(learnOk())}" aria-label="${learnOk() ? T('켬') : T('끔')}"></span></button>`;
 }
 
 // ── 비서 포스트잇: 무엇을 붙이는지(메뉴에서 켜고 끈다) ──
@@ -1836,7 +1837,7 @@ function renderSubBox() {
   const el = document.getElementById('subBox'); if (!el) return;
   const t = trialLeft(), on = subActive();
   el.innerHTML = `<div class="lbl" style="padding-left:0">${T('비서 포스트잇')}</div>` +
-    `<div class="feats">${FEATS.map(([id, n, w, d]) => { const f = featOn(id); return `<button class="feat ${f ? 'on' : ''}" onclick="setFeat('${id}', ${!f})" aria-pressed="${f}"><span class="nm"><b>${n}</b><i>${w} · ${d}</i></span><span class="st">${f ? T('켬') : T('끔')}</span></button>`; }).join('')}</div>` +
+    `<div class="feats">${FEATS.map(([id, n, w, d]) => { const f = featOn(id); return `<button class="feat ${f ? 'on' : ''}" onclick="setFeat('${id}', ${!f})" aria-pressed="${f}"><span class="nm"><b>${n}</b><i>${w} · ${d}</i></span><span class="sw" role="switch" aria-checked="${!!(f)}" aria-label="${f ? T('켬') : T('끔')}"></span></button>`; }).join('')}</div>` +
     '<div style="height:8px"></div>';
 }
 // 뒤집힌 포스트잇: 내용은 숫자만 비치고, 누르면 귀퉁이가 들린다
@@ -1996,9 +1997,9 @@ function gcalHtml() {
   const st = c && c.error ? `<span style="color:var(--check)">${esc(c.error)}</span>` : c && c.g ? T('일정 {n}개 · {b}분 전', { n: c.events.length, b: Math.max(0, Math.round((Date.now() - c.at) / 60000)) }) : T('불러오는 중');
   let h = `<div class="feat on" style="cursor:default"><span class="nm"><b>${T('Google 캘린더 연결됨')}</b><i>${esc(g.email || '')}${g.email ? ' · ' : ''}${st}</i></span><button class="pill" onclick="gcalDisconnect()">${T('연결 끊기')}</button></div>`;
   if (typeof g.ai !== 'boolean') h += `<div class="stickies" style="margin:10px 0 4px;grid-template-columns:minmax(0,1fr)"><div class="sticky"><div class="who"><span>DUAL</span><span>Google</span></div>
-    <div class="tx"><b>${T('비서도 이 일정을 읽게 할까요?')}</b><div class="hint" style="margin-top:6px;line-height:1.6">${T('역할 찾기, 주간 리뷰, 한 가지 일로 묶기를 할 때 일정 제목과 시각이 AI 회사(Anthropic · Cloudflare)로 가요. AI 학습에는 쓰이지 않고, 메뉴 › 내 정보가 가는 곳에서 언제든 끌 수 있어요.')}</div></div>
+    <div class="tx"><b>${T('비서도 이 일정을 읽게 할까요?')}</b><div class="hint" style="margin-top:6px;line-height:1.6">${T('역할 찾기, 주간 리뷰, 한 가지 일로 묶기를 할 때 일정 제목과 시각이 AI 회사(Anthropic · Cloudflare)로 가요. AI 학습에는 쓰이지 않고, 메뉴 › AI 비서 설정에서 언제든 끌 수 있어요.')}</div></div>
     <div class="act act3"><button onclick="setGcal({ai:true})">${T('비서도 읽기')}</button><button onclick="setGcal({ai:false})">${T('화면에만 보이기')}</button></div></div></div>`;
-  else h += `<button class="feat ${g.ai ? 'on' : ''}" onclick="setGcal({ai:${!g.ai}})"><span class="nm"><b>${T('비서도 Google 일정 읽기')}</b><i>${T('끄면 일정은 화면에 보여 주는 데만 써요')}</i></span><span class="st">${g.ai ? T('켬') : T('끔')}</span></button>`;
+  else h += `<button class="feat ${g.ai ? 'on' : ''}" onclick="setGcal({ai:${!g.ai}})"><span class="nm"><b>${T('비서도 Google 일정 읽기')}</b><i>${T('끄면 일정은 화면에 보여 주는 데만 써요')}</i></span><span class="sw" role="switch" aria-checked="${!!(g.ai)}" aria-label="${g.ai ? T('켬') : T('끔')}"></span></button>`;
   return h;
 }
 const GSCOPE = 'https://www.googleapis.com/auth/calendar.events.readonly';
@@ -2673,7 +2674,7 @@ function editPlan(id) { const p = planOf(id); if (!p) return; planDraft = { name
 let plMode = 'ask', plAI = null, plBusy = false;
 async function planAsk(more) {
   planKeep(); const want = (planDraft.name || '').trim(); if (!want) { toast(T('잘하고 싶은 것을 한 줄 적어 주세요')); const e = document.getElementById('plName'); if (e) e.focus(); return; }
-  if (aiOff()) { toast(T('비서 AI가 꺼져 있어요. 메뉴 › 내 정보가 가는 곳에서 켜 주세요')); return; }
+  if (aiOff()) { toast(T('비서 AI가 꺼져 있어요. 메뉴 › AI 비서 설정에서 켜 주세요')); return; }
   if (!baseUrl() || !D.token) { toast(T('로그인하면 비서가 초안을 짜 드려요. 지금은 직접 적어 주세요')); plMode = 'manual'; renderPlan(); return; }
   if (plBusy) return; plBusy = true; renderPlan();
   try {
@@ -3396,9 +3397,13 @@ function tourHtml() {
   ];
   const last = i === TOUR_N - 1, nav = `<div class="nav">${last ? '' : `<button class="sk" onclick="tourEnd()">${T('건너뛰기')}</button>`}<button class="nx" onclick="tourGo()">${last ? T('플래너 열기') : i ? T('다음') : T('시작하기')}</button></div>`;
   if (!i) return `<div class="in">${tourHello()}${nav}</div>`;
-  return `<div class="in turn">${pics[i]()}<div><h2>${txt[i][0]}</h2><p>${txt[i][1]}</p></div>
-    <div class="dots" role="img" aria-label="${T('{n}장 중 {i}장', { n: TOUR_N - 1, i })}">${pics.slice(1).map((_, k) => `<i class="${k + 1 === i ? 'on' : ''}"></i>`).join('')}</div>${nav}</div>`;
+  // 둘째 장에서 비서 AI를 켤지 묻는다(답하기 전에는 할 일 제목을 AI로 보내지 않는다). 이미 답했으면 그냥 넘어간다
+  const ask = i === 2 && !aiAsked() ? `<div class="aiask"><b>${T('AI 비서를 켤까요?')}</b><span>${T('할 일 제목이 AI 회사(Anthropic · Cloudflare)로 가서 역할 찾기와 주간 리뷰에 쓰여요. 이름·메일·결제 정보는 안 보내요. 메뉴 › AI 비서 설정에서 언제든 꺼요.')}</span></div>
+    <div class="nav"><button class="sk" onclick="tourAi(false)">${T('끈 채로 다음')}</button><button class="nx" onclick="tourAi(true)">${T('AI 비서 켜기')}</button></div>` : '';
+  return `<div class="in turn">${pics[i]()}<div><h2>${txt[i][0]}</h2>${ask ? '' : `<p>${txt[i][1]}</p>`}</div>
+    <div class="dots" role="img" aria-label="${T('{n}장 중 {i}장', { n: TOUR_N - 1, i })}">${pics.slice(1).map((_, k) => `<i class="${k + 1 === i ? 'on' : ''}"></i>`).join('')}</div>${ask || nav}</div>`;
 }
+function tourAi(v) { setAi(v); tourGo(); }
 function tourDraw() { let el = document.getElementById('tour'); if (!el) { el = document.createElement('div'); el.id = 'tour'; document.body.appendChild(el); } el.className = 'tour' + (_tour ? '' : ' hi'); el.innerHTML = tourHtml(); el.scrollTop = 0; }
 function tourOpen() { _tour = 0; tourDraw(); }
 function tourGo() { if (_tour >= TOUR_N - 1) return tourEnd(); _tour++; tourDraw(); }
