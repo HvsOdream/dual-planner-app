@@ -541,6 +541,7 @@ body.d-night .ptabs button.on { color: #0F1626; }
 .tour .dots { margin-top: auto; display: flex; gap: 8px; justify-content: center; }
 .tour .dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--faint); }
 .tour .dots i.on { width: 20px; background: var(--ink); }
+.spin { display: inline-block; width: 14px; height: 14px; margin-right: 8px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; vertical-align: -2px; animation: spin .8s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
 .tour .nav { display: flex; align-items: center; justify-content: space-between; }
 .tour .aiask { display: flex; flex-direction: column; gap: 2px; margin: 0 0 6px; padding: 9px 12px; border: 1px solid var(--faint); border-radius: 12px; text-align: left; } .tour .aiask b { font-size: 15px; font-weight: 800; color: var(--ink); } .tour .aiask span { font-size: 12px; line-height: 1.6; color: var(--ink-2); }
 .tour .nav .sk { height: 48px; padding: 0 8px; font-size: 15px; color: var(--ink-2); }
@@ -3328,6 +3329,11 @@ function connHref() { return _ho && Date.now() - _ho.at < 20 * 60000 ? 'https://
 async function connTicket() { if (agentOn() && !_connMore) return; if (_ho && Date.now() - _ho.at < 15 * 60000) return; if (connTicket._busy || !baseUrl() || !D.token) return; connTicket._busy = true;
   try { await pushState(); const r = await fetch(baseUrl() + '/u/' + D.token + '/handoff', { method: 'POST' }); const j = await r.json(); if (r.ok && j.code) { _ho = { code: j.code, at: Date.now() }; const a = document.getElementById('connGo'); if (a) a.href = connHref(); } } catch(e) {} connTicket._busy = false; }
 let _connTried = false, _connMore = false;
+let _connWatch = 0;
+function connWatch() { if (!_connTried || agentOn() || _connWatch) return; let n = 0;
+  _connWatch = setInterval(async () => { n++; try { await pullState(false); } catch(e) {}
+    if (agentOn() || n >= 20) { clearInterval(_connWatch); _connWatch = 0; setConn(''); if (agentOn()) toast(T('연결됐어요')); } }, 2000);
+  setConn(''); }
 function connFirstSay() { return T('내 플래너 읽고 오늘 할 일 정리해 줘'); }
 function connSteps() {
   const no = n => `<span style="width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--paper);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">${n}</span>`;
@@ -3347,12 +3353,15 @@ function setConn(t) { const el = document.getElementById('connBox'); if (!el) re
       <div style="font-size:12px;color:var(--muted);margin-bottom:14px">${esc(T('마지막으로 다녀간 때 · {a}', { a: agentAgo() }))}</div>
       <div class="lbl" style="padding-left:0">${T('비서에게 처음 건넬 말')}</div>
       <button onclick="copyText(connFirstSay(),T('복사했어요. 비서 대화창에 붙여 넣으세요'))" style="width:100%;text-align:left;border:1px solid var(--faint);border-radius:10px;padding:11px 12px;font-size:14px;display:flex;justify-content:space-between;gap:10px;margin-top:4px"><span>${esc(connFirstSay())}</span><span style="color:var(--muted);flex:none">${T('복사')}</span></button>
-      <div style="font-size:12px;margin-top:18px"><a href="#" onclick="_connMore=!_connMore;setConn('');return false" style="text-decoration:underline;color:var(--muted)">${_connMore ? T('접기') : T('다른 비서도 연결하기')}</a></div>
+      <div class="lbl" style="padding-left:0;margin-top:18px">${T('다음으로')}</div>
+      <button onclick="openSec('digest')" style="width:100%;text-align:left;border:1px solid var(--faint);border-radius:10px;padding:11px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:4px"><span><b style="font-size:14px;display:block">${T('매일 아침 메일·캘린더 정리 받기')}</b><span style="font-size:12px;color:var(--muted)">${T('비서가 메일과 일정을 읽고 챙길 일을 아침마다 적어 둬요')}</span></span><span style="color:var(--muted);flex:none">›</span></button>
+      <div style="font-size:12px;margin-top:18px"><a href="#" onclick="_connMore=!_connMore;setConn('');return false" style="text-decoration:underline;color:var(--muted)">${_connMore ? T('접기') : T('ChatGPT 같은 다른 AI에도 연결하기')}</a></div>
       ${_connMore ? `<div style="margin-top:14px">${connSteps()}${go}${other}</div>` : ''}`; return; }
   el.innerHTML = `<div style="font-size:17px;font-weight:700;margin:4px 0 4px">${T('Claude에 연결하기')}</div>
     <div class="subst" style="font-size:13px;line-height:1.7;margin-bottom:16px">${T('대화하다 생긴 할 일을 Claude가 플래너에 적어 줘요. 1분이면 돼요.')}</div>
     ${connSteps()}${go}
-    ${_connTried ? `<div style="font-size:13px;line-height:1.7;color:var(--ink-2);background:var(--tint,rgba(0,0,0,.05));border-radius:10px;padding:10px 12px;margin-top:14px">${T('연결을 마치면 이 화면이 「연결됐어요」로 바뀌어요. 안 바뀌면 4번의 「허용」까지 눌렀는지 봐 주세요.')} <a href="#" onclick="pullState(true).then(()=>setConn(''));return false" style="text-decoration:underline">${T('다시 확인')}</a></div>` : ''}
+    ${_connWatch ? `<div role="status" style="font-size:14px;font-weight:700;line-height:1.7;color:var(--ink);background:var(--tint,rgba(0,0,0,.05));border-radius:10px;padding:12px 14px;margin-top:14px"><span class="spin"></span>${T('연결됐는지 확인하는 중…')}</div>`
+      : _connTried ? `<div style="font-size:13px;line-height:1.7;color:var(--ink-2);background:var(--tint,rgba(0,0,0,.05));border-radius:10px;padding:10px 12px;margin-top:14px">${T('연결을 마치면 이 화면이 「연결됐어요」로 바뀌어요. 안 바뀌면 4번의 「허용」까지 눌렀는지 봐 주세요.')} <a href="#" onclick="_connWatch||connWatch();return false" style="text-decoration:underline">${T('다시 확인')}</a></div>` : ''}
     ${other}`; }
 async function copyText(t, msg) { try { await navigator.clipboard.writeText(t); toast(msg || T('복사됨')); } catch(e) { prompt(T('복사하세요'), t); } }
 // ── 더보기 ──
@@ -3531,6 +3540,7 @@ function webGate(on) { let el = document.getElementById('webGate');
     <div style="font-size:12px;opacity:.6;margin-top:28px"><a href="legal/terms.html" style="color:inherit">${T('이용약관')}</a> · <a href="legal/privacy.html" style="color:inherit">${T('개인정보처리방침')}</a></div>`; }
 function handoffCode() { try { const h = JSON.parse(localStorage.getItem('dpa_handoff') || 'null'); return h && h.c && Date.now() - h.at < 28 * 60000 ? h.c : ''; } catch(e) { return ''; } }
 async function connectAllowTicket() { if (!connectReq) return; const rid = connectReq.rid;
+  const bt = document.getElementById('connAllowBtn'); if (bt) { if (bt.disabled) return; bt.disabled = true; bt.style.opacity = '.7'; bt.innerHTML = `<span class="spin"></span>${T('연결하는 중…')}`; }
   try { const r = await fetch(baseUrl() + '/oauth/approve', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ rid, handoff: handoffCode() }) });
     const j = await r.json(); if (r.status === 410) { try { localStorage.removeItem('dpa_handoff'); } catch(e) {} connectShow(); toast(T('시간이 지났어요. 앱의 비서 연결에서 다시 시작해 주세요')); return; }
     if (!r.ok || !j.redirect) throw j; try { localStorage.removeItem('dpa_handoff'); } catch(e) {} location.href = j.redirect; }
@@ -3553,7 +3563,7 @@ function connectShow() { if (!connectReq) return; let el = document.getElementBy
     <div style="font-size:12px;color:var(--muted);margin:6px 0 12px">${esc(T('돌아갈 곳: {a}', { a: connectReq.host }))}</div>`;
   const ticket = !isNative() && !!handoffCode();
   const body = ticket ? `${head}<div style="font-size:19px;font-weight:800;margin-bottom:8px">${T('비서 연결')}</div>${ask}
-      <button style="${btn}height:52px;font-size:17px;background:var(--ink);color:var(--paper)" onclick="connectAllowTicket()">${T('허용')}</button>`
+      <button style="${btn}height:52px;font-size:17px;background:var(--ink);color:var(--paper)" id="connAllowBtn" onclick="connectAllowTicket()">${T('허용')}</button>`
     : phone ? `${head}<div style="font-size:19px;font-weight:800;margin-bottom:8px">${T('앱에서 다시 시작해 주세요')}</div>
       <div style="font-size:14px;line-height:1.7;color:var(--ink-2);margin-bottom:12px">${T('듀얼플래너 앱의 메뉴 › 비서 연결에서 「주소 복사하고 Claude 열기」를 누르고 다시 해 주세요. 그러면 여기서 바로 허용할 수 있어요.')}</div>
       <a href="dualplanner://open" style="${btn}background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:center;text-decoration:none">${T('앱 열기')}</a>
@@ -3617,7 +3627,7 @@ setTimeout(() => { loadCal(false); takePending(); scheduleNotifs(); subSync(); }
 connectCheck(); // 비서에서 「연결」을 눌러 온 경우(?connect=…)
 loadAuthConf().then(() => { if (!D.account && !D.skipLogin && hasProviders() && !isAndroid()) setTimeout(openLogin, 950); }); // 안드로이드 앱은 로그인을 아직 붙이지 않아 처음에 묻지 않는다
 pullState(false).then(() => { ensureVol(); render(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { track('');edgeCheck(); edgeSoon(); notifCatchUp(); pullState(false); loadCal(false); takePending(); rescheduleSoon(); subSync(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { connWatch(); track('');edgeCheck(); edgeSoon(); notifCatchUp(); pullState(false); loadCal(false); takePending(); rescheduleSoon(); subSync(); } });
 // 같은 기기의 다른 창(미리보기의 접은/펼친 화면 등)에서 바뀌면 바로 반영
 window.addEventListener('storage', e => { if (e.key !== KEY) return; const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; D = load(); _sig = sigOf(); render(); });
 if (location.hash === '#week') go('week'); else if (location.hash === '#review') go('review');
