@@ -50,6 +50,13 @@ async function ui(browser, label, ctxOpts) {
   // 글이 칸 밖으로 넘쳐 아래와 겹치는지(달력 날짜 상세에서 났던 사고)
   const overflow = () => ev(() => [...document.querySelectorAll('.page.on .line, .page.on .lbl, .page.on .mrow, .page.on .ev, .page.on .nrow, .page.on .item')].filter(e => e.offsetParent && getComputedStyle(e).overflowY === 'visible' && e.scrollHeight - e.clientHeight > 3).map(e => (e.className || e.tagName) + ': ' + e.textContent.trim().slice(0, 24)));
 
+  // 사용 기록: 시행일 전에는 보내지 않고, 단계는 처음 닿은 날만 적는다. 의견 보내기는 메뉴에서 열린다
+  { const r = await ev(() => { const reqs = []; const f0 = window.fetch; window.fetch = (u, o) => { reqs.push(String(u)); return Promise.reject(new Error('off')); };
+      localStorage.removeItem('dpa_ev'); track('dump'); track('dump'); const v = evGet(); const p = evSend(); window.fetch = f0;
+      return p.then(() => ({ step: v.s.dump === today(), gated: today() < EV_FROM ? reqs.length === 0 : reqs.some(u => /\/ev$/.test(u)) })); });
+    C('사용 기록: 단계는 처음 닿은 날로 적힌다', r.step); C('사용 기록: 시행일 전에는 보내지 않는다(뒤에는 /ev로 보낸다)', r.gated); }
+  { const t = await ev(() => { openOpinion(); const el = document.getElementById('opinionBox'); return el ? el.innerText : ''; });
+    C('의견 보내기 장이 열린다', /보내기/.test(t) && /할 일과 메모는 보내지 않아요/.test(t), t.slice(0, 80)); await ev(() => { moreSec = ''; go('today'); }); }
   C('버전 표시가 VERSION 파일과 같다', (await ev(() => APP_VER)) === fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim(), await ev(() => APP_VER));
 
   // 1. 탭마다 열린다, 겹치는 줄이 없다

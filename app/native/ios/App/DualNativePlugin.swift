@@ -25,6 +25,7 @@ public class DualNativePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "iapList", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "iapBuy", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "iapRestore", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "iapRedeem", returnType: CAPPluginReturnPromise),
     ]
     private var iapWatch: Task<Void, Never>?
     private let store = EKEventStore()
@@ -227,7 +228,8 @@ public class DualNativePlugin: CAPPlugin, CAPBridgedPlugin {
         guard let pid = call.getString("id"), !pid.isEmpty else { call.reject("no id"); return }
         Task {
             let p = await self.iapProduct(pid)
-            call.resolve(["tx": await self.iapTx(pid), "price": p?.displayPrice ?? ""])
+            let sf = await Storefront.current
+            call.resolve(["tx": await self.iapTx(pid), "price": p?.displayPrice ?? "", "store": sf?.countryCode ?? ""])
         }
     }
 
@@ -269,6 +271,24 @@ public class DualNativePlugin: CAPPlugin, CAPBridgedPlugin {
         Task {
             try? await AppStore.sync()
             call.resolve(["tx": await self.iapTx(pid)])
+        }
+    }
+
+    // 코드 입력: Apple의 오퍼 코드 교환 창. { id } → { status: ok | error, tx }
+    @objc func iapRedeem(_ call: CAPPluginCall) {
+        guard let pid = call.getString("id"), !pid.isEmpty else { call.reject("no id"); return }
+        Task {
+            let scene: UIWindowScene? = await MainActor.run {
+                self.bridge?.viewController?.view.window?.windowScene
+                    ?? UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first { $0.activationState == .foregroundActive }
+            }
+            guard let sc = scene else { call.resolve(["status": "error", "tx": [], "message": "no scene"]); return }
+            do {
+                try await AppStore.presentOfferCodeRedeemSheet(in: sc)
+                // 교환한 거래가 들어올 틈을 잠깐 준다
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                call.resolve(["status": "ok", "tx": await self.iapTx(pid)])
+            } catch { call.resolve(["status": "error", "tx": await self.iapTx(pid), "message": "\(error.localizedDescription)"]) }
         }
     }
 

@@ -11,9 +11,18 @@ id = "82e7f317dbe74a3eba8d26f4a5fbb3dc"
 name = "OAUTH"
 class_name = "OAuthStore"
 
+# 사용 기록(단계·쓴 날)과 받은 의견
+[[durable_objects.bindings]]
+name = "STATS"
+class_name = "StatsStore"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["OAuthStore"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["StatsStore"]
 
 # 속지 비서 모델: Workers AI. LLM_URL(OpenAI 호환 sLLM)을 [vars]에 넣으면 그쪽을 쓴다(LLM_KEY는 wrangler secret).
 [ai]

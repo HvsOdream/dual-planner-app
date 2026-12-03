@@ -208,6 +208,7 @@ async function auth(req, env, path) {
     if (env.GOOGLE_CLIENT_SECRET) await gRevoke(env, tok); else await env.PLANNER.delete('g:' + tok);
     await env.PLANNER.delete('u:' + tok); await env.PLANNER.delete('acct:' + tok); if (ak) await env.PLANNER.delete(ak);
     for (const k of await kvKeys(env, 'p:' + tok + ':', 2000)) await env.PLANNER.delete(k);
+    if (env.STATS) { try { await statsCall(env, { op: 'drop', tok }); } catch (e) {} }
     return json({ ok: true, deleted: true });
   }
   const conf = PROVIDERS[path] && PROVIDERS[path](env);
@@ -244,7 +245,8 @@ async function adminStats(req, env) {
     accounts.push({ provider: a.provider, email: a.email || '', name: a.name || '', created: a.created || '', lastActive: S._modified || '', items: rocks.length, done: rocks.filter(r => r.done).length, days: Object.keys(S.days || {}).length, agent: S.agent ? { name: S.agent.name || '', at: S.agent.at || '' } : null, vols: (S.vols || []).filter(v => v && !v._deleted).length });
   }
   accounts.sort((x, y) => (y.created || '').localeCompare(x.created || ''));
-  return json({ now: new Date().toISOString(), accounts, planners: userKeys.length, anonymous: userKeys.filter(k => !bound.has(k.slice(2))).length, feedback: fbKeys.length, admin: claims.email });
+  let stats = null; if (env.STATS) { try { stats = await statsCall(env, { op: 'stats', days: Number(body.days) || 30, login: !!body.login, dev: !!body.dev }); } catch (e) { stats = { error: String(e && e.message || e) }; } }
+  return json({ now: new Date().toISOString(), accounts, planners: userKeys.length, anonymous: userKeys.filter(k => !bound.has(k.slice(2))).length, feedback: fbKeys.length, admin: claims.email, stats });
 }
 
 async function feedback(req, env, token) {
@@ -929,6 +931,101 @@ async function mcpOAuth(req, env) {
   return mcp(req, env, a.pt);
 }
 // 로그인 연결의 클라이언트·인가 코드·토큰 저장소. 인가 코드는 연결 직후 다른 지역(Anthropic 서버)에서 바로 읽어야 해서 KV(반영이 늦을 수 있음) 대신 여기에 둔다.
+// ── 사용 기록·의견 저장소 ──
+// 플래너마다 한 줄: 단계에 처음 닿은 날짜와 쓴 날짜만 담는다(적은 글은 없다). 관리자 화면의 깔때기·유지율·결제·의견이 여기서 나온다
+const kstDay = (ms) => new Date((ms || Date.now()) + 9 * 3600000).toISOString().slice(0, 10);
+const dayAdd = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const EV_STEPS = ['open', 'intro', 'dump', 'pick', 'subview', 'buytap', 'buy', 'redeem'];
+export class StatsStore {
+  constructor(state) {
+    this.sql = state.storage.sql;
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS trace (id TEXT PRIMARY KEY, first TEXT, last TEXT, acct INTEGER DEFAULT 0, dev INTEGER DEFAULT 0, d TEXT);
+      CREATE TABLE IF NOT EXISTS pay (n INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, tok TEXT, r TEXT, code TEXT, st TEXT, price TEXT, ver TEXT, dev INTEGER DEFAULT 0, acct TEXT);
+      CREATE TABLE IF NOT EXISTS opinion (n INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, tok TEXT, text TEXT, ver TEXT, plat TEXT, day INTEGER, email TEXT, log TEXT);`);
+  }
+  async fetch(req) {
+    const b = await req.json();
+    if (b.op === 'ev') return Response.json(this.ev(b));
+    if (b.op === 'opinion') { this.sql.exec('INSERT INTO opinion (at, tok, text, ver, plat, day, email, log) VALUES (?,?,?,?,?,?,?,?)', new Date().toISOString(), b.tok, b.text, b.ver || '', b.plat || '', b.day || 0, b.email || '', b.log || ''); return Response.json({ ok: true }); }
+    if (b.op === 'stats') return Response.json(this.stats(b));
+    if (b.op === 'drop') { this.sql.exec('DELETE FROM trace WHERE id = ?', b.tok); this.sql.exec('DELETE FROM pay WHERE tok = ?', b.tok); this.sql.exec('DELETE FROM opinion WHERE tok = ?', b.tok); return Response.json({ ok: true }); }
+    return new Response('bad op', { status: 400 });
+  }
+  ev(b) {
+    const row = this.sql.exec('SELECT first, d FROM trace WHERE id = ?', b.tok).toArray()[0];
+    const d = row ? JSON.parse(row.d) : { s: {}, days: [], f: {} };
+    const first = row ? row.first : b.first;
+    for (const k of EV_STEPS) { const v = (b.s || {})[k]; if (DAY_RE.test(v || '') && (!d.s[k] || v < d.s[k])) d.s[k] = v; }
+    if (!d.days.includes(b.day)) { d.days.push(b.day); d.days.sort(); if (d.days.length > 120) d.days = d.days.slice(0, 20).concat(d.days.slice(-100)); }
+    if (Number.isFinite(b.lines) && b.day === first) d.lines = Math.max(d.lines || 0, Math.min(999, b.lines));
+    const f = b.f || {}; d.f = { n: f.n || d.f.n ? 1 : 0, a: f.a || d.f.a ? 1 : 0, c: f.c || d.f.c ? 1 : 0 };
+    d.ver = b.ver || d.ver || ''; d.plat = b.plat || d.plat || ''; d.lang = b.lang || d.lang || '';
+    this.sql.exec('INSERT INTO trace (id, first, last, acct, dev, d) VALUES (?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET last = excluded.last, acct = max(acct, excluded.acct), dev = max(dev, excluded.dev), d = excluded.d',
+      b.tok, first, b.day, b.acct ? 1 : 0, b.dev ? 1 : 0, JSON.stringify(d));
+    for (const p of (b.pay || []).slice(0, 10)) this.sql.exec('INSERT INTO pay (at, tok, r, code, st, price, ver, dev, acct) VALUES (?,?,?,?,?,?,?,?,?)', new Date().toISOString(), b.tok, String(p.r || '').slice(0, 12), String(p.code || '').slice(0, 90), String(p.st || '').slice(0, 4), String(p.price || '').slice(0, 16), b.ver || '', b.dev ? 1 : 0, b.email || '');
+    return { ok: true };
+  }
+  stats(b) {
+    const td = kstDay(), from = dayAdd(td, -(Math.min(365, Math.max(1, b.days || 30)) - 1));
+    const all = this.sql.exec('SELECT id, first, last, acct, dev, d FROM trace WHERE first >= ?', from).toArray().map(r => Object.assign({ id: r.id, first: r.first, acct: r.acct, dev: r.dev }, JSON.parse(r.d)));
+    const T = all.filter(t => (b.dev || !t.dev) && (!b.login || t.acct));
+    const on = (t, n) => t.days.some(x => x >= dayAdd(t.first, n)), can = (t, n) => dayAdd(t.first, n) <= td;
+    const step = (key, label, f, base) => { const B = base ? T.filter(base) : T; return { key, label, n: B.filter(f).length, base: B.length }; };
+    const funnel = [
+      step('open', '앱 처음 열기', () => true),
+      step('intro', '첫 소개 끝', t => t.s.intro),
+      step('dump', '쏟아 적기(3줄 이상)', t => t.s.dump),
+      step('d1', '다음 날 다시 열기', t => on(t, 1), t => can(t, 1)),
+      step('pick', '아침 오늘 고르기 사용', t => t.s.pick, t => can(t, 1)),
+      step('d3', '3일째에도 사용', t => on(t, 2), t => can(t, 2)),
+      step('d7', '7일째에도 사용', t => on(t, 6), t => can(t, 6)),
+      step('d14', '14일째에도 사용', t => on(t, 13), t => can(t, 13)),
+      step('subview', '속지 화면 열기', t => t.s.subview),
+      step('buytap', '구매 단추 누름', t => t.s.buytap),
+      step('buy', '속지 구매', t => t.s.buy),
+    ];
+    // 설치한 주(월요일 시작)별 유지율
+    const wk = d => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() - (x.getUTCDay() + 6) % 7); return x.toISOString().slice(0, 10); };
+    const cm = new Map(); T.forEach(t => { const k = wk(t.first); if (!cm.has(k)) cm.set(k, []); cm.get(k).push(t); });
+    const cohorts = [...cm.entries()].sort((a, b2) => a[0] < b2[0] ? -1 : 1).slice(-8).map(([week, L]) => ({ week, n: L.length, r: [1, 2, 6, 13, 29].map(n => { const B = L.filter(t => can(t, n)); return B.length ? { n: B.filter(t => on(t, n)).length, base: B.length } : null; }) }));
+    // 7일째에 남은 사람과 떠난 사람
+    const E = T.filter(t => can(t, 6)), S = E.filter(t => on(t, 6)), L = E.filter(t => !on(t, 6));
+    const avg = (A, f) => A.length ? Math.round(A.reduce((x, t) => x + (f(t) || 0), 0) / A.length * 10) / 10 : null, pct = (A, f) => A.length ? Math.round(A.filter(f).length / A.length * 100) : null;
+    const side = A => ({ n: A.length, lines: avg(A, t => t.lines), notify: pct(A, t => t.f.n), agent: pct(A, t => t.f.a), cal: pct(A, t => t.f.c) });
+    // 결제
+    const pays = this.sql.exec('SELECT at, tok, r, code, st, price, ver, dev, acct FROM pay ORDER BY n DESC LIMIT 200').toArray().map(p => ({ at: p.at, who: p.acct || p.tok.slice(0, 6), r: p.r, code: p.code, st: p.st, price: p.price, ver: p.ver, dev: p.dev }));
+    const every = this.sql.exec('SELECT first, dev, d FROM trace').toArray().filter(r => b.dev || !r.dev).map(r => Object.assign({ first: r.first }, JSON.parse(r.d)));
+    const payCount = {}; this.sql.exec('SELECT r, COUNT(*) c FROM pay WHERE (? = 1 OR dev = 0) GROUP BY r', b.dev ? 1 : 0).toArray().forEach(r => { payCount[r.r] = r.c; });
+    const errs = this.sql.exec("SELECT code, COUNT(*) c FROM pay WHERE r NOT IN ('ok','canceled','pending') AND (? = 1 OR dev = 0) GROUP BY code ORDER BY c DESC LIMIT 8", b.dev ? 1 : 0).toArray();
+    const paySum = { bought: every.filter(t => t.s.buy).length, trial: every.filter(t => !t.s.buy && dayAdd(t.first, 30) >= td).length, lapsed: every.filter(t => !t.s.buy && dayAdd(t.first, 30) < td).length, results: payCount, errors: errs };
+    const opinions = this.sql.exec('SELECT at, tok, text, ver, plat, day, email, log FROM opinion ORDER BY n DESC LIMIT 100').toArray().map(o => ({ at: o.at, who: o.email || o.tok.slice(0, 6), text: o.text, ver: o.ver, plat: o.plat, day: o.day, log: o.log }));
+    return { today: td, from, total: T.length, hiddenDev: all.filter(t => t.dev).length, funnel, cohorts, diff: { stay: side(S), left: side(L) }, pay: paySum, pays, opinions };
+  }
+}
+const statsCall = (env, body) => env.STATS.get(env.STATS.idFromName('v1')).fetch('https://stats/', { method: 'POST', body: JSON.stringify(body) }).then(r => r.json());
+async function acctEmail(env, token) { const ak = await env.PLANNER.get('acct:' + token); if (!ak) return null; const a = JSON.parse(await env.PLANNER.get(ak) || 'null'); return (a && (a.email || a.name)) || ''; }
+// 앱이 보내는 사용 기록: 날짜와 단계 이름뿐. 모르는 값은 버린다
+async function evIn(req, env, token) {
+  if (req.method !== 'POST') return json({ error: 'method' }, 405);
+  if (!env.STATS) return json({ ok: true, off: true });
+  let b; try { b = await req.json(); } catch { return json({ error: 'bad json' }, 400); }
+  if (!b || !DAY_RE.test(b.day || '') || !DAY_RE.test(b.first || '')) return json({ error: 'bad day' }, 400);
+  const now = kstDay(); if (b.day > dayAdd(now, 1) || b.day < dayAdd(now, -2) || b.first > b.day) return json({ error: 'bad day' }, 400);
+  const email = await acctEmail(env, token);
+  await statsCall(env, { op: 'ev', tok: token, day: b.day, first: b.first, s: b.s, lines: Number(b.lines), f: b.f, ver: String(b.ver || '').slice(0, 12), plat: String(b.plat || '').slice(0, 8), lang: String(b.lang || '').slice(0, 5), dev: b.dev ? 1 : 0, acct: email !== null, email: email || '', pay: Array.isArray(b.pay) ? b.pay : [] });
+  return json({ ok: true });
+}
+async function opinionIn(req, env, token) {
+  if (req.method !== 'POST') return json({ error: 'method' }, 405);
+  if (!env.STATS) return json({ error: 'off' }, 503);
+  if (!(await env.PLANNER.get('u:' + token))) return json({ error: 'unknown planner' }, 404);
+  let b; try { b = await req.json(); } catch { return json({ error: 'bad json' }, 400); }
+  const text = String((b && b.text) || '').trim().slice(0, 2000); if (!text) return json({ error: 'empty' }, 400);
+  await statsCall(env, { op: 'opinion', tok: token, text, ver: String(b.ver || '').slice(0, 12), plat: String(b.plat || '').slice(0, 8), day: Math.max(0, Math.min(9999, Number(b.day) || 0)), email: (await acctEmail(env, token)) || '', log: String(b.log || '').slice(0, 3000) });
+  return json({ ok: true });
+}
+
 export class OAuthStore {
   constructor(state) { this.s = state.storage; }
   async fetch(req) {
@@ -987,7 +1084,7 @@ export default {
     const am = url.pathname.match(/^\/auth\/(config|google|apple|account)\/?$/);
     if (am) return auth(req, env, am[1]);
     if (url.pathname.replace(/\/$/, '') === '/admin/stats') return adminStats(req, env);
-    const m = url.pathname.match(/^\/u\/([A-Za-z0-9_-]{16,64})\/(state|items|mcp|group|cal|gcal|feedback|review|plan|scan|bundle)\/?$/);
+    const m = url.pathname.match(/^\/u\/([A-Za-z0-9_-]{16,64})\/(state|items|mcp|group|cal|gcal|feedback|review|plan|scan|bundle|ev|opinion)\/?$/);
     if (!m) return json({ ok: true, name: 'dual-planner-api', usage: '/u/:token/state | /u/:token/items | /u/:token/mcp | /auth/config | /auth/google | /auth/apple | /auth/account' });
     const token = m[1], kind = m[2], key = 'u:' + token;
     if (kind === 'mcp') return mcp(req, env, token);
@@ -995,6 +1092,8 @@ export default {
     if (kind === 'cal') return cal(req, env, token);
     if (kind === 'gcal') return gcal(req, env, token);
     if (kind === 'feedback') return feedback(req, env, token);
+    if (kind === 'ev') return evIn(req, env, token);
+    if (kind === 'opinion') return opinionIn(req, env, token);
     if (kind === 'review') return review(req, env, token);
     if (kind === 'plan') return planDraft(req, env, token);
     if (kind === 'scan') return scanNote(req, env, token);
