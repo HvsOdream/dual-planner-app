@@ -1036,4 +1036,6 @@ window.DP_DICT = {
   "이미 Claude와 연결돼 있어요": "Already connected to Claude",
   "그대로 쓰기": "Keep using it",
   "Claude에서 커넥터를 지웠다면 다시 연결해야 해요. 그대로 있으면 계속 쓰면 됩니다.": "If you removed the connector in Claude, you need to connect again. If it's still there, just keep using it.",
+  "연결했어요 · 다음": "I've connected · Next",
+  "아직 연결이 확인되지 않았어요. 4번의 「허용」까지 눌러 주세요": "Not connected yet. Please finish through step 4, Allow",
 };
