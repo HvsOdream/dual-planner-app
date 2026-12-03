@@ -36,6 +36,27 @@ td.n { font-variant-numeric:tabular-nums; text-align:right; }
 .on { color:var(--check); font-weight:700; }
 .muted { color:var(--muted); }
 .err { color:var(--check); }
+.card { border:1px solid var(--rule); border-radius:8px; background:#fff; padding:14px 16px; }
+.fr { display:grid; grid-template-columns:170px 1fr 130px; align-items:center; gap:10px; padding:5px 0; font-size:13px; }
+.fr .bar { height:18px; border-radius:4px; background:var(--cover); min-width:2px; }
+.fr .dr { font-size:12px; color:var(--ink-2); text-align:right; font-variant-numeric:tabular-nums; }
+.fr.worst .dr { color:var(--check); font-weight:800; }
+.fr.gap { margin-top:8px; padding-top:10px; border-top:1px dashed var(--rule); }
+.seg { display:flex; gap:6px; flex-wrap:wrap; }
+.seg button { font:inherit; font-size:12px; border:1px solid var(--faint); background:#fff; color:var(--ink-2); border-radius:6px; padding:5px 9px; cursor:pointer; }
+.seg button.on { background:var(--ink); color:#fff; border-color:var(--ink); font-weight:400; }
+.hd { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:26px 0 8px; }
+.hd h2 { margin:0; }
+td.c { text-align:center; font-variant-numeric:tabular-nums; }
+.diff { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px; }
+.diff div { background:var(--paper-2); border-radius:8px; padding:10px 12px; font-size:13px; }
+.diff span { display:block; font-size:12px; color:var(--muted); margin-bottom:2px; }
+.op { border-bottom:1px solid var(--paper-2); padding:10px 12px; }
+.op:last-child { border-bottom:0; }
+.op .m { font-size:12px; color:var(--muted); margin-bottom:3px; }
+.op .t { white-space:pre-wrap; line-height:1.6; }
+.op pre { font-size:11px; color:var(--ink-2); background:var(--paper-2); border-radius:6px; padding:8px; margin-top:6px; white-space:pre-wrap; }
+.note { font-size:12px; color:var(--muted); margin-top:8px; line-height:1.6; }
 </style>
 </head>
 <body>
@@ -46,7 +67,7 @@ td.n { font-variant-numeric:tabular-nums; text-align:right; }
 <script>
 'use strict';
 const API = 'https://dual-planner-api.withsky0.workers.dev';
-let cred = null;
+let cred = null, opt = { days: 30, login: false, dev: false };
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 const day = iso => iso ? iso.slice(0, 10) : '';
@@ -60,11 +81,44 @@ async function start() {
   }; document.head.appendChild(s);
 }
 async function load() {
-  const r = await fetch(API + '/admin/stats', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ credential: cred }) });
+  const r = await fetch(API + '/admin/stats', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ credential: cred }, opt)) });
   if (r.status === 403) { $('msg').innerHTML = '<span class="err">관리자 계정이 아니에요</span>'; return; }
   if (r.status === 401) { $('msg').innerHTML = '<span class="err">로그인이 만료됐어요. 다시 로그인하세요</span>'; $('main').innerHTML = '<div class="gate"><div id="gbtn"></div><div id="msg"></div></div>'; start(); return; }
   if (!r.ok) { $('msg').innerHTML = '<span class="err">불러오지 못했어요</span>'; return; }
   render(await r.json());
+}
+function setOpt(k, v) { opt[k] = v; load(); }
+const PAY_R = { ok: '결제 완료', canceled: '닫음', pending: '승인 대기', error: '오류', none: '상품 못 불러옴' };
+function statsHtml(S) {
+  if (!S) return '<h2>어디서 끊기나</h2><div class="card muted">사용 기록 저장소가 아직 켜지지 않았어요</div>';
+  if (S.error) return `<h2>어디서 끊기나</h2><div class="card err">집계를 불러오지 못했어요 · ${esc(S.error)}</div>`;
+  const seg = (k, v, lab) => `<button class="${opt[k] === v ? 'on' : ''}" onclick="setOpt('${k}', ${JSON.stringify(v)})">${lab}</button>`;
+  let h = `<div class="hd"><h2>어디서 끊기나 · ${S.from.slice(5)}부터 설치 ${S.total}</h2><div class="seg">${seg('days', 7, '7일')}${seg('days', 30, '30일')}${seg('days', 90, '90일')}<span style="width:8px"></span>${seg('login', false, '전체')}${seg('login', true, '로그인만')}<span style="width:8px"></span>${seg('dev', false, '개발 기기 빼고')}${seg('dev', true, '넣고')}</div></div>`;
+  // 깔때기: 막대는 그 단계까지 갈 수 있었던 사람(base) 가운데 닿은 비율
+  const F = S.funnel, rate = f => f.base ? f.n / f.base : 0; let worst = -1, wv = 0;
+  const cut = F.findIndex(f => f.key === 'subview'), before = i => i === cut ? 0 : i - 1; // 속지 화면은 앞 단계가 아니라 전체와 견준다
+  F.forEach((f, i) => { if (i && i < cut && f.base >= 5 && F[i - 1].base) { const drop = 1 - rate(f) / (rate(F[i - 1]) || 1); if (rate(F[i - 1]) && drop > wv) { wv = drop; worst = i; } } });
+  h += '<div class="card">' + (S.total ? F.map((f, i) => { const r = rate(f), prev = i ? rate(F[before(i)]) : 0, drop = i && prev ? Math.round((1 - r / prev) * 100) : null;
+    return `<div class="fr ${i === worst ? 'worst' : ''} ${f.key === 'subview' ? 'gap' : ''}"><span>${f.label}</span><div><div class="bar" style="width:${Math.round(r * 100)}%"></div></div><span class="dr">${f.n}${f.base !== S.total ? ' / ' + f.base : ''}명${drop === null ? '' : ' · ' + (drop >= 0 ? '−' + drop : '+' + -drop) + '%'}</span></div>`; }).join('')
+    + `<div class="note">빨간 줄이 가장 많이 빠지는 단계예요. %는 바로 앞 단계와 비교한 값이에요(속지 화면 열기는 전체와 비교). 「/」 뒤 숫자는 설치한 지 그만큼 지난 사람 수예요.${S.hiddenDev && !opt.dev ? ` 개발 기기 ${S.hiddenDev}대는 뺐어요.` : ''}</div>` : '<span class="muted">아직 기록이 없어요. 사용 기록은 1.0.1부터 쌓여요</span>') + '</div>';
+  // 주별 유지율
+  const cell = c => c ? `<td class="c" style="background:rgba(169,80,58,${(c.n / c.base * .5).toFixed(2)})">${Math.round(c.n / c.base * 100)}%</td>` : '<td class="c muted">–</td>';
+  h += `<h2>설치한 주별 유지율</h2><div class="wrap"><table><tr><th>설치 주</th><th>인원</th><th>1일</th><th>3일</th><th>7일</th><th>14일</th><th>30일</th></tr>${S.cohorts.map(c => `<tr><td>${c.week.slice(5)} 주</td><td class="n">${c.n}</td>${c.r.map(cell).join('')}</tr>`).join('') || '<tr><td colspan="7" class="muted">아직 기록이 없어요</td></tr>'}</table></div>`;
+  // 남은 사람·떠난 사람
+  const a = S.diff.stay, b = S.diff.left, v = (x, u) => x === null || x === undefined ? '–' : x + u;
+  h += `<h2>7일째에 남은 사람 ${a.n} · 떠난 사람 ${b.n}</h2><div class="diff">
+    <div><span>첫날 적은 줄 수</span>남음 <b>${v(a.lines, '')}</b> · 떠남 <b>${v(b.lines, '')}</b></div><div><span>알림 켠 비율</span>남음 <b>${v(a.notify, '%')}</b> · 떠남 <b>${v(b.notify, '%')}</b></div>
+    <div><span>AI 비서 연결</span>남음 <b>${v(a.agent, '%')}</b> · 떠남 <b>${v(b.agent, '%')}</b></div><div><span>캘린더 연결</span>남음 <b>${v(a.cal, '%')}</b> · 떠남 <b>${v(b.cal, '%')}</b></div></div>`;
+  // 결제
+  const P = S.pay, R = P.results || {}, bad = Object.entries(R).filter(([k]) => !['ok', 'canceled', 'pending'].includes(k)).reduce((x, [, c]) => x + c, 0);
+  h += `<h2>결제</h2><div class="kpis"><div class="kpi"><b>${P.bought}</b><span>속지 산 플래너</span></div><div class="kpi"><b>${P.trial}</b><span>무료 한 달 중</span></div><div class="kpi"><b>${P.lapsed}</b><span>한 달 지났는데 안 삼</span></div>
+    <div class="kpi"><b>${R.ok || 0}</b><span>결제 완료</span></div><div class="kpi"><b>${R.canceled || 0}</b><span>결제 창 닫음</span></div><div class="kpi"><b>${bad}</b><span>결제 오류</span></div></div>`;
+  if (P.errors.length) h += `<div class="card" style="margin-top:10px"><div class="muted" style="font-size:12px;margin-bottom:6px">오류 종류</div>${P.errors.map(e => `<div style="font-size:13px;padding:2px 0"><b>${e.c}건</b> · ${esc(e.code) || '(내용 없음)'}</div>`).join('')}</div>`;
+  h += `<div class="wrap" style="margin-top:10px"><table><tr><th>때</th><th>누구</th><th>결과</th><th>상점</th><th>값</th><th>버전</th><th>내용</th></tr>${S.pays.map(p => `<tr><td>${ago(p.at)}</td><td>${esc(p.who)}${p.dev ? ' <span class="tag">개발</span>' : ''}</td><td class="${p.r === 'ok' ? 'on' : ''}">${PAY_R[p.r] || esc(p.r)}</td><td>${esc(p.st)}</td><td>${esc(p.price)}</td><td>${esc(p.ver)}</td><td style="white-space:normal;max-width:360px">${esc(p.code)}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">아직 결제 시도가 없어요</td></tr>'}</table></div>
+    <div class="note">앱이 알려 준 기록이에요. 환불은 여기 반영되지 않으니, 매출은 App Store Connect의 「판매 및 추세」를 기준으로 보세요.</div>`;
+  // 의견
+  h += `<h2>받은 의견 ${S.opinions.length}</h2><div class="wrap">${S.opinions.map(o => `<div class="op"><div class="m">${day(o.at)} · ${esc(o.who)} · ${esc(o.plat)} ${esc(o.ver)}${o.day ? ' · ' + o.day + '일째' : ''}</div><div class="t">${esc(o.text)}</div>${o.log ? `<pre>${esc(o.log)}</pre>` : ''}</div>`).join('') || '<div class="op muted">아직 받은 의견이 없어요</div>'}</div>`;
+  return h;
 }
 function render(d) {
   $('who').textContent = d.admin; $('reload').style.display = '';
@@ -88,6 +142,7 @@ function render(d) {
   <h2>최근 30일 가입</h2>
   <div class="bars">${days.map((k, i) => `<i class="${cnt[k] ? '' : 'z'} ${i === 29 ? 'td' : ''}" style="height:${cnt[k] ? Math.max(6, cnt[k] / max * 100) : 2}%" title="${k} · ${cnt[k]}명"></i>`).join('')}</div>
   <div class="axis"><span>${days[0].slice(5)}</span><span>오늘</span></div>
+  ${statsHtml(d.stats)}
   <h2>계정 ${A.length}</h2>
   <div class="wrap"><table>
     <tr><th>가입</th><th>이름</th><th>이메일</th><th>로그인</th><th>마지막 활동</th><th>할 일</th><th>끝낸 것</th><th>기록한 날</th><th>속지</th><th>비서</th></tr>

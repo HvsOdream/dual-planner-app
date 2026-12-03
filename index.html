@@ -192,6 +192,7 @@ a { color: inherit; }
 .sjlegal { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0 0; font-size: 12px; } .sjlegal a, .sjlegal button { color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; font-size: 12px; white-space: nowrap; }
 .sjfail { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: #fdecea; color: var(--ink); font-size: 13.5px; font-weight: 700; line-height: 1.5; } .sjfail span { font-weight: 400; font-size: 12.5px; color: var(--ink-2); }
 .sjnote { margin: 8px 0 0; font-size: 12px; color: var(--muted); text-align: center; }
+.optx{width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;font-size:15px;line-height:1.6;padding:10px 12px;margin-bottom:10px;resize:vertical}.oplog{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);margin:0 0 10px}.sjrep{margin-top:8px;border:1px solid currentColor;border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:13px;padding:5px 10px}
 .sjrec{margin:10px 0 2px;background:var(--paper-2);border-radius:8px;padding:8px 12px;font-size:13px;color:var(--ink)}.sjrec .k{font-size:11px;color:var(--muted)}.sjrec b{font-size:15px}
 .sjstamp { position: absolute; right: 14px; top: 12px; transform: rotate(8deg); border: 2.5px solid var(--check); color: var(--check); border-radius: 8px; padding: 2px 10px; font-size: 15px; font-weight: 900; letter-spacing: .08em; }
 .dgtx { white-space: pre-wrap; font-size: 12.5px; line-height: 1.65; color: var(--ink-2); border: 1px dashed var(--rule); border-radius: 6px; padding: 10px 12px; margin: 2px 0 6px; max-height: 190px; overflow: auto; -webkit-overflow-scrolling: touch; }
@@ -702,8 +703,9 @@ body.spread .cover .half:first-child .streak { margin-right: 20px; }
       <div class="msec" data-sec="cal"><div id="calBox"></div></div>
       <div class="msec" data-sec="notify"><div id="notifyBox"></div></div>
       <div class="msec" data-sec="cover"><div id="coverBox"></div></div>
-      <div class="msec" data-sec="legal"><div><div style="height:8px"></div><div class="mgrp"><a class="mrow" href="legal/terms.html" target="_blank"><span class="in"><b data-t>이용약관</b><span class="ch">›</span></span></a><a class="mrow" href="legal/privacy.html" target="_blank"><span class="in"><b data-t>개인정보처리방침</b><span class="ch">›</span></span></a></div></div></div>
+      <div class="msec" data-sec="legal"><div><div style="height:8px"></div><div class="mgrp"><a class="mrow" href="legal/terms.html" target="_blank"><span class="in"><b data-t>이용약관</b><span class="ch">›</span></span></a><a class="mrow" href="legal/privacy.html" target="_blank"><span class="in"><b data-t>개인정보처리방침</b><span class="ch">›</span></span></a></div><div class="subst" style="font-size:12px;color:var(--muted);line-height:1.6;padding:10px 4px" data-t>2026년 12월 11일부터 개인정보처리방침이 바뀌어요. 앱을 고치는 데 쓰려고 사용 기록(앱을 쓴 날, 닿은 단계)을 숫자로만 받아요. 적은 내용은 받지 않아요.</div></div></div>
       <div class="msec" data-sec="digest"><div id="digestBox"></div></div>
+      <div class="msec" data-sec="opinion"><div id="opinionBox"></div></div>
       <div class="msec" data-sec="conn">
         <div class="lbl" style="padding-left:0" data-t>상태</div>
         <div id="connBox" style="font-size:14px;line-height:1.8;margin:2px 0 4px"></div>
@@ -1007,9 +1009,9 @@ function renderNotis() {
   document.getElementById('notis').innerHTML = h + `<div class="sp"></div>`;
 }
 // 메뉴: 첫 화면은 한 줄씩(현재 상태 + ›), 누르면 그 항목만 있는 쪽으로 들어간다
-const APP_VER = '0.7.116'; // VERSION 파일과 같이 올린다
+const APP_VER = '1.0.1'; // VERSION 파일과 같이 올린다
 let moreSec = '';
-const MORE_SECS = { acct: T('계정'), feats: T('비서 포스트잇'), roles: T('내 역할'), cal: T('캘린더'), notify: T('알림'), cover: T('표지'), conn: T('비서 연결'), digest: T('매일 아침 정리 시작하기'), legal: T('약관·개인정보처리방침') };
+const MORE_SECS = { acct: T('계정'), feats: T('비서 포스트잇'), roles: T('내 역할'), cal: T('캘린더'), notify: T('알림'), cover: T('표지'), conn: T('비서 연결'), digest: T('매일 아침 정리 시작하기'), legal: T('약관·개인정보처리방침'), opinion: T('의견 보내기') };
 function openSec(k) { moreSec = k; render(); window.scrollTo(0, 0); const p = document.getElementById('p-more'); if (p) p.scrollTop = 0; }
 // 메뉴 첫 화면: 아이폰 설정처럼 묶음마다 둥근 카드 하나, 줄마다 작은 아이콘. 맨 위는 계정·구독 카드
 const MICON = {
@@ -1040,14 +1042,14 @@ function renderMoreIdx() {
   h += grp(T('비서'), row('conn', T('비서 연결'), agentOn() ? T('연결됨') : T('연결 안 됨'), "openSec('conn')") + row('digest', T('매일 아침 정리'), '', "openSec('digest')") + row('roles', T('내 역할'), D.roles.length ? T('{n}개', { n: D.roles.length }) : T('정하지 않음'), "openSec('roles')") + row('feats', T('비서 포스트잇'), T('{n}종 켜짐', { n: FEATS.filter(f => featOn(f[0])).length }), "openSec('feats')"));
   h += grp(isNative() ? T('알림·일정') : T('일정'), (isNative() ? row('notify', T('알림'), c.on ? T('켜짐') + (c.off && c.off.evening ? '' : T(' · 저녁 {t}', { t: c.evening || '21:30' })) : T('꺼짐'), "openSec('notify')") : '') + row('cal', T('캘린더'), nat() ? (st.calNative ? T('아이폰 캘린더') : T('꺼짐')) : (st.calUrl ? T('연결됨') : T('연결 안 함')), "openSec('cal')"));
   h += grp(T('모양'), row('cover', T('표지'), T((COVERS.find(x => x[0] === curTheme()) || [, ''])[1]), "openSec('cover')"));
-  h += grp(T('정보'), row('help', T('사용법 다시 보기'), '', 'tourOpen()') + row('info', T('내 정보가 가는 곳'), aiOk() ? T('비서 AI 켬') : T('비서 AI 끔'), 'openPrivacy()') + row('doc', T('약관·개인정보처리방침'), '', "openSec('legal')") + `<a class="mrow" href="mailto:withsky0@gmail.com">${mIc('mail')}<span class="in"><b>${T('문의')}</b><span class="ch">›</span></span></a>`);
+  h += grp(T('정보'), row('help', T('사용법 다시 보기'), '', 'tourOpen()') + row('info', T('내 정보가 가는 곳'), aiOk() ? T('비서 AI 켬') : T('비서 AI 끔'), 'openPrivacy()') + row('doc', T('약관·개인정보처리방침'), '', "openSec('legal')") + row('mail', T('의견 보내기'), '', "openOpinion()"));
   h += `<div class="mver">DUAL Planner ${APP_VER}</div><div class="mby" role="img" aria-label="Content Hibi">${HIBI_LOGO}</div><div id="devBox"></div>`;
   idx.innerHTML = h;
   if (moreSec && !MORE_SECS[moreSec]) moreSec = '';
   idx.style.display = moreSec ? 'none' : ''; secs.style.display = moreSec ? '' : 'none';
   secs.querySelectorAll('.msec').forEach(e => { e.style.display = e.dataset.sec === moreSec ? '' : 'none'; });
 }
-function renderMore() { renderMoreIdx(); setConn(''); renderDigestBox(); renderAccount(); renderCalBox(); renderSubBox(); renderRoleBox(); renderNotifyBox(); renderCoverBox(); document.getElementById('devBox').innerHTML = isDev() ? `<div class="acts" style="padding-top:0">${isNative() ? '' : `<button onclick="location.href=location.pathname+'?qa'">${T('QA 연습장')}</button>`}<button onclick="togglePaidPreview()">${D.preview === 'free' ? T('속지 끼운 화면으로') : D.preview === 'paid' ? T('실제 상태로') : T('속지 없는 화면으로')}</button><span style="font-size:11px;color:var(--muted)">${T('개발용 · 안전영역')} ${(()=>{ const c = getComputedStyle(document.getElementById('saProbe')); return [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].map(x => parseInt(x)).join('/'); })()} · ${innerWidth}×${innerHeight}</span></div>` : ''; }
+function renderMore() { renderMoreIdx(); setConn(''); renderDigestBox(); renderOpinionBox(); renderAccount(); renderCalBox(); renderSubBox(); renderRoleBox(); renderNotifyBox(); renderCoverBox(); document.getElementById('devBox').innerHTML = isDev() ? `<div class="acts" style="padding-top:0">${isNative() ? '' : `<button onclick="location.href=location.pathname+'?qa'">${T('QA 연습장')}</button>`}<button onclick="togglePaidPreview()">${D.preview === 'free' ? T('속지 끼운 화면으로') : D.preview === 'paid' ? T('실제 상태로') : T('속지 없는 화면으로')}</button><span style="font-size:11px;color:var(--muted)">${T('개발용 · 안전영역')} ${(()=>{ const c = getComputedStyle(document.getElementById('saProbe')); return [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].map(x => parseInt(x)).join('/'); })()} · ${innerWidth}×${innerHeight}</span></div>` : ''; }
 // 매일 아침 정리: 지시문을 복사해 쓰는 AI 비서에 한 번 붙여 넣으면, 그 비서가 매일 아침 메일·캘린더를 읽고 오늘 포스트잇으로 적는다. 앱이 하는 일은 지시문을 건네는 것뿐
 let dgAgent = 'claude', dgWork = false;
 function digestText(a) {
@@ -1355,7 +1357,7 @@ function putLine(t) {
 function weekDump() {
   const el = document.getElementById('dumpIn'); if (!el) return; const lines = el.value.split(/\n+/).map(x => x.trim()).filter(Boolean); if (!lines.length) { el.focus(); return; }
   const firstDump = !_dump && !(D.guide && D.guide.coach); _dupN = 0;
-  const prs = lines.map(putLine).filter(Boolean), ids = prs.map(r => r.id); _dump = null; D.guide = Object.assign({ done: {}, off: {} }, D.guide, { sheet: { d: today(), ids: ((D.guide && D.guide.sheet && D.guide.sheet.d === today() ? D.guide.sheet.ids : []) || []).concat(ids) } });
+  const prs = lines.map(putLine).filter(Boolean), ids = prs.map(r => r.id); _dump = null; if (prs.length >= 3) track('dump'); D.guide = Object.assign({ done: {}, off: {} }, D.guide, { sheet: { d: today(), ids: ((D.guide && D.guide.sheet && D.guide.sheet.d === today() ? D.guide.sheet.ids : []) || []).concat(ids) } });
   markStarted(); save(); render(); if (!firstDump || _dupN) toast(_dupN ? T('{n}개를 놓았어요. 이미 적혀 있던 {k}개는 그대로 뒀어요', { n: ids.length, k: _dupN }) : T('{n}개를 날짜대로 놓았어요', { n: ids.length })); askDues(prs); if (firstDump) coachShow(); // 처음에는 알림 글 대신 짚는 카드가 뜬다(놓인 결과는 포스트잇에 보인다)
 }
 function sheetHtml() {
@@ -1396,7 +1398,7 @@ function pickTog(id, base) { _pk = _pk || { on: {}, off: {} }; const k = base ? 
 function pickGo(skip) {
   const td = today(), day = dayOf(td); day.picks = day.picks || []; const s = _pk || { on: {}, off: {} }; const pc = pickCands().park; if (pc.length) day.park = pc[0].id;
   if (!skip) { day.picks = day.picks.filter(id => !s.off[id]); Object.keys(s.off).forEach(id => { const r = rock(id); if (r && r.carry) r.carry = Math.max(0, r.carry - 1); }); Object.keys(s.on).forEach(id => { if (rock(id) && !day.picks.includes(id)) day.picks.push(id); }); }
-  day.pickAt = skip ? 'skip' : 'done'; _pk = null; save(); render(); if (!skip) toast(T('오늘 {n}개로 시작해요', { n: day.picks.map(rock).filter(r => r && !r.done && !r.appt).length }));
+  day.pickAt = skip ? 'skip' : 'done'; _pk = null; if (!skip) track('pick'); save(); render(); if (!skip) toast(T('오늘 {n}개로 시작해요', { n: day.picks.map(rock).filter(r => r && !r.done && !r.appt).length }));
 }
 // 종이에서 이미 끝낸 일은 여기서 한 번에 털어낸다
 function pickDone(id) { const r = rock(id); if (!r) return; if (_pk) { delete _pk.on[id]; delete _pk.off[id]; } toggleCheck(id, today()); renderToday(); toast(T('끝낸 걸로 적었어요')); }
@@ -1743,7 +1745,7 @@ function paid() {
 function togglePaidPreview() { D.preview = D.preview === 'free' ? 'paid' : D.preview === 'paid' ? '' : 'free'; delete D.paidPreview; _save0(); closeMore(); render(); toast(D.preview === 'free' ? T('속지 없는 화면으로 보는 중') : D.preview === 'paid' ? T('속지 끼운 화면으로 보는 중') : T('실제 상태로 보는 중')); }
 // ── 속지 사기: 아이폰은 App Store 앱 내 구입(자동 갱신 없는 1년치 속지 하나). 산 기록은 D.sub.tx에 두고 날짜는 거기서 계산한다 ──
 const IAP_ID = 'sokji1y';
-let _buy = '', _subMsg = '', _subErr = '', _iapPrice = '', _iapLog = [];
+let _buy = '', _subMsg = '', _subErr = '', _iapPrice = '', _iapStore = '', _iapLog = [];
 function ilog(m) { const d = new Date(); _iapLog.push(`${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')} ${m}`); if (_iapLog.length > 14) _iapLog.shift(); const el = document.getElementById('sjLog'); if (el) el.textContent = _iapLog.join('\n'); }
 function sjTap() { sjTap.n = (sjTap.n || 0) + 1; clearTimeout(sjTap.t); sjTap.t = setTimeout(() => { sjTap.n = 0; }, 1500); if (sjTap.n >= 5) { sjTap.n = 0; D.settings = D.settings || {}; D.settings.iapDebug = !D.settings.iapDebug; save(); toast(D.settings.iapDebug ? 'IAP log on' : 'IAP log off'); renderSubPage(); } }
 function ilogListen() { const n = nat(); if (!n || ilogListen._on || !n.addListener) return; ilogListen._on = true; try { n.addListener('iapLog', d => ilog((d && d.m) || '?')); } catch (e) {} }
@@ -1757,26 +1759,35 @@ function subApply(txs) { const m = new Map(); ((D.sub || {}).tx || []).forEach(t
   if (!m.size) return false; const tx = [...m.values()], c = subCalc(tx), nx = Object.assign({ tx }, c || {}), a = D.sub || {};
   if (JSON.stringify([a.from || '', a.until || '', a.tx || []]) === JSON.stringify([nx.from || '', nx.until || '', tx])) return false;
   nx.u = new Date().toISOString(); D.sub = nx; D._modified = nx.u; _save0(); if (baseUrl()) { clearTimeout(save._t); save._t = setTimeout(pushState, 800); } return true; }
-async function subSync() { if (!SELL || !iap()) return; try { const r = await nat().iapList({ id: IAP_ID }); if (r && r.price) _iapPrice = r.price; if (subApply((r && r.tx) || [])) render(); else if (tab === 'sub' || rightTab === 'sub') renderSubPage(); } catch (e) {} }
+async function subSync() { if (!SELL || !iap()) return; try { const r = await nat().iapList({ id: IAP_ID }); if (r && r.price) _iapPrice = r.price; if (r && r.store) _iapStore = r.store; if (subApply((r && r.tx) || [])) render(); else if (tab === 'sub' || rightTab === 'sub') renderSubPage(); } catch (e) {} }
 async function subscribe() {
   if (!iap()) { toast(isNative() ? T('이 기기에서는 아직 속지를 살 수 없어요') : T('속지는 앱에서 살 수 있어요')); return; }
-  if (_buy) { ilog('busy: ' + _buy); return; } ilogListen(); _iapLog = []; ilog('tap'); _buy = 'open'; _subMsg = ''; renderSubPage();
+  if (_buy) { ilog('busy: ' + _buy); return; } ilogListen(); _iapLog = []; ilog('tap'); track('buytap'); _buy = 'open'; _subMsg = ''; renderSubPage();
   let r; try { r = await Promise.race([nat().iapBuy({ id: IAP_ID }), new Promise(res => setTimeout(() => res({ status: 'error', message: 'timeout 120s' }), 120000))]); } catch (e) { r = { status: 'error', message: String(e && e.message || e) }; }
   ilog('js: ' + JSON.stringify({ s: r && r.status, m: r && r.message, n: r && r.tx && r.tx.length }));
   _buy = ''; const st = (r && r.status) || 'error';
   _subErr = (r && r.message) || '';
+  trackPay(st, st === 'ok' ? '' : _subErr);
   if (st === 'ok') { subApply(r.tx || []); _subMsg = D.sub && D.sub.until ? 'done' : 'fail'; if (_subMsg === 'fail') _subErr = _subErr || 'no transaction'; } else if (st === 'pending') _subMsg = 'pending'; else if (st === 'canceled') _subMsg = ''; else _subMsg = st === 'none' ? 'nostore' : 'fail';
   render();
   if (_subMsg === 'done') { toast(T('1년치 속지를 끼웠어요 · {a}까지', { a: D.sub.until.replace(/-/g, '.') })); const el = document.getElementById('subP'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
   else if (st === 'canceled') toast(T('결제를 닫았어요') + (_subErr ? ' · ' + _subErr : ''));
   else toast(_subMsg === 'pending' ? T('결제가 승인을 기다리고 있어요') : T('결제를 마치지 못했어요')); }
+// 코드 입력: Apple의 코드 교환 창을 띄운다(오퍼 코드). 교환이 끝나면 거래가 들어온다
+function canRedeem() { const n = iap(); return !!(n && n.iapRedeem); }
+async function subRedeem() {
+  if (!canRedeem() || _buy) return; _buy = 'redeem'; _subMsg = ''; track('redeem'); renderSubPage();
+  let r; try { r = await nat().iapRedeem({ id: IAP_ID }); } catch (e) { r = null; }
+  _buy = ''; const had = !!(D.sub && D.sub.until); if (r) subApply(r.tx || []);
+  if (D.sub && D.sub.until && !had) { _subMsg = 'done'; trackPay('ok', 'code'); toast(T('1년치 속지를 끼웠어요 · {a}까지', { a: D.sub.until.replace(/-/g, '.') })); } else if (r && r.status === 'error') trackPay('error', 'code: ' + (r.message || ''));
+  render(); }
 async function subRestore() {
   if (!iap()) { toast(isNative() ? T('이 기기에서는 아직 속지를 살 수 없어요') : T('속지는 앱에서 살 수 있어요')); return; }
   if (_buy) return; _buy = 'restore'; _subMsg = ''; renderSubPage();
   let r; try { r = await nat().iapRestore({ id: IAP_ID }); } catch (e) { r = null; }
   _buy = ''; if (!r) _subMsg = 'fail'; else { subApply(r.tx || []); _subMsg = (r.tx || []).some(t => !t.rv) && D.sub && D.sub.until ? 'restored' : 'none'; }
   render(); }
-function openSub() { if (!SELL) return; if (tab !== 'sub') subBack = tab === 'more' ? 'more' : tab; go('sub'); }
+function openSub() { if (!SELL) return; if (tab !== 'sub') subBack = tab === 'more' ? 'more' : tab; go('sub'); track('subview'); }
 let subBack = 'more';
 function subUntil() { const [y, m, d] = String((D.sub || {}).until || '').split('-').map(Number); return y ? ymdLabel(y, m, d) : ''; }
 function ymdOf(ds) { const [y, m, d] = String(ds || '').split('-').map(Number); return y ? ymdLabel(y, m, d) : ''; }
@@ -1808,11 +1819,11 @@ function renderSubPage() {
   const krw = !_iapPrice || /₩|원/.test(_iapPrice), perDay = krw ? T('하루 {n}원꼴', { n: Math.round(SUB_YEAR / 365) }) : '';
   const card = (fromDs, untilDs, bought) => `<div class="sjcard">${bought ? `<span class="sjstamp">${fromDs <= td ? T('사용 중') : T('사용 예정')}</span>` : ''}<div class="sjtop"><div class="sjpg" aria-hidden="true"><i></i><i></i><i></i><b></b></div><div class="sjnm"><div class="k">DUAL PLANNER</div><h3>${T('1년치 속지')}</h3><div class="d">${T('{a}부터 {b}까지', { a: fromDs === td ? T('오늘') : sjDot(fromDs), b: sjDot(untilDs) })}${!bought && tl > 0 && !run ? '<br>' + T('한 달치가 끝난 다음 날부터 이어져요') : ''}</div></div></div>
     ${bought ? `<div class="sjnote" style="text-align:left">${T('끝나기 14일 전에 한 번 알려 드려요')}</div>` : `<ul class="sjfe"><li>${T('열두 달 치 오늘 장과 달력')}</li><li>${T('비서 포스트잇과 알림, 계획까지 전부')}</li><li>${T('로그인하면 웹과 다른 기기에서도 이어 써요')}</li></ul>
-    ${_subMsg === 'fail' || _subMsg === 'nostore' ? `<div class="sjfail" role="status">${T('결제를 마치지 못했어요. 잠시 뒤 다시 눌러 주세요')}<br><span>${T('돈이 나갔다면 아래 「구매 복원」을 눌러 주세요')}</span></div>` : ''}
+    ${_subMsg === 'fail' || _subMsg === 'nostore' ? `<div class="sjfail" role="status">${T('결제를 마치지 못했어요. 잠시 뒤 다시 눌러 주세요')}<br><span>${T('돈이 나갔다면 아래 「구매 복원」을 눌러 주세요')}</span><br><button class="sjrep" onclick="openOpinion(true)">${T('안 되는 것 알리기')}</button></div>` : ''}
     <div class="sjpr"><b>${subPriceText()}</b><span>${[T('한 번만 결제'), perDay].filter(Boolean).join(' · ')}</span></div>
     <button class="sjbuy" id="subBuy" ${_buy ? 'disabled' : ''} onclick="subscribe()">${_buy === 'open' ? T('결제 창을 여는 중…') : _subMsg === 'fail' || _subMsg === 'nostore' ? T('다시 시도') : run ? T('다음 속지 미리 끼우기') : T('1년치 속지 끼우기')}</button>
     <div class="sjnote" onclick="sjTap()">${T('자동으로 다시 결제되지 않아요')}</div>
-    <div class="sjlegal"><button onclick="subRestore()" ${_buy ? 'disabled' : ''}>${_buy === 'restore' ? T('찾는 중…') : T('구매 복원')}</button><a href="legal/terms.html" target="_blank">${T('이용약관')}</a><a href="legal/privacy.html" target="_blank">${T('개인정보처리방침')}</a></div>`}</div>`;
+    <div class="sjlegal"><button onclick="subRestore()" ${_buy ? 'disabled' : ''}>${_buy === 'restore' ? T('찾는 중…') : T('구매 복원')}</button>${canRedeem() ? `<button onclick="subRedeem()" ${_buy ? 'disabled' : ''}>${T('코드 입력')}</button>` : ''}<a href="legal/terms.html" target="_blank">${T('이용약관')}</a><a href="legal/privacy.html" target="_blank">${T('개인정보처리방침')}</a></div>`}</div>`;
   const nextH = ahead ? `<div class="lbl" style="margin-top:8px">${T('다음 속지')}</div>${card(D.sub.from, D.sub.until, true)}`
     : `<div class="lbl" style="margin-top:8px">${T('다음 속지')}</div>${queued ? `${card(base, nx.until, true)}<div class="subst" style="font-size:12px">${T('다음 속지는 지금 속지가 한 해 안으로 남았을 때 살 수 있어요')}</div>` : card(base, nx.until, false)}`;
   const logH = !(D.settings && D.settings.iapDebug) ? '<pre id="sjLog" hidden></pre>' : _iapLog.length ? `<pre id="sjLog" style="font-size:10.5px;color:var(--muted);white-space:pre-wrap;margin:6px 0 0">${esc(_iapLog.join('\n'))}</pre>` : '<pre id="sjLog" style="font-size:10.5px;color:var(--muted);white-space:pre-wrap;margin:6px 0 0"></pre>';
@@ -3227,6 +3238,42 @@ function finishRefill() {
   D.vols.push(nv); refill = null; save(); toast(T('{a} 속지를 끼웠어요', { a: volName(nv) })); go('today');
 }
 
+// ── 사용 기록(숫자만) ──
+// 어느 단계에서 그만두는지 보려고, 단계에 처음 닿은 날짜와 앱을 쓴 날만 보낸다. 적은 글·제목·일정은 보내지 않는다
+const EV_KEY = 'dpa_ev', EV_FROM = '2026-12-11'; // 개인정보처리방침에 알린 시행일. 그 전에는 아무것도 보내지 않는다
+function evGet() { try { return JSON.parse(localStorage.getItem(EV_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function evPut(v) { try { localStorage.setItem(EV_KEY, JSON.stringify(v)); } catch (e) {} }
+function evPlat() { const C = window.Capacitor; return isNative() ? ((C.getPlatform && C.getPlatform()) || 'app') : 'web'; }
+let _evT = 0, _evPay = [];
+function track(step) { const v = evGet(); v.s = v.s || {}; if (step && !v.s[step]) { v.s[step] = today(); v.q = 1; evPut(v); } clearTimeout(_evT); _evT = setTimeout(evSend, 1500); }
+function trackPay(r, code) { _evPay.push({ r: String(r || '').slice(0, 12), code: String(code || '').replace(/[\w.+-]+@[\w.-]+/g, '').slice(0, 90), st: _iapStore || '', price: _iapPrice || '' }); track(r === 'ok' ? 'buy' : ''); }
+async function evSend() {
+  if (!baseUrl() || !D.token || today() < EV_FROM) { _evPay = []; return; } const v = evGet(), td = today(), pay = _evPay; if (!v.q && v.day === td && !pay.length) return; _evPay = [];
+  if (!v.first) v.first = td;
+  const body = { day: td, first: v.first, s: v.s || {}, ver: APP_VER, plat: evPlat(), lang: (navigator.language || '').slice(0, 5), dev: isDev() ? 1 : 0,
+    lines: v.first === td ? live().length : undefined, f: { n: notifyCfg().on ? 1 : 0, a: agentOn() ? 1 : 0, c: tourCalOn() ? 1 : 0, l: D.account ? 1 : 0 }, pay };
+  try { const r = await fetch(baseUrl() + '/u/' + D.token + '/ev', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); if (r.ok) { v.day = td; v.q = 0; evPut(v); } else _evPay = pay.concat(_evPay); } catch (e) { _evPay = pay.concat(_evPay); }
+}
+// ── 의견 보내기: 적은 글과 앱 버전만 보낸다. 결제가 안 될 때는 결제 기록(오류 코드)을 같이 붙일 수 있다 ──
+let _opBusy = false, _opDone = false, _opLog = false;
+async function opinionSend() {
+  const el = document.getElementById('opTx'), tx = ((el && el.value) || '').trim(); if (!tx) { toast(T('한 줄이라도 적어 주세요')); return; } if (_opBusy) return;
+  _opBusy = true; renderOpinionBox(tx);
+  const v = evGet(), body = { text: tx.slice(0, 2000), ver: APP_VER, plat: evPlat(), day: v.first ? dgap(v.first, today()) + 1 : 0, log: _opLog && _iapLog.length ? _iapLog.join('\n').slice(0, 3000) : '' };
+  let ok = false; try { const r = await fetch(baseUrl() + '/u/' + D.token + '/opinion', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); ok = r.ok; } catch (e) {}
+  _opBusy = false; if (ok) { _opDone = true; _opLog = false; renderOpinionBox(''); } else { renderOpinionBox(tx); toast(T('보내지 못했어요. 잠시 뒤에 다시 해 주세요')); }
+}
+function openOpinion(withLog) { _opDone = false; _opLog = !!withLog; go('more'); openSec('opinion'); }
+function renderOpinionBox(keep) {
+  const el = document.getElementById('opinionBox'); if (!el) return; const cur = keep !== undefined ? keep : ((document.getElementById('opTx') || {}).value || '');
+  if (_opDone) { el.innerHTML = `<div class="stickies" style="padding:10px 0"><div class="sticky wide"><div class="who"><span>DUAL</span></div><div class="tx"><b>${T('잘 받았어요. 고맙습니다')}</b><br>${T('보내 주신 글은 만드는 사람이 직접 읽어요')}</div><div class="acts"><button onclick="_opDone=false;renderOpinionBox('')">${T('하나 더 적기')}</button></div></div></div>`; return; }
+  el.innerHTML = `<div class="subst" style="margin:6px 0 10px;line-height:1.6">${T('불편한 점, 있었으면 하는 것, 무엇이든 적어 주세요.')}</div>
+    <textarea id="opTx" class="optx" rows="6" maxlength="2000" placeholder="${T('예: 할 일을 옮길 때 날짜를 다시 골라야 해서 번거로워요')}">${esc(cur)}</textarea>
+    ${_iapLog.length ? `<label class="oplog"><input type="checkbox" ${_opLog ? 'checked' : ''} onchange="_opLog=this.checked"> ${T('결제 기록 같이 보내기')}</label>` : ''}
+    <button class="cta" style="height:42px" ${_opBusy ? 'disabled' : ''} onclick="opinionSend()">${_opBusy ? T('보내는 중…') : T('보내기')}</button>
+    <div class="subst" style="font-size:12px;color:var(--muted);line-height:1.6;margin-top:8px">${T('적은 글과 앱 버전만 보내요. 할 일과 메모는 보내지 않아요.')}${D.account ? ' ' + T('답이 필요하면 로그인한 메일로 드릴게요.') : ''}</div>`;
+}
+
 // ── 비서 연결: Worker API 동기화 ──
 function baseUrl() { return (D.api || '').trim().replace(/\/+$/, ''); }
 function stateUrl() { return baseUrl() + '/u/' + D.token + '/state'; }
@@ -3281,7 +3328,7 @@ function importData() { const t = prompt(T('JSON 붙여넣기')); if (!t) return
 const INTRO_KEY = 'dpa_intro';
 let introStep = 0, introTimer = null;
 function introSeen() { try { return !!localStorage.getItem(INTRO_KEY); } catch(e) { return true; } }
-function markStarted() { try { localStorage.setItem(INTRO_KEY, '1'); } catch(e) {} }
+function markStarted() { try { localStorage.setItem(INTRO_KEY, '1'); } catch(e) {} track('intro'); }
 function introWide() { document.getElementById('intro').classList.toggle('wide', spread()); }
 function volLabel() { const v = curVol(); return v ? `${volName(v)} ${T('속지 ·')} ${v.start.replace('-','.')} ~ ${volEnd(v).replace('-','.')}` : ''; }
 function introTap() { clearTimeout(introTimer); introClose(); }
@@ -3491,6 +3538,7 @@ syncPages();
 listenNotifs();
 applyLang();
 render();
+track('open');
 notifCatchUp();
 showIntro();
 if (tourDue()) tourOpen();
@@ -3498,7 +3546,7 @@ setTimeout(() => { loadCal(false); takePending(); scheduleNotifs(); subSync(); }
 connectCheck(); // 비서에서 「연결」을 눌러 온 경우(?connect=…)
 loadAuthConf().then(() => { if (!D.account && !D.skipLogin && hasProviders() && !isAndroid()) setTimeout(openLogin, 950); }); // 안드로이드 앱은 로그인을 아직 붙이지 않아 처음에 묻지 않는다
 pullState(false).then(() => { ensureVol(); render(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { edgeCheck(); edgeSoon(); notifCatchUp(); pullState(false); loadCal(false); takePending(); rescheduleSoon(); subSync(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { track('');edgeCheck(); edgeSoon(); notifCatchUp(); pullState(false); loadCal(false); takePending(); rescheduleSoon(); subSync(); } });
 // 같은 기기의 다른 창(미리보기의 접은/펼친 화면 등)에서 바뀌면 바로 반영
 window.addEventListener('storage', e => { if (e.key !== KEY) return; const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; D = load(); _sig = sigOf(); render(); });
 if (location.hash === '#week') go('week'); else if (location.hash === '#review') go('review');

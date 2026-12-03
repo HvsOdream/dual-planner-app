@@ -48,6 +48,12 @@ PB="/usr/libexec/PlistBuddy -c"
 set_plist() { $PB "Delete :$1" "$PLIST" 2>/dev/null || true; $PB "Add :$1 $2 $3" "$PLIST"; }
 set_plist CFBundleDisplayName string "DUAL"
 set_plist ITSAppUsesNonExemptEncryption bool false
+# 상점의 「언어」 표시: 지금 앱 화면은 한국어뿐이다(영어·중국어를 켜면 여기에 더한다)
+set_plist CFBundleDevelopmentRegion string ko
+$PB "Delete :CFBundleLocalizations" "$PLIST" 2>/dev/null || true
+$PB "Add :CFBundleLocalizations array" "$PLIST"
+$PB "Add :CFBundleLocalizations:0 string ko" "$PLIST"
+sed -i '' -E 's/developmentRegion = en;/developmentRegion = ko;/' ios/App/App.xcodeproj/project.pbxproj
 set_plist UIRequiresFullScreen bool false
 set_plist UIStatusBarStyle string UIStatusBarStyleDarkContent
 set_plist UIViewControllerBasedStatusBarAppearance bool true
