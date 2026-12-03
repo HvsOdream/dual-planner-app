@@ -1010,4 +1010,6 @@ window.DP_DICT = {
   "앱에서 「허용」을 누른 뒤 이 화면으로 돌아오면 연결이 끝나요": "Tap “Allow” in the app, then come back to this page to finish connecting",
   "앱이 없나요? App Store에서 받기": "Don’t have the app? Get it on the App Store",
   "앱 없이 이 브라우저에서 허용": "Allow in this browser without the app",
+  "지금은 아이폰 앱에서 쓸 수 있어요": "Available on iPhone for now",
+  "App Store에서 받기": "Get it on the App Store",
 };

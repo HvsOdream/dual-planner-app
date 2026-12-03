@@ -737,7 +737,7 @@ body.spread .cover .half:first-child .streak { margin-right: 20px; }
 'use strict';
 // QA 연습장(웹에서만): 주소 끝에 ?qa 를 붙이면 본 데이터·본 플래너와 떨어진 연습장이 열린다(저장 칸도, 서버의 플래너도 따로).
 // 거기서는 날짜를 앞뒤로 옮기고, 예시를 채우고 비우고, 휴대폰·펼친 크기 창을 띄우고, 구독 화면을 켜 볼 수 있다
-const QA = (() => { try { return /[?&]qa\b/.test(location.search) && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; } })();
+const QA = (() => { try { return /[?&]qa\b/.test(location.search) && (location.hostname !== 'app.contenthibi.com' || localStorage.getItem('dpa_dev') === '1') && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; } })();
 function qaOff() { try { return QA ? Number(localStorage.getItem('dpa_qa_off') || 0) : 0; } catch (e) { return 0; } }
 if (qaOff()) { const R = Date, ms = qaOff() * 86400000; window.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + ms); } static now() { return R.now() + ms; } }; }
 const KEY = QA ? 'dpa_qa' : 'dpa_v1';
@@ -3485,7 +3485,7 @@ let connectReq = null; // { rid, name, host }
 function connectRid() { try { const q = new URLSearchParams(location.search).get('connect');
     if (q && /^dpq_[0-9a-f]{20,80}$/.test(q)) { sessionStorage.setItem('dpa_connect', q); history.replaceState(null, '', location.pathname); }
     return sessionStorage.getItem('dpa_connect') || ''; } catch(e) { return ''; } }
-function connectClear() { connectReq = null; clearInterval(connectClear._poll); try { sessionStorage.removeItem('dpa_connect'); } catch(e) {} const el = document.getElementById('connectAsk'); if (el) el.remove(); }
+function connectClear() { connectReq = null; clearInterval(connectClear._poll); try { sessionStorage.removeItem('dpa_connect'); } catch(e) {} const el = document.getElementById('connectAsk'); if (el) el.remove(); webGate(true); }
 // 폰 브라우저에서 온 경우: 깔려 있는 듀얼플래너 앱을 열어(dualplanner://connect) 거기서 「허용」을 받고, 이 창은 서버에 물어보다가 허용되면 비서로 돌아간다.
 // 비서 쪽 로그인이 이 창에 있으므로 돌아가는 일은 꼭 이 창이 한다.
 function onPhoneWeb() { try { return !isNative() && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)); } catch(e) { return false; } }
@@ -3505,19 +3505,33 @@ async function connectCheck() { const rid = connectRid(); if (!rid) return;
     connectReq = { rid, name: j.client_name || T('비서'), host: j.host || '' }; await loadAuthConf(); connectShow();
     if (onPhoneWeb()) { let k = ''; try { k = sessionStorage.getItem('dpa_connect_auto') || ''; } catch(e) {} if (k !== rid) { try { sessionStorage.setItem('dpa_connect_auto', rid); } catch(e) {} setTimeout(connectInApp, 350); } } }
   catch(e) { connectClear(); toast(T('연결 요청이 끝났어요. 비서에서 다시 연결을 눌러 주세요')); } }
+// ── 웹 문(2026-12-03): 지금은 아이폰 앱으로만 쓴다. app.contenthibi.com으로 온 사람에게는 플래너 대신 로고와 App Store 단추만 보인다 ──
+// 비서 연결을 허용하러 온 경우는 그 위에 랜딩이 뜨고, 개발 계정(isDev)은 그대로 들어간다. 화면만 가리는 것이라 서버의 플래너는 그대로다
+const APP_STORE = 'https://apps.apple.com/app/id6839877220';
+function webShut() { try { return !isNative() && location.hostname === 'app.contenthibi.com' && !QA && !isDev(); } catch(e) { return false; } }
+function webGate(on) { let el = document.getElementById('webGate');
+  if (!on || !webShut()) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'webGate'; document.body.appendChild(el); }
+  el.style.cssText = 'position:fixed;inset:0;z-index:134;background:var(--cover,#1E2F4F);color:#FCFBF7;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;overflow:auto';
+  el.innerHTML = `<img src="icons/icon-192.png" alt="" width="84" height="84" style="border-radius:20px;margin-bottom:18px">
+    <div style="font-size:22px;font-weight:800;letter-spacing:.02em">DUAL Planner</div>
+    <div style="font-size:14px;line-height:1.7;opacity:.8;margin:8px 0 24px">${T('지금은 아이폰 앱에서 쓸 수 있어요')}</div>
+    <a href="${APP_STORE}" style="display:flex;align-items:center;justify-content:center;height:50px;padding:0 28px;border-radius:12px;background:#FCFBF7;color:#1E2F4F;font-size:16px;font-weight:800;text-decoration:none">${T('App Store에서 받기')}</a>
+    <div style="font-size:12px;opacity:.6;margin-top:28px"><a href="legal/terms.html" style="color:inherit">${T('이용약관')}</a> · <a href="legal/privacy.html" style="color:inherit">${T('개인정보처리방침')}</a></div>`; }
 let _connWeb = false; // 폰 랜딩에서 「앱 없이 여기서 허용」을 펼쳤는가
 function connectShow() { if (!connectReq) return; let el = document.getElementById('connectAsk');
   if (!el) { el = document.createElement('div'); el.id = 'connectAsk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); }
   const phone = onPhoneWeb(), needLogin = !D.account && hasProviders() && !isNative(), blank = plannerBlank();
   // 브라우저로 온 경우는 플래너를 가리는 랜딩 한 장으로 보여 준다(앱에서는 허용을 묻는 작은 창)
-  el.style.cssText = isNative() ? 'position:fixed;inset:0;z-index:105;background:rgba(20,26,40,.55);display:flex;align-items:center;justify-content:center;padding:20px'
-    : 'position:fixed;inset:0;z-index:105;background:var(--cover,#1E2F4F);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto';
+  el.style.cssText = isNative() ? 'position:fixed;inset:0;z-index:135;background:rgba(20,26,40,.55);display:flex;align-items:center;justify-content:center;padding:20px'
+    : 'position:fixed;inset:0;z-index:135;background:var(--cover,#1E2F4F);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto';
   const btn = 'height:48px;border-radius:10px;font-size:15px;font-weight:700;width:100%;margin-top:8px;';
   const here = `${needLogin ? `<div style="font-size:13px;line-height:1.6;color:var(--ink-2);margin:10px 0 2px">${T('로그인하면 내 플래너에 연결돼요')}</div>
       <button style="${btn}${phone ? 'border:1px solid var(--faint)' : 'background:var(--ink);color:var(--paper)'}" onclick="connectLogin()">${T('로그인')}</button>
       ${blank ? '' : `<button style="${btn}border:1px solid var(--faint)" onclick="connectAllow()">${T('로그인 없이 이 기기의 플래너에 연결')}</button>`}`
       : `<button style="${btn}${phone ? 'border:1px solid var(--faint)' : 'background:var(--ink);color:var(--paper)'}" onclick="connectAllow()">${phone ? T('이 브라우저의 플래너로 허용') : T('허용')}</button>`}`;
-  const head = `<div style="font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--muted);margin-bottom:10px">DUAL Planner</div>`;
+  const head = `<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px"><img src="icons/icon-192.png" alt="" width="36" height="36" style="border-radius:9px"><span style="font-size:15px;font-weight:800;letter-spacing:.02em">DUAL Planner</span></div>`;
+  webGate(true);
   const ask = `<div style="font-size:14px;line-height:1.7">${esc(T('{a}가 내 플래너를 읽고 할 일·메모를 적도록 허용할까요?', { a: connectReq.name }))}</div>
     <div style="font-size:12px;color:var(--muted);margin:6px 0 12px">${esc(T('돌아갈 곳: {a}', { a: connectReq.host }))}</div>`;
   const body = phone ? `${head}<div style="font-size:19px;font-weight:800;margin-bottom:8px">${T('듀얼플래너 앱에서 허용해 주세요')}</div>${ask}
@@ -3530,7 +3544,7 @@ function connectShow() { if (!connectReq) return; let el = document.getElementBy
     <button style="${btn}color:var(--muted)" onclick="connectDeny()">${T('취소')}</button>
     ${isNative() ? '' : `<div style="font-size:12px;margin-top:10px;text-align:center"><a href="${esc(baseUrl() + '/oauth/link?rid=' + connectReq.rid)}" style="color:var(--muted);text-decoration:underline">${T('다른 플래너에 연결하려면 연결 주소로')}</a></div>`}
   </div>`; }
-function connectLogin() { const el = document.getElementById('connectAsk'); if (el) el.remove(); openLogin(); }
+function connectLogin() { const el = document.getElementById('connectAsk'); if (el) el.remove(); webGate(false); openLogin(); }
 async function connectAllow() { if (!connectReq) return;
   try { await pushState(); // 서버에 이 플래너가 있어야 연결된다
     const hold = isNative();
@@ -3577,7 +3591,8 @@ render();
 track('open');
 notifCatchUp();
 showIntro();
-if (tourDue()) tourOpen();
+webGate(!connectRid());
+if (tourDue() && !webShut() && !(connectRid() && !isNative())) tourOpen(); // 비서 연결을 허용하러 브라우저로 온 사람에게는 첫 소개를 띄우지 않는다(랜딩만 보인다)
 setTimeout(() => { loadCal(false); takePending(); scheduleNotifs(); subSync(); }, 400);
 connectCheck(); // 비서에서 「연결」을 눌러 온 경우(?connect=…)
 loadAuthConf().then(() => { if (!D.account && !D.skipLogin && hasProviders() && !isAndroid()) setTimeout(openLogin, 950); }); // 안드로이드 앱은 로그인을 아직 붙이지 않아 처음에 묻지 않는다
