@@ -867,6 +867,8 @@ async function oaAuthorize(req, env) {
 // 플래너가 확인되면 인가 코드를 만들어 비서에게 돌아갈 주소를 준다(요청은 한 번만 쓸 수 있다)
 async function oaGrant(env, rid, rq, pt) {
   await oaStore(env, { op: 'del', k: 'rq:' + rid });
+  // 허용한 순간 플래너에 「연결됨」을 적어 둔다. 비서가 처음 읽으러 올 때까지 앱에 「연결 안 됨」으로 보이던 것을 없앤다
+  try { const S0 = JSON.parse(await env.PLANNER.get('u:' + pt) || 'null'); if (S0) { S0.agent = Object.assign({}, S0.agent, { name: (S0.agent && S0.agent.name) || rq.client_name || 'agent', at: new Date().toISOString(), via: 'oauth' }); await env.PLANNER.put('u:' + pt, JSON.stringify(S0)); } } catch (e) {}
   const code = oaRnd('dpc_');
   await oaStore(env, { op: 'put', k: 'cd:' + code, v: { pt, client_id: rq.client_id, redirect_uri: rq.redirect_uri, cc: rq.cc }, ttl: OA_CODE_TTL });
   return oaBackUrl(rq, { code, state: rq.state });
