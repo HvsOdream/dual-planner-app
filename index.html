@@ -3490,8 +3490,8 @@ function coachShow() {
 function coachOff() { D.guide = D.guide || { done: {}, off: {} }; D.guide.coach = 1; _save0(); document.body.classList.remove('coaching'); const el = document.getElementById('coach'); if (el) el.remove(); }
 
 // ── 계정: 애플·구글 로그인 ──
-const DEFAULT_API = 'https://dual-planner-api.withsky0.workers.dev';
-if (!D.api) { D.api = DEFAULT_API; save(); }
+const DEFAULT_API = 'https://api.contenthibi.com', OLD_API = 'https://dual-planner-api.withsky0.workers.dev'; // 같은 서버의 회사 주소. 옛 주소로 쓰던 사람은 새 주소로 옮긴다
+if (!D.api || D.api.replace(/\/+$/, '') === OLD_API) { D.api = DEFAULT_API; save(); }
 let authConf = null;
 function isAndroid() { const C = window.Capacitor; return !!(C && C.getPlatform && C.getPlatform() === 'android'); }
 function isNative() { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); }
