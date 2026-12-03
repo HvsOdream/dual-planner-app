@@ -103,36 +103,74 @@ function applyItems(S, items, src) {
 }
 
 // ── 비서가 읽는 요약 ──
-function summary(S) {
+// 비서가 읽는 요약·안내의 언어: 플래너에 적힌 글로 정한다(비어 있으면 영어). 한국어 사용자는 지금까지와 똑같이 받는다
+function sLang(S) {
+  const day = (S.days || {})[today()] || {};
+  const texts = (S.rocks || []).filter(r => r && !r._deleted).slice(-60).map(r => r.title).concat(S.roles || [], (S.memos || []).filter(m => m && !m._deleted).slice(-10).map(m => m.text), (day.inbox || []).map(x => x.text), (S.plans || []).filter(x => x && !x._deleted).map(x => x.name));
+  if (!texts.join('').trim()) return ['ko', 'en', 'zh-Hans', 'zh-Hant'].includes(S.lang) ? S.lang : 'en';
+  const l = langOf(texts, S.lang); return l === 'ja' ? 'en' : l;
+}
+const SUM = {
+  ko: { A: 'A 급함·중요', B: 'B 중요(장기)', C: 'C 급함', D: 'D 나중에', roles: '역할', vol: (st, g) => `지금 속지: ${st}부터 12개월 · 목표: ${g}`, plans: '## 계획 (사용자가 세운 목표와 방법. 여기서 나온 루틴·할 일은 plan=계획 id로 묶는다)', until: d => ' — ' + d + '까지', goal: '목표', how: '어떻게', sub: (a, b) => `딸린 루틴 ${a}, 할 일 ${b}`, planTag: n => '[계획: ' + n + '] ', appt: '약속', dueOnly: d => ' — ' + d + '까지만', rout: (n, c) => ' — 주 ' + n + '회, 이번 주 ' + c, today: '## 오늘', intent: '의도', picks: '오늘 고른 것', note: '저녁 한 줄', inbox: '## 인박스(아직 안 옮긴 것)', memos: n => `## 메모장 (${n}장, 최근 10장)`, week: '## 이번 주 일별 기록 (달력)', did: '한 일', memo: '메모', line: '한 줄', stale: '## 2주 넘게 안 건드린 것', dow: ['월','화','수','목','금','토','일'], wrote: (a, u) => `적었어요 — 추가 ${a}, 수정 ${u}`, dup: (n, l) => ` · 이미 적혀 있어 건너뜀 ${n}: ${l}. 고칠 것이 있으면 그 id로 planner_update를 쓴다` },
+  en: { A: 'A Urgent · important', B: 'B Important (long-term)', C: 'C Urgent but quick', D: 'D Later', roles: 'Roles', vol: (st, g) => `Current volume: 12 months from ${st} · goals: ${g}`, plans: '## Plans (goals and methods the user set. Group routines and to-dos that come from one with plan=<plan id>)', until: d => ' — by ' + d, goal: 'goal', how: 'how', sub: (a, b) => `routines ${a}, to-dos ${b}`, planTag: n => '[plan: ' + n + '] ', appt: 'appointment', dueOnly: d => ' — by ' + d, rout: (n, c) => ' — ' + n + '×/week, ' + c + ' this week', today: '## Today', intent: 'Intention', picks: 'Picked for today', note: 'Evening line', inbox: '## Inbox (not moved yet)', memos: n => `## Memo pad (${n} memos, latest 10)`, week: '## This week, day by day', did: 'done', memo: 'notes', line: 'line', stale: '## Untouched for over two weeks', dow: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], wrote: (a, u) => `Saved — added ${a}, updated ${u}`, dup: (n, l) => ` · skipped ${n} already there: ${l}. To change one, call planner_update with its id` },
+  'zh-Hans': { A: 'A 紧急·重要', B: 'B 重要(长期)', C: 'C 紧急', D: 'D 以后', roles: '角色', vol: (st, g) => `当前内页：自 ${st} 起 12 个月 · 目标：${g}`, plans: '## 计划 (用户定下的目标和做法。由此产生的习惯和待办用 plan=计划 id 归在一起)', until: d => ' — 截止 ' + d, goal: '目标', how: '做法', sub: (a, b) => `习惯 ${a}，待办 ${b}`, planTag: n => '[计划: ' + n + '] ', appt: '约定', dueOnly: d => ' — 截止 ' + d, rout: (n, c) => ' — 每周 ' + n + ' 次，本周 ' + c, today: '## 今天', intent: '意图', picks: '今天选的', note: '晚间一句', inbox: '## 收件箱(尚未移动)', memos: n => `## 备忘本 (${n} 张，最近 10 张)`, week: '## 本周每日记录', did: '完成', memo: '便签', line: '一句', stale: '## 两周以上没动过', dow: ['周一','周二','周三','周四','周五','周六','周日'], wrote: (a, u) => `已记下 — 新增 ${a}，修改 ${u}`, dup: (n, l) => ` · 已存在而跳过 ${n}：${l}。要修改请用该 id 调用 planner_update` },
+  'zh-Hant': { A: 'A 緊急·重要', B: 'B 重要(長期)', C: 'C 緊急', D: 'D 以後', roles: '角色', vol: (st, g) => `目前內頁：自 ${st} 起 12 個月 · 目標：${g}`, plans: '## 計畫 (使用者定下的目標和做法。由此產生的習慣和待辦用 plan=計畫 id 歸在一起)', until: d => ' — 截止 ' + d, goal: '目標', how: '做法', sub: (a, b) => `習慣 ${a}，待辦 ${b}`, planTag: n => '[計畫: ' + n + '] ', appt: '約定', dueOnly: d => ' — 截止 ' + d, rout: (n, c) => ' — 每週 ' + n + ' 次，本週 ' + c, today: '## 今天', intent: '意圖', picks: '今天選的', note: '晚間一句', inbox: '## 收件匣(尚未移動)', memos: n => `## 備忘本 (${n} 張，最近 10 張)`, week: '## 本週每日紀錄', did: '完成', memo: '便籤', line: '一句', stale: '## 兩週以上沒動過', dow: ['週一','週二','週三','週四','週五','週六','週日'], wrote: (a, u) => `已記下 — 新增 ${a}，修改 ${u}`, dup: (n, l) => ` · 已存在而跳過 ${n}：${l}。要修改請用該 id 呼叫 planner_update` },
+};
+function summary(S, lang) {
+  const L = SUM[lang] || SUM.ko;
   const td = today(), wk = weekKey(nowKST()), ds = []; const ws = new Date(wk); for (let i = 0; i < 7; i++) { const x = new Date(ws); x.setUTCDate(x.getUTCDate() + i); ds.push(dstr(x)); }
   const live = S.rocks.filter(r => r && !r._deleted && !r.tomb);
   const openI = live.filter(r => !r.done);
-  const names = { urgent: 'A 급함·중요', important: 'B 중요(장기)', light: 'C 급함', nice: 'D 나중에' };
+  const names = { urgent: L.A, important: L.B, light: L.C, nice: L.D };
   const cv = (S.vols || []).filter(x => x && !x.closedAt && !x._deleted).sort((x, y) => x.start < y.start ? -1 : 1).pop();
-  const lines = [`# DUAL Planner · ${td} · W${wk}`, `역할: ${(S.roles || []).join(' / ')}`, cv ? `지금 속지: ${cv.start}부터 12개월 · 목표: ${(cv.goals || []).join(' / ') || '-'}` : '', ''];
+  const lines = [`# DUAL Planner · ${td} · W${wk}`, `${L.roles}: ${(S.roles || []).join(' / ')}`, cv ? L.vol(cv.start, (cv.goals || []).join(' / ') || '-') : '', ''];
   const plans = (S.plans || []).filter(p => p && !p._deleted && !p.closedAt), pname = id => { const p = id && plans.find(x => x.id === id); return p ? p.name : ''; };
-  if (plans.length) { lines.push('## 계획 (사용자가 세운 목표와 방법. 여기서 나온 루틴·할 일은 plan=계획 id로 묶는다)'); plans.forEach(p => { const n = openI.filter(r => r.plan === p.id); lines.push(`- id=${p.id} ${p.name}${p.due ? ' — ' + p.due + '까지' : ''} · 목표: ${p.goal || '-'} · 어떻게: ${String(p.how || '-').replace(/\n+/g, ' / ').slice(0, 300)} · 딸린 루틴 ${n.filter(r => r.routine).length}, 할 일 ${n.filter(r => !r.routine).length}`); }); lines.push(''); }
-  ['urgent', 'important', 'light', 'nice'].forEach(b => { lines.push(`## ${names[b]}`); openI.filter(r => (r.bucket || 'nice') === b).forEach(r => lines.push(`- id=${r.id} (${r.role}) ${pname(r.plan) ? '[계획: ' + pname(r.plan) + '] ' : ''}${r.title}${r.at ? ' — 약속 ' + r.at.replace('T', ' ') + (r.atEnd ? '~' + r.atEnd : '') : ''}${r.due ? ' — ' + r.due + '까지만' : ''}${r.routine ? ' — 주 ' + r.routine + '회, 이번 주 ' + Object.keys(r.checks || {}).filter(k => ds.includes(k)).length : ''}`)); lines.push(''); });
-  const day = S.days[td]; if (day) { lines.push('## 오늘', `의도: ${day.intent || '-'}`, `오늘 고른 것: ${(day.picks || []).map(id => (live.find(r => r.id === id) || {}).title).filter(Boolean).join(', ') || '-'}`, `저녁 한 줄: ${day.note || '-'}`, ''); const inbox = (day.inbox || []).filter(x => !x.moved); if (inbox.length) { lines.push('## 인박스(아직 안 옮긴 것)'); inbox.forEach(x => lines.push(`- ${x.kind}: ${x.text}`)); lines.push(''); } }
+  if (plans.length) { lines.push(L.plans); plans.forEach(p => { const n = openI.filter(r => r.plan === p.id); lines.push(`- id=${p.id} ${p.name}${p.due ? L.until(p.due) : ''} · ${L.goal}: ${p.goal || '-'} · ${L.how}: ${String(p.how || '-').replace(/\n+/g, ' / ').slice(0, 300)} · ${L.sub(n.filter(r => r.routine).length, n.filter(r => !r.routine).length)}`); }); lines.push(''); }
+  ['urgent', 'important', 'light', 'nice'].forEach(b => { lines.push(`## ${names[b]}`); openI.filter(r => (r.bucket || 'nice') === b).forEach(r => lines.push(`- id=${r.id} (${r.role}) ${pname(r.plan) ? L.planTag(pname(r.plan)) : ''}${r.title}${r.at ? ' — ' + L.appt + ' ' + r.at.replace('T', ' ') + (r.atEnd ? '~' + r.atEnd : '') : ''}${r.due ? L.dueOnly(r.due) : ''}${r.routine ? L.rout(r.routine, Object.keys(r.checks || {}).filter(k => ds.includes(k)).length) : ''}`)); lines.push(''); });
+  const day = S.days[td]; if (day) { lines.push(L.today, `${L.intent}: ${day.intent || '-'}`, `${L.picks}: ${(day.picks || []).map(id => (live.find(r => r.id === id) || {}).title).filter(Boolean).join(', ') || '-'}`, `${L.note}: ${day.note || '-'}`, ''); const inbox = (day.inbox || []).filter(x => !x.moved); if (inbox.length) { lines.push(L.inbox); inbox.forEach(x => lines.push(`- ${x.kind}: ${x.text}`)); lines.push(''); } }
   const memos = (S.memos || []).filter(m => m && !m._deleted).sort((x, y) => (x.at || '') < (y.at || '') ? 1 : -1);
-  if (memos.length) { lines.push(`## 메모장 (${memos.length}장, 최근 10장)`); memos.slice(0, 10).forEach(m => lines.push(`- ${dstr(new Date(new Date(m.at).getTime() + 9 * 3600000)).slice(5)} ${String(m.text).replace(/\n+/g, ' / ').slice(0, 200)}`)); lines.push(''); }
-  lines.push('## 이번 주 일별 기록 (달력)');
+  if (memos.length) { lines.push(L.memos(memos.length)); memos.slice(0, 10).forEach(m => lines.push(`- ${dstr(new Date(new Date(m.at).getTime() + 9 * 3600000)).slice(5)} ${String(m.text).replace(/\n+/g, ' / ').slice(0, 200)}`)); lines.push(''); }
+  lines.push(L.week);
   ds.forEach((d, i) => { if (d > td) return; const dy = S.days[d] || {}; const done = live.filter(r => (r.checks && r.checks[d]) || r.doneAt === d).map(r => r.title); const notes = (dy.inbox || []).filter(x => x.kind === 'note').map(x => x.text);
-    lines.push(`- ${d.slice(5)} ${DOW[i]} · 의도: ${dy.intent || '-'} · 한 일(${done.length}): ${done.join(', ') || '-'}${notes.length ? ' · 메모: ' + notes.join(' / ') : ''} · 한 줄: ${dy.note || '-'}`); });
+    lines.push(`- ${d.slice(5)} ${L.dow[i]} · ${L.intent}: ${dy.intent || '-'} · ${L.did}(${done.length}): ${done.join(', ') || '-'}${notes.length ? ' · ' + L.memo + ': ' + notes.join(' / ') : ''} · ${L.line}: ${dy.note || '-'}`); });
   lines.push('');
   const cut = dstr(new Date(nowKST().getTime() - 14 * 86400000));
-  const stale = openI.filter(r => !r.routine && (Object.keys(r.checks || {}).sort().pop() || r.week || '') < cut); if (stale.length) { lines.push('## 2주 넘게 안 건드린 것'); stale.forEach(r => lines.push(`- id=${r.id} ${r.title}`)); }
+  const stale = openI.filter(r => !r.routine && (Object.keys(r.checks || {}).sort().pop() || r.week || '') < cut); if (stale.length) { lines.push(L.stale); stale.forEach(r => lines.push(`- id=${r.id} ${r.title}`)); }
   return lines.join('\n');
 }
 
 // ── MCP ──
-const INSTRUCTIONS = `DUAL Planner — 사용자의 노트형 플래너. 앱은 사용자의 정리 양식이고, 정리는 비서(너)가 한다.
+const INSTR = {
+  ko: `DUAL Planner — 사용자의 노트형 플래너. 앱은 사용자의 정리 양식이고, 정리는 비서(너)가 한다.
 1) 플래너 관련 대화나 일을 시작하면 planner_read로 먼저 읽는다(역할, A/B/C/D 할 일, 오늘, 이번 주 일별 기록, 방치 항목).
 2) 대화 중 생긴 할 일·결정은 대화 끝에 한 번에 planner_add로 적는다. 분류해서 적어라: kind=item + bucket A(급함·중요) | B(중요한 장기 일, due 필수) | C(급함, 가벼운 일) | D(나중에). role은 사용자 역할 중 하나, 루틴은 routine=주당 횟수. 시각이 정해진 업무 약속(통화·미팅 등)은 at=YYYY-MM-DDTHH:MM을 넣는다(끝 시각을 알면 end=HH:MM도) — 앱이 그 시각 전에 알림을 보낸다. 그날의 결정·메모는 kind=note(오늘 포스트잇). 메모가 사용자가 할 만한 일을 알리는 것이면 todo에 할 일 제목을 같이 붙인다 — 근거와 제안 말투를 뺀 "무엇을 한다" 한 줄(예: 메모 "동의대 특강이 26일입니다. KTX를 미리 예매해 두시면 좋겠어요" → todo "동의대 특강 KTX 예매")에 bucket·role·plan·due·at을 알면 같이. 사용자가 「할 일로」를 누르면 그 모양으로 옮겨지고 메모 문장은 근거로 딸려 간다. 날짜와 상관없이 두고 볼 생각·자료·아이디어는 kind=memo(메모장). 사용자가 새 목표나 장기 계획을 말하면 kind=plan(text=이름, goal, how, due)으로 계획 한 장을 적고, 거기서 나온 루틴·할 일은 plan=그 계획 id로 묶어 적는다. 계획 자체는 planner_update에 계획 id로 title·goal·how·due를 고친다.
 3) 끝난 일은 planner_update로 done=true. 2주 넘게 방치된 것은 분할·묘비를 제안만 하고, 사용자 허락 없이 tomb 하지 않는다.
 4) "속지 1년 리뷰" 요청: 속지 기간의 기록을 읽고(필요하면 사용자에게 달력 요약을 물어) 5~8문장 1년 리뷰를 kind=yearreview로 적는다.
 5) "주간 리뷰" 요청이나 일요일: planner_read의 일별 기록을 근거로 3~5문장 리뷰를 kind=review로 적고, 다음 주 B 후보를 kind=candidate(due 필수)로 최대 4개 적는다. 채택은 사용자가 앱에서 한다.
-6) 적은 뒤엔 무엇을 어느 칸에 적었는지 한 줄로 알려 준다.`;
+6) 적은 뒤엔 무엇을 어느 칸에 적었는지 한 줄로 알려 준다.`,
+  en: `DUAL Planner — the user's notebook-style planner. The app is the user's own layout; the tidying is done by the assistant (you). Write every entry in the language the user writes in.
+1) When a conversation or task touches the planner, call planner_read first (roles, A/B/C/D to-dos, today, this week's daily log, neglected items).
+2) Write down to-dos and decisions that came up in one planner_add call at the end of the conversation. Sort them: kind=item + bucket A (urgent and important) | B (important, long-term; due required) | C (urgent, light) | D (later). role is one of the user's roles; a routine takes routine=<times per week>. A work appointment with a set time (call, meeting) takes at=YYYY-MM-DDTHH:MM (and end=HH:MM if known) — the app reminds the user beforehand. A decision or note for the day is kind=note (a sticky note on today). When a note points at something the user may want to do, add todo with the to-do title — one plain "do what" line without the reasoning or the suggesting tone (e.g. note "The Busan talk is on the 26th. Booking the train early would help" → todo "Book train for Busan talk"), plus bucket, role, plan, due, at when known. If the user taps "Make it a to-do" it moves in that shape and the note sentence goes along as the reason. Thoughts, references and ideas to keep regardless of date are kind=memo (memo pad). When the user states a new goal or long-term plan, write one plan card with kind=plan (text=name, goal, how, due) and tie the routines and to-dos that come from it with plan=<that plan's id>. Change a plan itself through planner_update with the plan id (title, goal, how, due).
+3) Mark finished work with planner_update done=true. For items neglected over two weeks, only suggest splitting or archiving; never set tomb without the user's consent.
+4) "Yearly review of this volume": read the records of the volume's period (ask the user for a calendar summary if needed) and write a 5–8 sentence review as kind=yearreview.
+5) "Weekly review", or on Sundays: write a 3–5 sentence review as kind=review based on the daily log from planner_read, and up to four B candidates for next week as kind=candidate (due required). The user adopts them in the app.
+6) After writing, tell the user in one line what went into which section.`,
+  'zh-Hans': `DUAL Planner — 用户的笔记本式计划本。App 是用户自己的整理格式，整理由助手（你）来做。条目一律用用户使用的语言来写。
+1) 对话或任务涉及计划本时，先调用 planner_read 读取（角色、A/B/C/D 待办、今天、本周每日记录、搁置的事项）。
+2) 对话中出现的待办和决定，在对话结束时用一次 planner_add 记下。要分类：kind=item + bucket A（紧急且重要）| B（重要的长期事项，必须有 due）| C（紧急但轻）| D（以后）。role 取用户的角色之一，习惯用 routine=每周次数。有确定时间的工作约定（电话、会议等）写 at=YYYY-MM-DDTHH:MM（知道结束时间就加 end=HH:MM）——App 会提前提醒。当天的决定和备注用 kind=note（今天的便签）。如果便签是在提示用户可以做的事，就在 todo 里附上待办标题——去掉理由和建议语气、只写“做什么”的一行（例：便签“釜山讲座在 26 日，提前订好火车票比较稳妥” → todo “订釜山讲座的火车票”），知道的话一并写 bucket、role、plan、due、at。用户点「转为待办」时就按这个样子移过去，便签原句作为依据跟着走。与日期无关、想留着看的想法、资料、点子用 kind=memo（备忘本）。用户说出新的目标或长期计划时，用 kind=plan（text=名称、goal、how、due）记一张计划，由此产生的习惯和待办用 plan=该计划 id 归在一起。计划本身用 planner_update 按计划 id 修改 title、goal、how、due。
+3) 做完的事用 planner_update 写 done=true。搁置两周以上的事项只建议拆分或归档，未经用户同意不要 tomb。
+4) “内页一年回顾”：读取该内页期间的记录（需要时向用户要日历摘要），写 5–8 句的一年回顾，kind=yearreview。
+5) “每周回顾”或周日：依据 planner_read 的每日记录写 3–5 句回顾（kind=review），并写最多 4 个下周 B 候选（kind=candidate，必须有 due）。是否采用由用户在 App 里决定。
+6) 写完后，用一句话告诉用户什么写进了哪一栏。`,
+  'zh-Hant': `DUAL Planner — 使用者的筆記本式計畫本。App 是使用者自己的整理格式，整理由助理（你）來做。條目一律用使用者使用的語言來寫。
+1) 對話或任務涉及計畫本時，先呼叫 planner_read 讀取（角色、A/B/C/D 待辦、今天、本週每日紀錄、擱置的事項）。
+2) 對話中出現的待辦和決定，在對話結束時用一次 planner_add 記下。要分類：kind=item + bucket A（緊急且重要）| B（重要的長期事項，必須有 due）| C（緊急但輕）| D（以後）。role 取使用者的角色之一，習慣用 routine=每週次數。有確定時間的工作約定（電話、會議等）寫 at=YYYY-MM-DDTHH:MM（知道結束時間就加 end=HH:MM）——App 會提前提醒。當天的決定和備註用 kind=note（今天的便籤）。如果便籤是在提示使用者可以做的事，就在 todo 裡附上待辦標題——去掉理由和建議語氣、只寫「做什麼」的一行（例：便籤「釜山講座在 26 日，提前訂好火車票比較穩妥」 → todo 「訂釜山講座的火車票」），知道的話一併寫 bucket、role、plan、due、at。使用者點「轉為待辦」時就按這個樣子移過去，便籤原句作為依據跟著走。與日期無關、想留著看的想法、資料、點子用 kind=memo（備忘本）。使用者說出新的目標或長期計畫時，用 kind=plan（text=名稱、goal、how、due）記一張計畫，由此產生的習慣和待辦用 plan=該計畫 id 歸在一起。計畫本身用 planner_update 按計畫 id 修改 title、goal、how、due。
+3) 做完的事用 planner_update 寫 done=true。擱置兩週以上的事項只建議拆分或封存，未經使用者同意不要 tomb。
+4) 「內頁一年回顧」：讀取該內頁期間的紀錄（需要時向使用者要行事曆摘要），寫 5–8 句的一年回顧，kind=yearreview。
+5) 「每週回顧」或週日：依據 planner_read 的每日紀錄寫 3–5 句回顧（kind=review），並寫最多 4 個下週 B 候選（kind=candidate，必須有 due）。是否採用由使用者在 App 裡決定。
+6) 寫完後，用一句話告訴使用者什麼寫進了哪一欄。`,
+};
+const INSTRUCTIONS = INSTR.ko;
 const TOOLS = [
   { name: 'planner_read', title: 'Read planner', annotations: { title: 'Read planner', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }, description: 'Returns a text summary of the user\'s DUAL Planner: roles, to-do items in buckets A/B/C/D with their ids, today\'s intention and picked items, inbox notes, plans, the memo pad, this week\'s daily log, and items untouched for two weeks. Read-only.', inputSchema: { type: 'object', properties: {} } },
   { name: 'planner_add', title: 'Add to planner', annotations: { title: 'Add to planner', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false }, description: 'Adds entries to the user\'s DUAL Planner. Takes an items array; each item needs text and a kind: item (a to-do, with bucket A = urgent and important, B = important long-term (due required), C = urgent but light, D = later), todo (to-do in today\'s inbox), note (a note in today\'s inbox; an optional todo field gives the title to use if the user turns the note into a to-do), memo (undated memo pad entry), plan (a plan card: text = name, goal, how, due), candidate (a suggested B item for next week), review (weekly review text), yearreview (yearly review text). Optional fields: role (one of the user\'s role names), plan (id or name of the plan this belongs to), due (YYYY-MM-DD), routine (times per week), at (YYYY-MM-DDTHH:MM appointment time), end (HH:MM end time). Does not modify or delete existing entries.', inputSchema: { type: 'object', properties: { items: { type: 'array', items: { type: 'object', properties: { text: { type: 'string' }, todo: { type: 'string', description: 'Only for kind=note: a short to-do title to use if the user turns this note into a to-do' }, kind: { type: 'string', enum: ['item', 'todo', 'note', 'memo', 'plan', 'candidate', 'review', 'yearreview'] }, bucket: { type: 'string', description: 'A|B|C|D' }, role: { type: 'string' }, plan: { type: 'string' }, goal: { type: 'string' }, how: { type: 'string' }, due: { type: 'string' }, routine: { type: 'number' }, at: { type: 'string' }, end: { type: 'string' } }, required: ['text'] } } }, required: ['items'] } },
@@ -145,13 +183,13 @@ async function mcp(req, env, token) {
   const batch = Array.isArray(msg) ? msg : [msg]; const out = [];
   // 없는 주소(계정을 지웠거나 주소가 바뀐 경우)에는 빈 플래너를 만들지 않는다. 연결은 받아 주되, 읽기·쓰기를 부르면 사용자에게 알리라는 말을 돌려준다(조용히 엉뚱한 곳에 적히지 않게)
   const known = !!(await env.PLANNER.get('u:' + token));
-  const GONE = '이 주소의 플래너가 없어요(계정을 지웠거나 연결 주소가 바뀌었어요). 아무것도 읽거나 적지 못했어요. 듀얼플래너 앱 › 메뉴 › 비서 연결에서 연결 주소를 다시 복사해 커넥터 주소를 바꿔 달라고 사용자에게 알려 주세요.';
+  const GONE = 'No planner exists at this address (the account was deleted or the connection address changed). Nothing was read or written. Tell the user to open the DUAL Planner app › Menu › Connect an AI assistant and reconnect. / 이 주소의 플래너가 없어요(계정을 지웠거나 연결 주소가 바뀌었어요). 아무것도 읽거나 적지 못했어요. 듀얼플래너 앱 › 메뉴 › 비서 연결에서 연결 주소를 다시 복사해 커넥터 주소를 바꿔 달라고 사용자에게 알려 주세요.';
   for (const m of batch) {
     if (!m || m.id === undefined) continue; // notifications
     const reply = r => out.push({ jsonrpc: '2.0', id: m.id, result: r });
     try {
       if (m.method === 'initialize' && known) { const ci = (m.params && m.params.clientInfo) || {}; const S0 = Object.assign(empty(), JSON.parse(await env.PLANNER.get('u:' + token) || 'null') || {}); S0.agent = { name: ci.name || 'agent', version: ci.version || '', at: new Date().toISOString(), via: 'mcp' }; await env.PLANNER.put('u:' + token, JSON.stringify(S0)); }
-      if (m.method === 'initialize') reply({ protocolVersion: m.params && m.params.protocolVersion || '2025-03-26', capabilities: { tools: {} }, serverInfo: { name: 'dual-planner', version: '0.2' }, instructions: INSTRUCTIONS });
+      if (m.method === 'initialize') { let il = 'en'; if (known) { try { il = sLang(Object.assign(empty(), JSON.parse(await env.PLANNER.get('u:' + token) || 'null') || {})); } catch (e) {} } reply({ protocolVersion: m.params && m.params.protocolVersion || '2025-03-26', capabilities: { tools: {} }, serverInfo: { name: 'dual-planner', version: '0.3' }, instructions: INSTR[il] || INSTR.en }); }
       else if (m.method === 'ping') reply({});
       else if (m.method === 'tools/list') reply({ tools: TOOLS });
       else if (m.method === 'tools/call' && !known) reply({ content: [{ type: 'text', text: GONE }], isError: true });
@@ -161,8 +199,8 @@ async function mcp(req, env, token) {
         let text;
         S.agent = Object.assign({}, S.agent || { name: 'agent', via: 'mcp' }, { at: new Date().toISOString(), last: name, off: false });
         if (name === 'planner_read') { await env.PLANNER.put('u:' + token, JSON.stringify(S)); }
-        if (name === 'planner_read') text = summary(S);
-        else if (name === 'planner_add' || name === 'planner_update') { const items = (args.items || []).map(x => name === 'planner_update' ? Object.assign({ op: 'update' }, x) : x); const r = applyItems(S, items, 'mcp'); await env.PLANNER.put('u:' + token, JSON.stringify(S)); text = `적었어요 — 추가 ${r.added.length}, 수정 ${r.updated.length}` + (r.dups.length ? ` · 이미 적혀 있어 건너뜀 ${r.dups.length}: ` + r.dups.map(d => `${d.title}(id=${d.id})`).join(', ') + '. 고칠 것이 있으면 그 id로 planner_update를 쓴다' : ''); }
+        const lang = sLang(S); if (name === 'planner_read') text = summary(S, lang);
+        else if (name === 'planner_add' || name === 'planner_update') { const items = (args.items || []).map(x => name === 'planner_update' ? Object.assign({ op: 'update' }, x) : x); const r = applyItems(S, items, 'mcp'); await env.PLANNER.put('u:' + token, JSON.stringify(S)); const W = SUM[lang] || SUM.ko; text = W.wrote(r.added.length, r.updated.length) + (r.dups.length ? W.dup(r.dups.length, r.dups.map(d => `${d.title}(id=${d.id})`).join(', ')) : ''); }
         else { out.push({ jsonrpc: '2.0', id: m.id, error: { code: -32602, message: 'unknown tool' } }); continue; }
         reply({ content: [{ type: 'text', text }] });
       } else out.push({ jsonrpc: '2.0', id: m.id, error: { code: -32601, message: 'method not found' } });
