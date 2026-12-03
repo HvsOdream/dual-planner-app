@@ -1039,4 +1039,6 @@ window.DP_DICT = {
   "연결했어요 · 다음": "I've connected · Next",
   "아직 연결이 확인되지 않았어요. 4번의 「허용」까지 눌러 주세요": "Not connected yet. Please finish through step 4, Allow",
   "Claude 커넥터 목록에 등록 예정이에요. 등록되면 주소를 붙여 넣지 않고 한 번에 연결돼요.": "Coming to Claude's connector directory. Once listed, you'll connect in one tap without pasting an address.",
+  "나중에 연결해도 좋아요. 쓰시다가 메뉴 › 비서 연결에서 AI 비서를 불러 보세요!": "It's fine to connect later. When you want your AI assistant, call it from Menu › Connect an AI assistant!",
+  "나중에 연결할게요": "I'll connect later",
 };
