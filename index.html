@@ -3340,7 +3340,7 @@ function connSteps() {
 }
 function setConn(t) { const el = document.getElementById('connBox'); if (!el) return;
   if (moreSec === 'conn') connTicket(); // 비서 연결 장을 열어 둔 동안 표를 받아 둔다
-  const on = agentOn(), go = `<a class="cta" id="connGo" href="${connHref()}" target="_blank" rel="noopener" onclick="connectStart()" style="margin:4px 0 0;width:100%;height:48px;display:flex;align-items:center;justify-content:center;text-decoration:none">${T('주소 복사하고 Claude 열기')}</a>
+  const on = agentOn(), go = `<a class="cta" id="connGo" href="${connHref()}" target="_blank" rel="noopener" onclick="connectStart()" style="margin:4px 0 0;width:100%;height:52px;display:flex;align-items:center;justify-content:center;text-decoration:none;background:var(--ink);color:var(--paper);border-radius:12px;font-size:16px;font-weight:800;box-sizing:border-box">${T('주소 복사하고 Claude 열기')}</a>
     <div style="font-size:12px;color:var(--muted);text-align:center;margin-top:8px">${T('주소는 자동으로 복사돼요. 붙여 넣기만 하면 됩니다.')}</div>`;
   const other = `<div style="font-size:12px;color:var(--muted);line-height:1.7;margin-top:16px">${T('ChatGPT 같은 다른 비서도 같은 주소를 커넥터 추가에 넣으면 돼요.')} <a href="#" onclick="copyText(mcpUrl(),T('연결 주소 복사됨'));return false" style="text-decoration:underline;color:inherit">${T('주소만 복사')}</a></div>`;
   if (on) { el.innerHTML = `<div style="display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;margin:4px 0 2px"><span style="color:var(--check)">●</span>${esc(T('{a}와 연결됐어요', { a: agentLabel(D.agent.name) }))}</div>
