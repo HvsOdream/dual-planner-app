@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Connect DUAL Planner to Claude · DUAL Planner</title><link rel="icon" href="../icons/icon-32.png"><link rel="stylesheet" href="../legal/_style.css"></head>
+<body>
+<header><a href="../">DUAL Planner</a><h1>Connect DUAL Planner to Claude</h1></header>
+<main>
+<p class="date">Last updated 3 December 2026</p>
+<p>DUAL Planner is a notebook-style planner for iPhone. The DUAL Planner connector lets Claude read your planner and write to-dos, notes and plans into it, so that things you decide in a conversation end up on your planner without retyping.</p>
+
+<h2>1. What you need</h2>
+<ul>
+<li>The DUAL Planner app on your iPhone (<a href="https://apps.apple.com/app/id6839877220">App Store</a>) with a planner you have started using</li>
+<li>A Claude plan that supports connectors</li>
+</ul>
+
+<h2>2. Connect</h2>
+<ol>
+<li>In Claude, open the connector list, find <b>DUAL Planner</b> and choose <b>Connect</b>.</li>
+<li>A DUAL Planner page opens and asks whether Claude may read your planner and write to-dos and notes. Choose <b>Allow</b>. If you are not signed in on that device, sign in first with the same Apple or Google account you use in the app.</li>
+<li>You return to Claude. The app shows "Connected to Claude" under Menu › Connect an AI assistant.</li>
+</ol>
+<p>Server address, if you add it as a custom connector: <code>https://api.contenthibi.com/mcp</code></p>
+
+<h2>3. What Claude can do</h2>
+<table>
+<tr><th>Read planner</th><td><code>planner_read</code> — returns a summary of your planner: roles, to-dos in buckets A/B/C/D, today's page, this week's daily log, plans and memos. Read-only.</td></tr>
+<tr><th>Add to planner</th><td><code>planner_add</code> — adds to-dos, notes for today, memos, plan cards, and weekly or yearly review text. It never changes or deletes existing entries.</td></tr>
+<tr><th>Update planner items</th><td><code>planner_update</code> — changes existing to-dos or plans by id: title, bucket, due date, appointment time, done, or archive. Claude asks you before running it.</td></tr>
+</table>
+
+<h2>4. Things to try</h2>
+<ul>
+<li>"Read my planner and tell me what I should do first today."</li>
+<li>"Add these three action items from our conversation to my planner."</li>
+<li>"I finished the report. Mark it done and add 'send report to the team' for tomorrow."</li>
+<li>"Write this week's review from my daily log and suggest next week's important items."</li>
+</ul>
+
+<h2>5. Disconnect</h2>
+<p>Remove the connector in Claude's connector settings. In the app, Menu › Connect an AI assistant shows the connection and when the assistant last visited. Deleting your account in the app (Menu › Account) removes your planner and every connection to it.</p>
+
+<h2>6. Data</h2>
+<p>The connector sends Claude only what the three tools above return or receive: the contents of your planner. It does not read your conversations, files or memory in Claude. See the <a href="../legal/privacy.en.html">Privacy Policy</a> and <a href="../legal/terms.en.html">Terms</a>.</p>
+
+<h2>7. Help</h2>
+<p>Content HIBI · <a href="mailto:withsky0@gmail.com">withsky0@gmail.com</a></p>
+<p><a href="claude.ko.html">한국어 안내</a></p>
+</main>
+</body></html>
