@@ -1031,4 +1031,6 @@ window.DP_DICT = {
   "지시문 복사하고 Claude 열기": "Copy instructions and open Claude",
   "시작 준비": "Getting ready",
   "Claude에서 커넥터를 지웠나요? 다시 연결하기": "Removed the connector in Claude? Connect again",
+  "Claude 목록에 DUAL이 남아 있으면 그걸 눌러 「연결」만 하면 돼요. 안 보이면 아래 순서대로 다시 추가하세요.": "If DUAL is still in your Claude list, just tap it and tap Connect. If it's gone, add it again with the steps below.",
+  "전에 받던 아침 정리가 있으면 Claude의 예약 작업에서 옛 것을 지우고 보내세요. 안 지우면 두 번 와요.": "If you already had a morning digest, delete the old scheduled task in Claude before sending. Otherwise you'll get it twice.",
 };
