@@ -878,6 +878,15 @@ async function oaRequest(req, env) {
   let host = ''; try { host = new URL(rq.redirect_uri).host; } catch {}
   return oaJson({ ok: true, client_name: rq.client_name || '', host });
 }
+// 앱이 브라우저에 건네는 일회용 표: 앱이 Claude의 커넥터 화면을 열기 전에 받아 브라우저에 심어 둔다.
+// 표가 있는 브라우저는 로그인이나 앱 전환 없이 「허용」만 누르면 된다. 30분 동안, 비서 연결 허용에만 쓴다.
+async function oaHandoff(req, env, token) {
+  if (req.method !== 'POST') return oaErr('invalid_request', 'method', 405);
+  if (!(await env.PLANNER.get('u:' + token))) return oaErr('unknown_planner', 'planner not found', 404);
+  const code = oaRnd('dph_').slice(0, 52);
+  await oaStore(env, { op: 'put', k: 'ho:' + code, v: { pt: token }, ttl: 1800 });
+  return oaJson({ ok: true, code, ttl: 1800 });
+}
 async function oaApprove(req, env) {
   let b; try { b = await req.json(); } catch { return oaErr('invalid_request', 'not json'); }
   const rid = String(b.rid || ''), rq = (await oaStore(env, { op: 'get', k: 'rq:' + rid })).v;
@@ -886,7 +895,8 @@ async function oaApprove(req, env) {
   // 돌아갈 주소를 적어 두기만 하고, 그 창이 /oauth/poll로 받아 간다.
   const done = async to => { if (!b.hold) return oaJson({ ok: true, redirect: to }); await oaStore(env, { op: 'put', k: 'ok:' + rid, v: { to }, ttl: 600 }); return oaJson({ ok: true, held: true }); };
   if (b.deny) { await oaStore(env, { op: 'del', k: 'rq:' + rid }); return done(oaBackUrl(rq, { error: 'access_denied', state: rq.state })); }
-  const pt = String(b.token || '');
+  let pt = String(b.token || '');
+  if (!pt && /^dph_[0-9a-f]{20,80}$/.test(String(b.handoff || ''))) { const ho = (await oaStore(env, { op: 'get', k: 'ho:' + b.handoff })).v; if (!ho) return oaErr('expired_handoff', 'handoff is missing or expired', 410); pt = ho.pt; }
   if (!TOKEN_RE.test(pt) || !(await env.PLANNER.get('u:' + pt))) return oaErr('unknown_planner', 'planner not found', 404);
   return done(await oaGrant(env, rid, rq, pt));
 }
@@ -1104,7 +1114,7 @@ export default {
     const am = url.pathname.match(/^\/auth\/(config|google|apple|account)\/?$/);
     if (am) return auth(req, env, am[1]);
     if (url.pathname.replace(/\/$/, '') === '/admin/stats') return adminStats(req, env);
-    const m = url.pathname.match(/^\/u\/([A-Za-z0-9_-]{16,64})\/(state|items|mcp|group|cal|gcal|feedback|review|plan|scan|bundle|ev|opinion)\/?$/);
+    const m = url.pathname.match(/^\/u\/([A-Za-z0-9_-]{16,64})\/(state|items|mcp|group|cal|gcal|feedback|review|plan|scan|bundle|ev|opinion|handoff)\/?$/);
     if (!m) return json({ ok: true, name: 'dual-planner-api', usage: '/u/:token/state | /u/:token/items | /u/:token/mcp | /auth/config | /auth/google | /auth/apple | /auth/account' });
     const token = m[1], kind = m[2], key = 'u:' + token;
     if (kind === 'mcp') return mcp(req, env, token);
@@ -1112,6 +1122,7 @@ export default {
     if (kind === 'cal') return cal(req, env, token);
     if (kind === 'gcal') return gcal(req, env, token);
     if (kind === 'feedback') return feedback(req, env, token);
+    if (kind === 'handoff') return oaHandoff(req, env, token);
     if (kind === 'ev') return evIn(req, env, token);
     if (kind === 'opinion') return opinionIn(req, env, token);
     if (kind === 'review') return review(req, env, token);

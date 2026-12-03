@@ -8,6 +8,12 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#FBF8F1">
 <script>
+// 앱의 「Claude에 연결하기」가 여는 주소(?h=표): 이 브라우저에 표를 심어 두고 곧장 Claude의 커넥터 화면으로 넘긴다.
+// 뒤에 Claude가 허용을 받으러 이 주소로 돌아오면, 표가 있는 브라우저에서는 「허용」만 누르면 된다.
+(function () { try { var m = /[?&]h=(dph_[0-9a-f]{20,80})(?:&|$)/.exec(location.search); if (!m) return;
+  localStorage.setItem('dpa_handoff', JSON.stringify({ c: m[1], at: Date.now() })); location.replace('https://claude.ai/customize/connectors'); } catch (e) {} })();
+</script>
+<script>
 // 언어 고르기. 사전 파일(lang/*.js)이 본문 스크립트보다 먼저 읽혀야 해서 여기서 정한다.
 // 순서: 주소의 ?lang= → 메뉴에서 고른 값(dpa_lang) → (ON일 때만) 기기 언어 → 한국어.
 // ON은 번역이 다 준비되면 켠다. 꺼져 있는 동안 기기 언어가 무엇이든 한국어로 뜬다.
@@ -3317,6 +3323,10 @@ function agentOn() { return !!(baseUrl() && D.agent && D.agent.at); }
 function agentLabel(n) { n = String(n||'agent'); return /^(mcp|api|agent)$/i.test(n) ? T('비서') : /claude/i.test(n) ? 'Claude' : /chatgpt|openai/i.test(n) ? 'ChatGPT' : /gemini/i.test(n) ? 'Gemini' : n; }
 // ── 비서 연결 장: 단추 하나(주소 복사 + Claude의 커넥터 화면 열기)와 누를 곳 약도 세 칸. 연결되면 「연결됐어요」와 처음 건넬 말로 바뀐다 ──
 const CLAUDE_ADD = 'https://claude.ai/customize/connectors';
+let _ho = null; // { code, at }
+function connHref() { return _ho && Date.now() - _ho.at < 20 * 60000 ? 'https://app.contenthibi.com/?h=' + _ho.code : CLAUDE_ADD; }
+async function connTicket() { if (agentOn() && !_connMore) return; if (_ho && Date.now() - _ho.at < 15 * 60000) return; if (connTicket._busy || !baseUrl() || !D.token) return; connTicket._busy = true;
+  try { await pushState(); const r = await fetch(baseUrl() + '/u/' + D.token + '/handoff', { method: 'POST' }); const j = await r.json(); if (r.ok && j.code) { _ho = { code: j.code, at: Date.now() }; const a = document.getElementById('connGo'); if (a) a.href = connHref(); } } catch(e) {} connTicket._busy = false; }
 let _connTried = false, _connMore = false;
 function connFirstSay() { return T('내 플래너 읽고 오늘 할 일 정리해 줘'); }
 function connSteps() {
@@ -3325,11 +3335,12 @@ function connSteps() {
   const row = (n, t, pic) => `<div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:12px">${no(n)}<div style="flex:1;min-width:0"><div style="font-size:14px;line-height:22px">${t}</div>${pic}</div></div>`;
   return row(1, T('「추가」를 누르고 「커스텀 커넥터 추가」'), `<div style="${box}" aria-hidden="true"><div style="display:flex;justify-content:space-between;align-items:center"><span>${T('플러그인')}</span><span style="${hit};padding:3px 9px">${T('추가')} ▾</span></div><div style="margin-top:8px"><span style="${hit};padding:3px 8px;display:inline-block">${T('커스텀 커넥터 추가')}</span></div></div>`)
     + row(2, T('둘째 칸에 붙여 넣고 「계속」'), `<div style="${box}" aria-hidden="true"><div style="background:var(--tint,rgba(0,0,0,.05));border-radius:6px;padding:5px 8px;margin-bottom:5px">${T('이름')} · DUAL <span style="opacity:.7">${T('(아무거나)')}</span></div><div style="${hit};padding:4px 8px;margin-bottom:5px">${T('MCP 서버 URL')} · ${T('붙여넣기')}</div><div style="text-align:center;background:var(--tint,rgba(0,0,0,.05));border-radius:6px;padding:4px">${T('계속')}</div></div>`)
-    + row(3, T('다음 화면은 아무것도 바꾸지 말고 맨 아래 「추가」'), '') + row(4, T('듀얼플래너 앱이 열리면 「허용」'), '')
+    + row(3, T('다음 화면은 아무것도 바꾸지 말고 맨 아래 「추가」'), '') + row(4, T('플래너 화면이 뜨면 「허용」'), '')
     + `<div style="font-size:12px;color:var(--muted);line-height:1.7;margin:-4px 0 12px 32px">${T('이미 있는 커넥터라고 나오면 목록에서 DUAL을 눌러 「연결」을 누르세요.')}</div>`;
 }
 function setConn(t) { const el = document.getElementById('connBox'); if (!el) return;
-  const on = agentOn(), go = `<a class="cta" href="${CLAUDE_ADD}" target="_blank" rel="noopener" onclick="connectStart()" style="margin:4px 0 0;width:100%;height:48px;display:flex;align-items:center;justify-content:center;text-decoration:none">${T('주소 복사하고 Claude 열기')}</a>
+  if (moreSec === 'conn') connTicket(); // 비서 연결 장을 열어 둔 동안 표를 받아 둔다
+  const on = agentOn(), go = `<a class="cta" id="connGo" href="${connHref()}" target="_blank" rel="noopener" onclick="connectStart()" style="margin:4px 0 0;width:100%;height:48px;display:flex;align-items:center;justify-content:center;text-decoration:none">${T('주소 복사하고 Claude 열기')}</a>
     <div style="font-size:12px;color:var(--muted);text-align:center;margin-top:8px">${T('주소는 자동으로 복사돼요. 붙여 넣기만 하면 됩니다.')}</div>`;
   const other = `<div style="font-size:12px;color:var(--muted);line-height:1.7;margin-top:16px">${T('ChatGPT 같은 다른 비서도 같은 주소를 커넥터 추가에 넣으면 돼요.')} <a href="#" onclick="copyText(mcpUrl(),T('연결 주소 복사됨'));return false" style="text-decoration:underline;color:inherit">${T('주소만 복사')}</a></div>`;
   if (on) { el.innerHTML = `<div style="display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;margin:4px 0 2px"><span style="color:var(--check)">●</span>${esc(T('{a}와 연결됐어요', { a: agentLabel(D.agent.name) }))}</div>
@@ -3498,12 +3509,12 @@ function connectInApp() { if (!connectReq) return; const rid = connectReq.rid;
   location.href = 'dualplanner://connect?rid=' + rid; }
 // 폰 앱이 dualplanner://connect?rid=… 로 열렸을 때(app/native/native.js가 부른다)
 window.dualConnect = function (rid) { if (!/^dpq_[0-9a-f]{20,80}$/.test(String(rid || ''))) return; try { sessionStorage.setItem('dpa_connect', rid); } catch(e) {} connectCheck(); };
-function connectStart() { _connTried = true; copyText(mcpUrl(), T('주소를 복사했어요. Claude에서 붙여 넣으세요')); pushState(); setTimeout(() => setConn(''), 600); } // 여는 일은 단추의 링크가 한다(앱에서도 브라우저로 열린다)
+function connectStart() { _connTried = true; _ho = _ho && { code: _ho.code, at: _ho.at - 6 * 60000 }; // 한 번 쓴 표는 조금 일찍 새로 받는다
+  copyText(mcpUrl(), T('주소를 복사했어요. Claude에서 붙여 넣으세요')); pushState(); setTimeout(() => setConn(''), 600); } // 여는 일은 단추의 링크가 한다(앱에서도 브라우저로 열린다)
 function plannerBlank() { return !(D.rocks || []).some(r => r && !r._deleted) && !(D.memos || []).some(m => m && !m._deleted) && !(D.plans || []).some(p => p && !p._deleted); } // 날짜 칸은 앱이 열릴 때 저절로 생기므로 보지 않는다
 async function connectCheck() { const rid = connectRid(); if (!rid) return;
   try { const r = await fetch(baseUrl() + '/oauth/request?rid=' + rid); if (!r.ok) throw 0; const j = await r.json();
-    connectReq = { rid, name: j.client_name || T('비서'), host: j.host || '' }; await loadAuthConf(); connectShow();
-    if (onPhoneWeb()) { let k = ''; try { k = sessionStorage.getItem('dpa_connect_auto') || ''; } catch(e) {} if (k !== rid) { try { sessionStorage.setItem('dpa_connect_auto', rid); } catch(e) {} setTimeout(connectInApp, 350); } } }
+    connectReq = { rid, name: j.client_name || T('비서'), host: j.host || '' }; await loadAuthConf(); connectShow(); }
   catch(e) { connectClear(); toast(T('연결 요청이 끝났어요. 비서에서 다시 연결을 눌러 주세요')); } }
 // ── 웹 문(2026-12-03): 지금은 아이폰 앱으로만 쓴다. app.contenthibi.com으로 온 사람에게는 플래너 대신 로고와 App Store 단추만 보인다 ──
 // 비서 연결을 허용하러 온 경우는 그 위에 랜딩이 뜨고, 개발 계정(isDev)은 그대로 들어간다. 화면만 가리는 것이라 서버의 플래너는 그대로다
@@ -3518,6 +3529,12 @@ function webGate(on) { let el = document.getElementById('webGate');
     <div style="font-size:14px;line-height:1.7;opacity:.8;margin:8px 0 24px">${T('지금은 아이폰 앱에서 쓸 수 있어요')}</div>
     <a href="${APP_STORE}" style="display:flex;align-items:center;justify-content:center;height:50px;padding:0 28px;border-radius:12px;background:#FCFBF7;color:#1E2F4F;font-size:16px;font-weight:800;text-decoration:none">${T('App Store에서 받기')}</a>
     <div style="font-size:12px;opacity:.6;margin-top:28px"><a href="legal/terms.html" style="color:inherit">${T('이용약관')}</a> · <a href="legal/privacy.html" style="color:inherit">${T('개인정보처리방침')}</a></div>`; }
+function handoffCode() { try { const h = JSON.parse(localStorage.getItem('dpa_handoff') || 'null'); return h && h.c && Date.now() - h.at < 28 * 60000 ? h.c : ''; } catch(e) { return ''; } }
+async function connectAllowTicket() { if (!connectReq) return; const rid = connectReq.rid;
+  try { const r = await fetch(baseUrl() + '/oauth/approve', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ rid, handoff: handoffCode() }) });
+    const j = await r.json(); if (r.status === 410) { try { localStorage.removeItem('dpa_handoff'); } catch(e) {} connectShow(); toast(T('시간이 지났어요. 앱의 비서 연결에서 다시 시작해 주세요')); return; }
+    if (!r.ok || !j.redirect) throw j; try { localStorage.removeItem('dpa_handoff'); } catch(e) {} location.href = j.redirect; }
+  catch(e) { toast(T('연결하지 못했어요. 비서에서 다시 연결을 눌러 주세요')); } }
 let _connWeb = false; // 폰 랜딩에서 「앱 없이 여기서 허용」을 펼쳤는가
 function connectShow() { if (!connectReq) return; let el = document.getElementById('connectAsk');
   if (!el) { el = document.createElement('div'); el.id = 'connectAsk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); }
@@ -3534,11 +3551,14 @@ function connectShow() { if (!connectReq) return; let el = document.getElementBy
   webGate(true);
   const ask = `<div style="font-size:14px;line-height:1.7">${esc(T('{a}가 내 플래너를 읽고 할 일·메모를 적도록 허용할까요?', { a: connectReq.name }))}</div>
     <div style="font-size:12px;color:var(--muted);margin:6px 0 12px">${esc(T('돌아갈 곳: {a}', { a: connectReq.host }))}</div>`;
-  const body = phone ? `${head}<div style="font-size:19px;font-weight:800;margin-bottom:8px">${T('듀얼플래너 앱에서 허용해 주세요')}</div>${ask}
-      <button style="${btn}background:var(--ink);color:var(--paper)" onclick="connectInApp()">${T('앱 열기')}</button>
-      <div id="connectHint" style="display:none;font-size:13px;line-height:1.6;color:var(--ink-2);margin:10px 0 2px">${T('앱에서 「허용」을 누른 뒤 이 화면으로 돌아오면 연결이 끝나요')}</div>
-      <a href="https://apps.apple.com/app/id6839877220" style="display:block;text-align:center;font-size:13px;margin-top:14px;color:var(--ink-2);text-decoration:underline">${T('앱이 없나요? App Store에서 받기')}</a>
-      ${_connWeb ? here : `<button style="${btn}color:var(--muted);font-weight:500;font-size:13px;height:40px" onclick="_connWeb=true;connectShow()">${T('앱 없이 이 브라우저에서 허용')}</button>`}`
+  const ticket = !isNative() && !!handoffCode();
+  const body = ticket ? `${head}<div style="font-size:19px;font-weight:800;margin-bottom:8px">${T('비서 연결')}</div>${ask}
+      <button style="${btn}height:52px;font-size:17px;background:var(--ink);color:var(--paper)" onclick="connectAllowTicket()">${T('허용')}</button>`
+    : phone ? `${head}<div style="font-size:19px;font-weight:800;margin-bottom:8px">${T('앱에서 다시 시작해 주세요')}</div>
+      <div style="font-size:14px;line-height:1.7;color:var(--ink-2);margin-bottom:12px">${T('듀얼플래너 앱의 메뉴 › 비서 연결에서 「주소 복사하고 Claude 열기」를 누르고 다시 해 주세요. 그러면 여기서 바로 허용할 수 있어요.')}</div>
+      <a href="dualplanner://open" style="${btn}background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:center;text-decoration:none">${T('앱 열기')}</a>
+      <a href="${APP_STORE}" style="display:block;text-align:center;font-size:13px;margin-top:14px;color:var(--ink-2);text-decoration:underline">${T('앱이 없나요? App Store에서 받기')}</a>
+      ${_connWeb ? ask + here : `<button style="${btn}color:var(--muted);font-weight:500;font-size:13px;height:40px" onclick="_connWeb=true;connectShow()">${T('앱 없이 이 브라우저에서 허용')}</button>`}`
     : `${isNative() ? '' : head}<div style="font-size:17px;font-weight:700;margin-bottom:8px">${T('비서 연결')}</div>${ask}${here}`;
   el.innerHTML = `<div style="width:100%;max-width:360px;background:var(--paper);color:var(--ink);border-radius:16px;padding:22px 20px;box-shadow:0 10px 40px rgba(0,0,0,.3)">${body}
     <button style="${btn}color:var(--muted)" onclick="connectDeny()">${T('취소')}</button>
