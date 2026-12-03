@@ -3505,22 +3505,28 @@ async function connectCheck() { const rid = connectRid(); if (!rid) return;
     connectReq = { rid, name: j.client_name || T('비서'), host: j.host || '' }; await loadAuthConf(); connectShow();
     if (onPhoneWeb()) { let k = ''; try { k = sessionStorage.getItem('dpa_connect_auto') || ''; } catch(e) {} if (k !== rid) { try { sessionStorage.setItem('dpa_connect_auto', rid); } catch(e) {} setTimeout(connectInApp, 350); } } }
   catch(e) { connectClear(); toast(T('연결 요청이 끝났어요. 비서에서 다시 연결을 눌러 주세요')); } }
+let _connWeb = false; // 폰 랜딩에서 「앱 없이 여기서 허용」을 펼쳤는가
 function connectShow() { if (!connectReq) return; let el = document.getElementById('connectAsk');
-  if (!el) { el = document.createElement('div'); el.id = 'connectAsk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
-    el.style.cssText = 'position:fixed;inset:0;z-index:105;background:rgba(20,26,40,.55);display:flex;align-items:center;justify-content:center;padding:20px'; document.body.appendChild(el); }
-  const needLogin = !D.account && hasProviders() && !isNative(), blank = plannerBlank();
-  const btn = 'height:44px;border-radius:10px;font-size:15px;font-weight:600;width:100%;margin-top:8px;';
-  el.innerHTML = `<div style="width:100%;max-width:360px;background:var(--paper);color:var(--ink);border-radius:16px;padding:22px 20px;box-shadow:0 10px 40px rgba(0,0,0,.3)">
-    <div style="font-size:17px;font-weight:700;margin-bottom:8px">${T('비서 연결')}</div>
-    <div style="font-size:14px;line-height:1.7">${esc(T('{a}가 내 플래너를 읽고 할 일·메모를 적도록 허용할까요?', { a: connectReq.name }))}</div>
-    <div style="font-size:12px;color:var(--muted);margin:6px 0 12px">${esc(T('돌아갈 곳: {a}', { a: connectReq.host }))}</div>
-    ${onPhoneWeb() ? `<button style="${btn}background:var(--ink);color:var(--paper)" onclick="connectInApp()">${T('듀얼플래너 앱에서 허용')}</button>
-      <div id="connectHint" style="display:none;font-size:13px;line-height:1.6;color:var(--ink-2);margin:8px 0 2px">${T('앱에서 허용한 뒤 이 화면으로 돌아오면 연결이 끝나요')}</div>
-      <div style="font-size:12px;color:var(--muted);margin:12px 0 2px">${T('앱이 없으면 여기서')}</div>` : ''}
-    ${needLogin ? `<div style="font-size:13px;line-height:1.6;color:var(--ink-2);margin-bottom:4px">${T('로그인하면 내 플래너에 연결돼요')}</div>
-      <button style="${btn}${onPhoneWeb() ? 'border:1px solid var(--faint)' : 'background:var(--ink);color:var(--paper)'}" onclick="connectLogin()">${T('로그인')}</button>
+  if (!el) { el = document.createElement('div'); el.id = 'connectAsk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); }
+  const phone = onPhoneWeb(), needLogin = !D.account && hasProviders() && !isNative(), blank = plannerBlank();
+  // 브라우저로 온 경우는 플래너를 가리는 랜딩 한 장으로 보여 준다(앱에서는 허용을 묻는 작은 창)
+  el.style.cssText = isNative() ? 'position:fixed;inset:0;z-index:105;background:rgba(20,26,40,.55);display:flex;align-items:center;justify-content:center;padding:20px'
+    : 'position:fixed;inset:0;z-index:105;background:var(--cover,#1E2F4F);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto';
+  const btn = 'height:48px;border-radius:10px;font-size:15px;font-weight:700;width:100%;margin-top:8px;';
+  const here = `${needLogin ? `<div style="font-size:13px;line-height:1.6;color:var(--ink-2);margin:10px 0 2px">${T('로그인하면 내 플래너에 연결돼요')}</div>
+      <button style="${btn}${phone ? 'border:1px solid var(--faint)' : 'background:var(--ink);color:var(--paper)'}" onclick="connectLogin()">${T('로그인')}</button>
       ${blank ? '' : `<button style="${btn}border:1px solid var(--faint)" onclick="connectAllow()">${T('로그인 없이 이 기기의 플래너에 연결')}</button>`}`
-      : `<button style="${btn}${onPhoneWeb() ? 'border:1px solid var(--faint)' : 'background:var(--ink);color:var(--paper)'}" onclick="connectAllow()">${onPhoneWeb() ? T('이 브라우저의 플래너로 허용') : T('허용')}</button>`}
+      : `<button style="${btn}${phone ? 'border:1px solid var(--faint)' : 'background:var(--ink);color:var(--paper)'}" onclick="connectAllow()">${phone ? T('이 브라우저의 플래너로 허용') : T('허용')}</button>`}`;
+  const head = `<div style="font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--muted);margin-bottom:10px">DUAL Planner</div>`;
+  const ask = `<div style="font-size:14px;line-height:1.7">${esc(T('{a}가 내 플래너를 읽고 할 일·메모를 적도록 허용할까요?', { a: connectReq.name }))}</div>
+    <div style="font-size:12px;color:var(--muted);margin:6px 0 12px">${esc(T('돌아갈 곳: {a}', { a: connectReq.host }))}</div>`;
+  const body = phone ? `${head}<div style="font-size:19px;font-weight:800;margin-bottom:8px">${T('듀얼플래너 앱에서 허용해 주세요')}</div>${ask}
+      <button style="${btn}background:var(--ink);color:var(--paper)" onclick="connectInApp()">${T('앱 열기')}</button>
+      <div id="connectHint" style="display:none;font-size:13px;line-height:1.6;color:var(--ink-2);margin:10px 0 2px">${T('앱에서 「허용」을 누른 뒤 이 화면으로 돌아오면 연결이 끝나요')}</div>
+      <a href="https://apps.apple.com/app/id6839877220" style="display:block;text-align:center;font-size:13px;margin-top:14px;color:var(--ink-2);text-decoration:underline">${T('앱이 없나요? App Store에서 받기')}</a>
+      ${_connWeb ? here : `<button style="${btn}color:var(--muted);font-weight:500;font-size:13px;height:40px" onclick="_connWeb=true;connectShow()">${T('앱 없이 이 브라우저에서 허용')}</button>`}`
+    : `${isNative() ? '' : head}<div style="font-size:17px;font-weight:700;margin-bottom:8px">${T('비서 연결')}</div>${ask}${here}`;
+  el.innerHTML = `<div style="width:100%;max-width:360px;background:var(--paper);color:var(--ink);border-radius:16px;padding:22px 20px;box-shadow:0 10px 40px rgba(0,0,0,.3)">${body}
     <button style="${btn}color:var(--muted)" onclick="connectDeny()">${T('취소')}</button>
     ${isNative() ? '' : `<div style="font-size:12px;margin-top:10px;text-align:center"><a href="${esc(baseUrl() + '/oauth/link?rid=' + connectReq.rid)}" style="color:var(--muted);text-decoration:underline">${T('다른 플래너에 연결하려면 연결 주소로')}</a></div>`}
   </div>`; }
