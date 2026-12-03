@@ -706,13 +706,7 @@ body.spread .cover .half:first-child .streak { margin-right: 20px; }
       <div class="msec" data-sec="legal"><div><div style="height:8px"></div><div class="mgrp"><a class="mrow" href="legal/terms.html" target="_blank"><span class="in"><b data-t>이용약관</b><span class="ch">›</span></span></a><a class="mrow" href="legal/privacy.html" target="_blank"><span class="in"><b data-t>개인정보처리방침</b><span class="ch">›</span></span></a></div><div class="subst" style="font-size:12px;color:var(--muted);line-height:1.6;padding:10px 4px" data-t>2026년 12월 11일부터 개인정보처리방침이 바뀌어요. 앱을 고치는 데 쓰려고 사용 기록(앱을 쓴 날, 닿은 단계)을 숫자로만 받아요. 적은 내용은 받지 않아요.</div></div></div>
       <div class="msec" data-sec="digest"><div id="digestBox"></div></div>
       <div class="msec" data-sec="opinion"><div id="opinionBox"></div></div>
-      <div class="msec" data-sec="conn">
-        <div class="lbl" style="padding-left:0" data-t>상태</div>
-        <div id="connBox" style="font-size:14px;line-height:1.8;margin:2px 0 4px"></div>
-        <div class="lbl" style="padding-left:0;margin-top:10px" data-t>연결하기</div>
-        <div class="subst" style="font-size:13px;line-height:1.7;margin:2px 0 10px"><span data-t>1. 아래 버튼으로 연결 주소를 복사해요</span><br><span data-t>2. 쓰는 비서(Claude 등)의 커넥터 추가에 붙여 넣고 연결을 눌러요</span><br><span data-t>3. 이 플래너가 열리면 「허용」을 눌러요</span></div>
-        <button class="cta" style="margin-left:0;width:100%;height:40px" onclick="connectStart()" data-t>연결 주소 복사</button>
-      </div>
+      <div class="msec" data-sec="conn"><div id="connBox"></div></div>
     </div>
   </div></section>
 </main>
@@ -3320,10 +3314,33 @@ async function pullState(manual) { if (!baseUrl()) { if (manual) toast(T('서버
 function agentAgo() { const a = D.agent; if (!a || !a.at) return ''; const m = Math.round((Date.now() - new Date(a.at)) / 60000); return m < 1 ? T('방금') : m < 60 ? T('{m}분 전', { m }) : m < 1440 ? T('{a}시간 전', { a: Math.round(m/60) }) : T('{a}일 전', { a: Math.round(m/1440) }); }
 function agentOn() { return !!(baseUrl() && D.agent && D.agent.at); }
 function agentLabel(n) { n = String(n||'agent'); return /^(mcp|api|agent)$/i.test(n) ? T('비서') : /claude/i.test(n) ? 'Claude' : /chatgpt|openai/i.test(n) ? 'ChatGPT' : /gemini/i.test(n) ? 'Gemini' : n; }
+// ── 비서 연결 장: 단추 하나(주소 복사 + Claude의 커넥터 화면 열기)와 누를 곳 약도 세 칸. 연결되면 「연결됐어요」와 처음 건넬 말로 바뀐다 ──
+const CLAUDE_ADD = 'https://claude.ai/customize/connectors';
+let _connTried = false, _connMore = false;
+function connFirstSay() { return T('내 플래너 읽고 오늘 할 일 정리해 줘'); }
+function connSteps() {
+  const no = n => `<span style="width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--paper);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">${n}</span>`;
+  const hit = 'border:2px solid var(--check);border-radius:7px;color:var(--ink);font-weight:700', box = 'border:1px solid var(--faint);border-radius:9px;padding:8px 10px;font-size:12px;color:var(--muted);margin-top:6px';
+  const row = (n, t, pic) => `<div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:12px">${no(n)}<div style="flex:1;min-width:0"><div style="font-size:14px;line-height:22px">${t}</div>${pic}</div></div>`;
+  return row(1, T('「추가」를 누르고 「커스텀 커넥터 추가」'), `<div style="${box}" aria-hidden="true"><div style="display:flex;justify-content:space-between;align-items:center"><span>${T('플러그인')}</span><span style="${hit};padding:3px 9px">${T('추가')} ▾</span></div><div style="margin-top:8px"><span style="${hit};padding:3px 8px;display:inline-block">${T('커스텀 커넥터 추가')}</span></div></div>`)
+    + row(2, T('둘째 칸에 붙여 넣고 「계속」'), `<div style="${box}" aria-hidden="true"><div style="background:var(--tint,rgba(0,0,0,.05));border-radius:6px;padding:5px 8px;margin-bottom:5px">${T('이름')} · DUAL <span style="opacity:.7">${T('(아무거나)')}</span></div><div style="${hit};padding:4px 8px;margin-bottom:5px">${T('MCP 서버 URL')} · ${T('붙여넣기')}</div><div style="text-align:center;background:var(--tint,rgba(0,0,0,.05));border-radius:6px;padding:4px">${T('계속')}</div></div>`)
+    + row(3, T('이어지는 화면을 끝까지 넘기고 「연결」. 플래너 화면이 뜨면 「듀얼플래너 앱에서 허용」'), '');
+}
 function setConn(t) { const el = document.getElementById('connBox'); if (!el) return;
-  const srv = baseUrl() ? T('● 서버 연결됨') : T('○ 서버 미연결');
-  const ag = agentOn() ? `● ${agentLabel(D.agent.name)} · ${agentAgo()}` : T('○ 비서 미연결');
-  el.innerHTML = `<div style="color:${agentOn()?'var(--check)':'var(--muted)'}">${esc(ag)}</div>`; }
+  const on = agentOn(), go = `<a class="cta" href="${CLAUDE_ADD}" target="_blank" rel="noopener" onclick="connectStart()" style="margin:4px 0 0;width:100%;height:48px;display:flex;align-items:center;justify-content:center;text-decoration:none">${T('주소 복사하고 Claude 열기')}</a>
+    <div style="font-size:12px;color:var(--muted);text-align:center;margin-top:8px">${T('주소는 자동으로 복사돼요. 붙여 넣기만 하면 됩니다.')}</div>`;
+  const other = `<div style="font-size:12px;color:var(--muted);line-height:1.7;margin-top:16px">${T('ChatGPT 같은 다른 비서도 같은 주소를 커넥터 추가에 넣으면 돼요.')} <a href="#" onclick="copyText(mcpUrl(),T('연결 주소 복사됨'));return false" style="text-decoration:underline;color:inherit">${T('주소만 복사')}</a></div>`;
+  if (on) { el.innerHTML = `<div style="display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;margin:4px 0 2px"><span style="color:var(--check)">●</span>${esc(T('{a}와 연결됐어요', { a: agentLabel(D.agent.name) }))}</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:14px">${esc(T('마지막으로 다녀간 때 · {a}', { a: agentAgo() }))}</div>
+      <div class="lbl" style="padding-left:0">${T('비서에게 처음 건넬 말')}</div>
+      <button onclick="copyText(connFirstSay(),T('복사했어요. 비서 대화창에 붙여 넣으세요'))" style="width:100%;text-align:left;border:1px solid var(--faint);border-radius:10px;padding:11px 12px;font-size:14px;display:flex;justify-content:space-between;gap:10px;margin-top:4px"><span>${esc(connFirstSay())}</span><span style="color:var(--muted);flex:none">${T('복사')}</span></button>
+      <div style="font-size:12px;margin-top:18px"><a href="#" onclick="_connMore=!_connMore;setConn('');return false" style="text-decoration:underline;color:var(--muted)">${_connMore ? T('접기') : T('다른 비서도 연결하기')}</a></div>
+      ${_connMore ? `<div style="margin-top:14px">${connSteps()}${go}${other}</div>` : ''}`; return; }
+  el.innerHTML = `<div style="font-size:17px;font-weight:700;margin:4px 0 4px">${T('Claude에 연결하기')}</div>
+    <div class="subst" style="font-size:13px;line-height:1.7;margin-bottom:16px">${T('대화하다 생긴 할 일을 Claude가 플래너에 적어 줘요. 1분이면 돼요.')}</div>
+    ${connSteps()}${go}
+    ${_connTried ? `<div style="font-size:13px;line-height:1.7;color:var(--ink-2);background:var(--tint,rgba(0,0,0,.05));border-radius:10px;padding:10px 12px;margin-top:14px">${T('연결을 마치면 이 화면이 「연결됐어요」로 바뀌어요. 안 바뀌면 3번의 「허용」까지 눌렀는지 봐 주세요.')} <a href="#" onclick="pullState(true).then(()=>setConn(''));return false" style="text-decoration:underline">${T('다시 확인')}</a></div>` : ''}
+    ${other}`; }
 async function copyText(t, msg) { try { await navigator.clipboard.writeText(t); toast(msg || T('복사됨')); } catch(e) { prompt(T('복사하세요'), t); } }
 // ── 더보기 ──
 async function exportData() { const t = JSON.stringify(D); try { await navigator.clipboard.writeText(t); toast(T('JSON 복사됨')); } catch(e) { prompt(T('복사하세요'), t); } }
@@ -3475,7 +3492,7 @@ function connectInApp() { if (!connectReq) return; const rid = connectReq.rid;
   location.href = 'dualplanner://connect?rid=' + rid; }
 // 폰 앱이 dualplanner://connect?rid=… 로 열렸을 때(app/native/native.js가 부른다)
 window.dualConnect = function (rid) { if (!/^dpq_[0-9a-f]{20,80}$/.test(String(rid || ''))) return; try { sessionStorage.setItem('dpa_connect', rid); } catch(e) {} connectCheck(); };
-function connectStart() { copyText(mcpUrl(), T('연결 주소 복사됨')); pushState(); if (!isNative()) { try { window.open('https://claude.ai/plugins', '_blank', 'noopener'); } catch(e) {} } }
+function connectStart() { _connTried = true; copyText(mcpUrl(), T('주소를 복사했어요. Claude에서 붙여 넣으세요')); pushState(); setTimeout(() => setConn(''), 600); } // 여는 일은 단추의 링크가 한다(앱에서도 브라우저로 열린다)
 function plannerBlank() { return !(D.rocks || []).some(r => r && !r._deleted) && !(D.memos || []).some(m => m && !m._deleted) && !(D.plans || []).some(p => p && !p._deleted); } // 날짜 칸은 앱이 열릴 때 저절로 생기므로 보지 않는다
 async function connectCheck() { const rid = connectRid(); if (!rid) return;
   try { const r = await fetch(baseUrl() + '/oauth/request?rid=' + rid); if (!r.ok) throw 0; const j = await r.json();
