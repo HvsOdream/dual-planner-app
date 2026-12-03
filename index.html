@@ -1247,7 +1247,7 @@ const GUIDES = [
   { id: 'sun', tab: 'review', text: T('일요일엔 비서가 한 주 리뷰를 써요'), hint: T('리뷰와 다음 주 후보가 여기에 붙어요'), done: () => Object.values(D.reviews || {}).some(r => r && r.summary) },
   { id: 'write', text: T('오늘 할 것 하나 적기'), hint: T('위의 빈 줄에'), done: () => Object.values(D.days).some(d => d && (d.picks||[]).length) },
   { id: 'check', text: T('끝낸 건 왼쪽 칸에 체크'), done: () => D.rocks.some(r => r && r.checks && Object.keys(r.checks).length) },
-  { id: 'cal', text: T('캘린더 일정 불러오기'), hint: T('일정을 보고 역할과 빈 시간을 찾아요'), act: [T('연결'), "isNative() ? setCalNative(true) : openMore()"], done: () => !!(D.settings && (D.settings.calUrl || D.settings.calNative)) },
+  { id: 'cal', text: T('캘린더 일정 불러오기'), hint: T('일정을 보고 역할과 빈 시간을 찾아요'), act: [T('연결'), "isNative() ? setCalNative(true) : openMore()"], done: () => calDone() },
   { id: 'notify', native: true, text: T('아침 8시 브리핑 받기'), hint: T('일정·마감·빈 시간을 알림으로'), act: [T('켜기'), 'enableNotifs()'], done: () => !!(D.settings && D.settings.notify && D.settings.notify.on) },
   { id: 'note', text: T('저녁엔 한 줄 일기'), hint: T('맨 아래 줄에'), done: () => Object.values(D.days).some(d => d && d.note) },
   { id: 'agent', text: T('쓰는 AI 비서 데려오기'), hint: 'Claude, ChatGPT…', act: [T('연결'), 'openMore()'], done: () => agentOn() },
@@ -1257,7 +1257,7 @@ const GUIDES = [
 const HELLO = [
   { id: 'write', lab: T('처음 뵙겠습니다'), t: '', btn: '', go: '', done: () => live().some(r => !r.appt) },
   { id: 'notify', native: true, lab: T('아침 브리핑'), t: T('적어 주셨네요. 내일 아침 8시에 오늘 일정과 마감을 알림으로 정리해 드릴까요'), btn: T('알림 켜기'), go: 'enableNotifs()', done: () => !!(D.settings && D.settings.notify && D.settings.notify.on) },
-  { id: 'cal', lab: T('캘린더'), t: T('캘린더를 연결하면 일정 사이 빈 시간을 찾아 드려요'), btn: T('캘린더 연결'), go: "isNative()?setCalNative(true):(go('more'),openSec('cal'))", done: () => !!(D.settings && (D.settings.calUrl || D.settings.calNative)) },
+  { id: 'cal', lab: T('캘린더'), t: T('캘린더를 연결하면 일정 사이 빈 시간을 찾아 드려요'), btn: T('캘린더 연결'), go: "isNative()?setCalNative(true):(go('more'),openSec('cal'))", done: () => calDone() },
   { id: 'agent', lab: T('내 AI 비서'), t: T('Claude 같은 AI를 쓰고 계시면 연결해 보세요. 대화하다 생긴 할 일을 그 AI가 여기에 대신 적어 줘요'), btn: T('연결하기'), go: "go('more');openSec('conn')", done: () => agentOn() },
   // 비서를 연결한 다음 날부터 한 번 권한다(연결한 날에는 연결까지만). 「시작하기」를 누르면 그 화면으로 가고 이 장은 끝난다
   { id: 'digest', lab: T('매일 아침 정리'), t: T('AI 비서를 연결하셨네요. 매일 아침 메일과 캘린더를 읽고 챙길 일을 여기에 적어 두게 할까요'), btn: T('시작하기'), go: "helloOff('digest');go('more');openSec('digest')", when: () => agentOn() && !!D.guide.agentDay && D.guide.agentDay < today(), done: () => false },
@@ -1923,9 +1923,12 @@ let _calLoading = false;
 function capPlugin(n) { const C = window.Capacitor; if (!C) return null; capPlugin._c = capPlugin._c || {}; if (!capPlugin._c[n]) capPlugin._c[n] = (C.Plugins && C.Plugins[n]) || (C.registerPlugin ? C.registerPlugin(n) : null); return capPlugin._c[n]; }
 function natPlugin() { return capPlugin('DualNative'); }
 function nat() { return isNative() && natPlugin(); }
+// 캘린더를 이었는가. 「아이폰 캘린더」는 기기마다 권한을 따로 받으므로, 켜짐으로 넘어왔어도 이 기기에서 허용 전이면 아직 잇지 않은 것으로 본다(다시 깔았거나 기기를 바꾼 경우)
+let _calNeed = false;
+function calDone() { const st = D.settings || {}; return !!(st.calUrl || st.gcal || (st.calNative && !(isNative() && _calNeed))); }
 async function loadCal(force) {
   if (nat() && (D.settings || {}).calNative) {
-    try { const from = addDays(today(), -7), to = addDays(today(), 35); const r = await nat().calendarEvents({ from, to });
+    try { const from = addDays(today(), -7), to = addDays(today(), 35); const r = await nat().calendarEvents({ from, to }); _calNeed = r.status !== 'granted';
       D.calCache = { url: 'native', at: Date.now(), from, events: r.events || [], error: r.status === 'granted' ? '' : T('아이폰 설정에서 캘린더 접근을 허용해 주세요') }; _save0(); render(); renderCalBox(); } catch(e) {}
     return;
   }
@@ -2052,7 +2055,7 @@ function renderCalBox() {
     <div style="font-size:12px;color:var(--muted);line-height:1.7;padding:4px 0 10px">${st ? st + '<br>' : ''}${T('구글 캘린더 › 설정 › 내 캘린더 › 캘린더 통합 › 비공개 주소(iCal 형식)')}${u ? ` · <button style="font-size:12px;color:var(--ink-2);text-decoration:underline" onclick="setCalUrl('')">${T('빼기')}</button>` : ''}</div>`;
 }
 async function setCalNative(on) {
-  if (on) { const r = await nat().calendarAccess({ ask: true }); if (r.status !== 'granted') { toast(T('아이폰 설정 › DUAL › 캘린더에서 허용해 주세요')); return; } }
+  if (on) { const r = await nat().calendarAccess({ ask: true }); _calNeed = r.status !== 'granted'; if (_calNeed) { toast(T('아이폰 설정 › DUAL › 캘린더에서 허용해 주세요')); return; } }
   D.settings = Object.assign({}, D.settings, { calNative: !!on, u: new Date().toISOString() }); D._modified = D.settings.u; D.calCache = null; _save0(); if (baseUrl()) pushState();
   renderCalBox(); if (on) loadCal(true); else render();
 }
