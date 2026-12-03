@@ -1,7 +1,11 @@
 # App Store 심사 상태 보기 / 심사 중인 빌드 바꿔 다시 제출(수동 출시 유지). 손으로 돌리는 워크플로(asc-review.yml)에서만 쓴다.
 import os, sys, time, json, jwt, urllib.request, urllib.error
 APP = '6839877220'; ACTION = os.environ['ACTION']; BUILD = os.environ.get('BUILD', '').strip(); VER = os.environ.get('VER', '').strip()
-def tok(): return jwt.encode({'iss': os.environ['ASC_ISSUER_ID'], 'iat': int(time.time()), 'exp': int(time.time()) + 900, 'aud': 'appstoreconnect-v1'}, os.environ['ASC_KEY_P8'], algorithm='ES256', headers={'kid': os.environ['ASC_KEY_ID']})
+def _key():
+    import re, textwrap
+    b = re.sub(r'-----[A-Z ]+-----|\\n|\s', '', os.environ['ASC_KEY_P8'])  # 줄바꿈이 뭉개져 들어와도 읽는다
+    return '-----BEGIN PRIVATE KEY-----\n' + '\n'.join(textwrap.wrap(b, 64)) + '\n-----END PRIVATE KEY-----\n'
+def tok(): return jwt.encode({'iss': os.environ['ASC_ISSUER_ID'], 'iat': int(time.time()), 'exp': int(time.time()) + 900, 'aud': 'appstoreconnect-v1'}, _key(), algorithm='ES256', headers={'kid': os.environ['ASC_KEY_ID']})
 def api(m, path, body=None):
     r = urllib.request.Request('https://api.appstoreconnect.apple.com' + path, method=m, data=json.dumps(body).encode() if body else None, headers={'Authorization': 'Bearer ' + tok(), 'Content-Type': 'application/json'})
     try:
