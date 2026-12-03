@@ -21,8 +21,11 @@ def show():
     for s in subs(): print('submission', s[1])
 show()
 def avail():
-    j = api('GET', f'/v1/apps/{APP}/appAvailabilityV2?include=territoryAvailabilities&limit[territoryAvailabilities]=200&fields[territoryAvailabilities]=available,contentStatuses,releaseDate')
-    return [(t['id'], t['attributes'].get('available'), ','.join(t['attributes'].get('contentStatuses') or [])) for t in j.get('included', []) if t['type'] == 'territoryAvailabilities']
+    aid = api('GET', f'/v1/apps/{APP}/appAvailabilityV2')['data']['id']; out = []; path = f'/v2/appAvailabilities/{aid}/territoryAvailabilities?limit=200&fields[territoryAvailabilities]=available,contentStatuses,releaseDate'
+    while path:
+        j = api('GET', path); out += [(t['id'], t['attributes'].get('available'), ','.join(t['attributes'].get('contentStatuses') or [])) for t in j['data']]
+        nx = (j.get('links') or {}).get('next'); path = nx.replace('https://api.appstoreconnect.apple.com', '') if nx else None
+    return out
 def show_avail():
     a = avail(); on = [x for x in a if x[1]]; st = {}
     for x in a: st[x[2]] = st.get(x[2], 0) + 1
