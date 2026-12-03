@@ -1,0 +1,37 @@
+# App Store 심사 상태 보기 / 심사 중인 빌드 바꿔 다시 제출(수동 출시 유지). 손으로 돌리는 워크플로(asc-review.yml)에서만 쓴다.
+import os, sys, time, json, jwt, urllib.request, urllib.error
+APP = '6839877220'; ACTION = os.environ['ACTION']; BUILD = os.environ.get('BUILD', '').strip(); VER = os.environ.get('VER', '').strip()
+def tok(): return jwt.encode({'iss': os.environ['ASC_ISSUER_ID'], 'iat': int(time.time()), 'exp': int(time.time()) + 900, 'aud': 'appstoreconnect-v1'}, os.environ['ASC_KEY_P8'], algorithm='ES256', headers={'kid': os.environ['ASC_KEY_ID']})
+def api(m, path, body=None):
+    r = urllib.request.Request('https://api.appstoreconnect.apple.com' + path, method=m, data=json.dumps(body).encode() if body else None, headers={'Authorization': 'Bearer ' + tok(), 'Content-Type': 'application/json'})
+    try:
+        with urllib.request.urlopen(r) as f: t = f.read(); return json.loads(t) if t else {}
+    except urllib.error.HTTPError as e: print('HTTP', e.code, m, path, e.read().decode()[:800]); sys.exit(1)
+def versions():
+    j = api('GET', f'/v1/apps/{APP}/appStoreVersions?filter[platform]=IOS&limit=5&include=build&fields[builds]=version')
+    b = {x['id']: x['attributes']['version'] for x in j.get('included', [])}
+    return [(v['id'], v['attributes']['versionString'], v['attributes'].get('appVersionState') or v['attributes'].get('appStoreState'), v['attributes'].get('releaseType'), b.get(((v['relationships'].get('build') or {}).get('data') or {}).get('id'))) for v in j['data']]
+def subs(): return [(s['id'], s['attributes']['state']) for s in api('GET', f'/v1/reviewSubmissions?filter[app]={APP}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW,WAITING_FOR_REVIEW,IN_REVIEW,UNRESOLVED_ISSUES,CANCELING&limit=10')['data']]
+def show(): 
+    for v in versions(): print('version', v[1], '·', v[2], '·', v[3], '· build', v[4])
+    for s in subs(): print('submission', s[1])
+show()
+if ACTION != 'swap': sys.exit(0)
+v = next((x for x in versions() if x[1] == VER), None)
+if not v: print('버전 없음', VER); sys.exit(1)
+if v[2] == 'IN_REVIEW': print('지금 심사 중이라 건드리지 않음'); sys.exit(1)
+if v[2] not in ('WAITING_FOR_REVIEW', 'PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'READY_FOR_REVIEW', 'REJECTED', 'METADATA_REJECTED'): print('바꿀 수 없는 상태', v[2]); sys.exit(1)
+bj = api('GET', f'/v1/builds?filter[app]={APP}&filter[version]={BUILD}&filter[preReleaseVersion.version]={VER}&limit=1')['data']
+if not bj or bj[0]['attributes'].get('processingState') != 'VALID': print('빌드가 준비되지 않음', BUILD); sys.exit(1)
+for sid, st in subs():
+    if st in ('WAITING_FOR_REVIEW', 'READY_FOR_REVIEW', 'UNRESOLVED_ISSUES'): api('PATCH', f'/v1/reviewSubmissions/{sid}', {'data': {'type': 'reviewSubmissions', 'id': sid, 'attributes': {'canceled': True}}}); print('취소', st)
+for _ in range(40):
+    if not subs(): break
+    time.sleep(6)
+else: print('취소가 끝나지 않음'); show(); sys.exit(1)
+api('PATCH', f'/v1/appStoreVersions/{v[0]}/relationships/build', {'data': {'type': 'builds', 'id': bj[0]['id']}})
+if v[3] != 'MANUAL': api('PATCH', f'/v1/appStoreVersions/{v[0]}', {'data': {'type': 'appStoreVersions', 'id': v[0], 'attributes': {'releaseType': 'MANUAL'}}})
+s = api('POST', '/v1/reviewSubmissions', {'data': {'type': 'reviewSubmissions', 'attributes': {'platform': 'IOS'}, 'relationships': {'app': {'data': {'type': 'apps', 'id': APP}}}}})['data']['id']
+api('POST', '/v1/reviewSubmissionItems', {'data': {'type': 'reviewSubmissionItems', 'relationships': {'reviewSubmission': {'data': {'type': 'reviewSubmissions', 'id': s}}, 'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': v[0]}}}}})
+api('PATCH', f'/v1/reviewSubmissions/{s}', {'data': {'type': 'reviewSubmissions', 'id': s, 'attributes': {'submitted': True}}})
+time.sleep(8); print('--- 제출 뒤'); show()

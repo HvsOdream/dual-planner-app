@@ -1,0 +1,21 @@
+name: asc-review
+# 손으로만 돌린다: App Store 심사 상태 보기(status) / 심사 대기 중인 빌드를 바꿔 다시 제출(swap, 수동 출시 유지)
+on:
+  workflow_dispatch:
+    inputs:
+      action: { description: 'status | swap', required: true, default: 'status' }
+      build: { description: 'swap: 빌드 번호', required: false }
+      version: { description: 'swap: 버전', required: false, default: '1.0.1' }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    env:
+      ASC_KEY_ID: PXVVVWP5L7
+      ASC_ISSUER_ID: 153da167-135e-41ac-94fc-6192081a4941
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8_HIBI }}
+      ACTION: ${{ inputs.action }}
+      BUILD: ${{ inputs.build }}
+      VER: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q pyjwt cryptography && python tools/asc_review.py
