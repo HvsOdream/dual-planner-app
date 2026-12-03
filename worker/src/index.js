@@ -206,6 +206,7 @@ async function auth(req, env, path) {
     if (!TOKEN_RE.test(tok)) return json({ error: 'no token' }, 401);
     const ak = await env.PLANNER.get('acct:' + tok);
     if (env.GOOGLE_CLIENT_SECRET) await gRevoke(env, tok); else await env.PLANNER.delete('g:' + tok);
+    if (ak) { const o = JSON.parse(await env.PLANNER.get(ak) || 'null'); for (const l of ((o && o.links) || [])) await env.PLANNER.delete(l); } // 같은 플래너에 이어 둔 다른 로그인도 같이 지운다
     await env.PLANNER.delete('u:' + tok); await env.PLANNER.delete('acct:' + tok); if (ak) await env.PLANNER.delete(ak);
     for (const k of await kvKeys(env, 'p:' + tok + ':', 2000)) await env.PLANNER.delete(k);
     if (env.STATS) { try { await statsCall(env, { op: 'drop', tok }); } catch (e) {} }
@@ -219,6 +220,25 @@ async function auth(req, env, path) {
   const ak = `a:${path}:${claims.sub}`;
   let acct = JSON.parse(await env.PLANNER.get(ak) || 'null');
   if (!acct) {
+    // 같은 사람의 다른 로그인: 확인된 메일이 같은 계정이 있으면 그 플래너에 잇는다.
+    // (앱이 새 회사 계정으로 옮겨지며 Apple이 주는 식별값이 바뀐 경우, 같은 메일로 Apple과 Google을 번갈아 쓰는 경우)
+    // 가린 메일(privaterelay)은 앱마다 달라 잇지 못한다
+    const em = String(claims.email || '').toLowerCase(), ver = claims.email_verified === true || claims.email_verified === 'true';
+    if (em && ver && !/@privaterelay\.appleid\.com$/.test(em)) {
+      let best = null, bestN = -1;
+      for (const k of (await kvKeys(env, 'a:', 800))) {
+        if (k === ak) continue; const o = JSON.parse(await env.PLANNER.get(k) || 'null');
+        if (!o || !o.token || o.linked || String(o.email || '').toLowerCase() !== em) continue;
+        const S = JSON.parse(await env.PLANNER.get('u:' + o.token) || 'null'); if (!S) continue;
+        const n = (S.rocks || []).filter(r => r && !r._deleted).length; if (n > bestN) { bestN = n; best = { k, o }; }
+      }
+      if (best) {
+        acct = { token: best.o.token, provider: path, email: claims.email, name: (body.name || claims.name || best.o.name || '').trim(), created: new Date().toISOString(), linked: best.k };
+        await env.PLANNER.put(ak, JSON.stringify(acct));
+        best.o.links = [...new Set([...(best.o.links || []), ak])]; await env.PLANNER.put(best.k, JSON.stringify(best.o));
+        return json({ token: acct.token, account: { provider: acct.provider, email: acct.email, name: acct.name }, linked: true });
+      }
+    }
     // 처음 로그인: 이 기기에서 쓰던 토큰이 아직 다른 계정에 묶여 있지 않으면 그대로 이어 쓴다(데이터·비서 연결 주소 유지)
     let tok = TOKEN_RE.test(body.token || '') && !(await env.PLANNER.get('acct:' + body.token)) ? body.token : newToken();
     acct = { token: tok, provider: path, email: claims.email || '', name: (body.name || claims.name || '').trim(), created: new Date().toISOString() };
