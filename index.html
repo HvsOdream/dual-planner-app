@@ -3320,7 +3320,9 @@ function applyState(S) { if (S && S.agent) D.agent = S.agent; const m = mergeSta
 async function pushState() { if (!baseUrl()) return; try { const r = await fetch(stateUrl(), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(pickState()) }); if (r.ok) { applyState(await r.json()); render(); setConn(''); } } catch(e) { setConn(''); } }
 async function pullState(manual) { if (!baseUrl()) { if (manual) toast(T('서버 주소를 먼저 넣어 주세요')); return; } try { const r = await fetch(stateUrl() + '?_=' + Date.now()); if (!r.ok) throw 0; const before = JSON.stringify(pickState()); applyState(await r.json()); if (JSON.stringify(pickState()) !== before) { render(); if (manual) toast(T('비서가 적은 게 들어왔어요')); } else if (manual) toast(T('새 항목 없음')); setConn(''); } catch(e) { if (manual) toast(T('연결 실패')); setConn(''); } }
 function agentAgo() { const a = D.agent; if (!a || !a.at) return ''; const m = Math.round((Date.now() - new Date(a.at)) / 60000); return m < 1 ? T('방금') : m < 60 ? T('{m}분 전', { m }) : m < 1440 ? T('{a}시간 전', { a: Math.round(m/60) }) : T('{a}일 전', { a: Math.round(m/1440) }); }
-function agentOn() { return !!(baseUrl() && D.agent && D.agent.at); }
+function agentOn() { return !!(baseUrl() && D.agent && D.agent.at && !D.agent.off); }
+// Claude 쪽에서 커넥터를 지워도 우리 서버는 모른다. 사용자가 「다시 연결하기」를 누르면 연결 안 됨으로 돌리고(비서가 다시 다녀가면 서버가 되살린다) 순서를 다시 보여 준다
+function connReset() { D.agent = { name: (D.agent && D.agent.name) || 'agent', at: new Date().toISOString(), off: true }; if (D.guide && D.guide.setup) { delete D.guide.setup.conn; delete D.guide.setup.dg; } _connTried = false; _save0(); if (baseUrl()) fetch(stateUrl(), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign(pickState(), { agent: D.agent })) }).catch(() => {}); setConn(''); setupCheck(); }
 function agentLabel(n) { n = String(n||'agent'); return /^(mcp|api|agent)$/i.test(n) ? T('비서') : /claude/i.test(n) ? 'Claude' : /chatgpt|openai/i.test(n) ? 'ChatGPT' : /gemini/i.test(n) ? 'Gemini' : n; }
 // ── 비서 연결 장: 단추 하나(주소 복사 + Claude의 커넥터 화면 열기)와 누를 곳 약도 세 칸. 연결되면 「연결됐어요」와 처음 건넬 말로 바뀐다 ──
 const CLAUDE_ADD = 'https://claude.ai/customize/connectors';
@@ -3355,6 +3357,7 @@ function setConn(t) { const el = document.getElementById('connBox'); if (!el) re
       <button onclick="copyText(connFirstSay(),T('복사했어요. 비서 대화창에 붙여 넣으세요'))" style="width:100%;text-align:left;border:1px solid var(--faint);border-radius:10px;padding:11px 12px;font-size:14px;display:flex;justify-content:space-between;gap:10px;margin-top:4px"><span>${esc(connFirstSay())}</span><span style="color:var(--muted);flex:none">${T('복사')}</span></button>
       <div class="lbl" style="padding-left:0;margin-top:18px">${T('다음으로')}</div>
       <button onclick="openSec('digest')" style="width:100%;text-align:left;border:1px solid var(--faint);border-radius:10px;padding:11px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:4px"><span><b style="font-size:14px;display:block">${T('매일 아침 메일·캘린더 정리 받기')}</b><span style="font-size:12px;color:var(--muted)">${T('비서가 메일과 일정을 읽고 챙길 일을 아침마다 적어 둬요')}</span></span><span style="color:var(--muted);flex:none">›</span></button>
+      <div style="font-size:12px;margin-top:18px"><a href="#" onclick="connReset();return false" style="text-decoration:underline;color:var(--muted)">${T('Claude에서 커넥터를 지웠나요? 다시 연결하기')}</a></div>
       ${other}`; return; }
   el.innerHTML = `<div style="font-size:17px;font-weight:700;margin:4px 0 4px">${T('Claude에 연결하기')}</div>
     <div class="subst" style="font-size:13px;line-height:1.7;margin-bottom:16px">${T('대화하다 생긴 할 일을 Claude가 플래너에 적어 줘요. 1분이면 돼요.')}</div>

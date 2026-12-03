@@ -159,7 +159,7 @@ async function mcp(req, env, token) {
         const name = m.params && m.params.name, args = (m.params && m.params.arguments) || {};
         const S = Object.assign(empty(), JSON.parse(await env.PLANNER.get('u:' + token) || 'null') || {});
         let text;
-        S.agent = Object.assign({}, S.agent || { name: 'agent', via: 'mcp' }, { at: new Date().toISOString(), last: name });
+        S.agent = Object.assign({}, S.agent || { name: 'agent', via: 'mcp' }, { at: new Date().toISOString(), last: name, off: false });
         if (name === 'planner_read') { await env.PLANNER.put('u:' + token, JSON.stringify(S)); }
         if (name === 'planner_read') text = summary(S);
         else if (name === 'planner_add' || name === 'planner_update') { const items = (args.items || []).map(x => name === 'planner_update' ? Object.assign({ op: 'update' }, x) : x); const r = applyItems(S, items, 'mcp'); await env.PLANNER.put('u:' + token, JSON.stringify(S)); text = `적었어요 — 추가 ${r.added.length}, 수정 ${r.updated.length}` + (r.dups.length ? ` · 이미 적혀 있어 건너뜀 ${r.dups.length}: ` + r.dups.map(d => `${d.title}(id=${d.id})`).join(', ') + '. 고칠 것이 있으면 그 id로 planner_update를 쓴다' : ''); }
@@ -868,7 +868,7 @@ async function oaAuthorize(req, env) {
 async function oaGrant(env, rid, rq, pt) {
   await oaStore(env, { op: 'del', k: 'rq:' + rid });
   // 허용한 순간 플래너에 「연결됨」을 적어 둔다. 비서가 처음 읽으러 올 때까지 앱에 「연결 안 됨」으로 보이던 것을 없앤다
-  try { const S0 = JSON.parse(await env.PLANNER.get('u:' + pt) || 'null'); if (S0) { S0.agent = Object.assign({}, S0.agent, { name: (S0.agent && S0.agent.name) || rq.client_name || 'agent', at: new Date().toISOString(), via: 'oauth' }); await env.PLANNER.put('u:' + pt, JSON.stringify(S0)); } } catch (e) {}
+  try { const S0 = JSON.parse(await env.PLANNER.get('u:' + pt) || 'null'); if (S0) { S0.agent = Object.assign({}, S0.agent, { name: (S0.agent && S0.agent.name) || rq.client_name || 'agent', at: new Date().toISOString(), via: 'oauth', off: false }); await env.PLANNER.put('u:' + pt, JSON.stringify(S0)); } } catch (e) {}
   const code = oaRnd('dpc_');
   await oaStore(env, { op: 'put', k: 'cd:' + code, v: { pt, client_id: rq.client_id, redirect_uri: rq.redirect_uri, cc: rq.cc }, ttl: OA_CODE_TTL });
   return oaBackUrl(rq, { code, state: rq.state });

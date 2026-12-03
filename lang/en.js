@@ -1030,4 +1030,5 @@ window.DP_DICT = {
   "지시문을 Claude에 한 번만 보내면 돼요. 그 뒤로는 매일 아침 알아서 적어 둬요.": "Send the instructions to Claude once. After that it writes to your planner every morning.",
   "지시문 복사하고 Claude 열기": "Copy instructions and open Claude",
   "시작 준비": "Getting ready",
+  "Claude에서 커넥터를 지웠나요? 다시 연결하기": "Removed the connector in Claude? Connect again",
 };
