@@ -3435,13 +3435,14 @@ async function tourCal() { if (isNative()) { await setCalNative(true); if (_tour
 function tourAgent() { tourEnd(() => { go('more'); openSec('conn'); }); }
 // ── 시작 준비: 첫 소개 뒤 한 화면에 하나씩(AI 비서 → 캘린더 → Claude 연결 → 매일 아침 정리). 이미 쓰던 사람도 안 한 장이 있으면 앱을 열 때 그 장부터 본다 ──
 let _setup = '';
-const SETUP_K = ['ai', 'cal', 'conn', 'dg'];
+const SETUP_K = ['ai', 'cal', 'conn', 'dg', 'nt'];
 function setupOn() { return isNative() || !!window.SETUP_TEST; }
 function setupNext() { if (!setupOn()) return ''; const s = (D.guide && D.guide.setup) || {};
   if (!aiAsked()) return 'ai';
   if (!s.cal && !calDone()) return 'cal';
   if (!s.conn && baseUrl() && D.token) return 'conn'; // 예전에 연결한 기록이 있어도 한 번은 보여 준다(Claude에서 지웠을 수 있다)
   if (!s.dg && agentOn()) return 'dg';
+  if (!s.nt && !notifyCfg().on) return 'nt'; // 알림은 기본이 꺼짐이라, 묻지 않으면 아침 알림이 영영 안 온다
   return ''; }
 function setupMark(k, v) { D.guide = D.guide || { done: {}, off: {} }; D.guide.setup = Object.assign({}, D.guide.setup, { [k]: v || 1 }); _save0(); }
 function setupCheck() { const s0 = (D.guide || {}).setup || {}; if ((_connTried || s0.re) && agentOn() && !s0.conn) setupMark('conn'); // 방금 이 화면에서 연결했다
@@ -3451,6 +3452,7 @@ async function setupCal() { try { if (isNative()) await setCalNative(true); } ca
 async function setupConnDone(b) { if (b) { b.disabled = true; b.innerHTML = `<span class="spin"></span>${T('연결됐는지 확인하는 중…')}`; } try { await pullState(false); } catch(e) {}
   if (agentOn()) { setupMark('conn'); setupCheck(); toast(T('연결됐어요')); } else { toast(T('아직 연결이 확인되지 않았어요. 4번의 「허용」까지 눌러 주세요')); if (_setup) { const el = document.getElementById('setup'); if (el) el.dataset.k = ''; setupDraw(); } } }
 function setupNoClaude() { setupMark('conn', 'skip'); setupMark('dg', 'skip'); setupCheck(); }
+async function setupNt(on) { if (on) { try { await enableNotifs(); } catch(e) {} } setupMark('nt'); setupCheck(); }
 async function setupDg() { dgAgent = 'claude'; setupMark('dg'); await digestOpen(); setupCheck(); }
 function setupDraw() { const k = _setup; if (!k) return; let el = document.getElementById('setup');
   if (!el) { el = document.createElement('div'); el.id = 'setup'; el.style.cssText = 'position:fixed;inset:0;z-index:108;background:var(--paper);color:var(--ink);overflow-y:auto;padding:calc(18px + env(safe-area-inset-top)) 24px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;opacity:0;transition:opacity .3s ease'; document.body.appendChild(el); }
@@ -3470,10 +3472,13 @@ function setupDraw() { const k = _setup; if (!k) return; let el = document.getEl
   else if (k === 'conn') { connTicket(); h1 = T('Claude에 연결하기'); p = T('대화하다 생긴 할 일을 Claude가 플래너에 적어 줘요. 1분이면 돼요.');
     mid = (((D.guide || {}).setup || {}).re ? note(T('Claude 목록에 DUAL이 남아 있으면 그걸 눌러 「연결」만 하면 돼요. 안 보이면 아래 순서대로 다시 추가하세요.')) : '') + `<div style="margin-top:18px">${connSteps()}</div>` + (_connWatch ? `<div role="status" style="font-size:14px;font-weight:700;background:var(--tint,rgba(0,0,0,.05));border-radius:10px;padding:12px 14px"><span class="spin"></span>${T('연결됐는지 확인하는 중…')}</div>` : _connTried ? `<div style="font-size:13px;line-height:1.7;color:var(--ink-2);background:var(--tint,rgba(0,0,0,.05));border-radius:10px;padding:10px 12px">${T('연결을 마치면 이 화면이 「연결됐어요」로 바뀌어요. 안 바뀌면 4번의 「허용」까지 눌렀는지 봐 주세요.')} <a href="#" onclick="_connWatch||connWatch();return false" style="text-decoration:underline">${T('다시 확인')}</a></div>` : '');
     foot = `<a id="connGo" href="${connHref()}" target="_blank" rel="noopener" onclick="connectStart()" style="${big}">${T('주소 복사하고 Claude 열기')}</a><button onclick="setupConnDone(this)" style="width:100%;height:48px;border-radius:14px;border:1.5px solid var(--ink);color:var(--ink);font-size:15px;font-weight:700;margin-top:10px;box-sizing:border-box">${T('연결했어요 · 다음')}</button><div style="font-size:13px;color:var(--ink-2);text-align:center;line-height:1.6;margin-top:16px">${T('나중에 연결해도 좋아요. 쓰시다가 메뉴 › 비서 연결에서 AI 비서를 불러 보세요!')}</div>${sub(T('나중에 연결할게요'), 'setupNoClaude()')}<div style="font-size:12px;color:var(--muted);text-align:center;line-height:1.7;margin-top:10px">${T('Claude 커넥터 목록에 등록 예정이에요. 등록되면 주소를 붙여 넣지 않고 한 번에 연결돼요.')}<br>${T('ChatGPT 연결은 업데이트 예정이에요.')}</div>`; }
+  else if (k === 'nt') { h1 = T('아침 알림을 켤까요?'); p = T('매일 아침 8시에 오늘 할 것을 알려 드려요.');
+    mid = note(T('단추를 누르면 아이폰이 한 번 물어봐요. 「허용」을 눌러 주세요. 시각은 메뉴 › 알림에서 바꿔요.'));
+    foot = `<button style="${big}" onclick="setupNt(true)">${T('알림 켜기')}</button>${sub(T('나중에 켤게요'), 'setupNt(false)')}`; }
   else { h1 = T('매일 아침 정리를 받습니다'); p = T('내 AI 비서가 매일 아침 메일과 캘린더를 읽고, 챙길 일을 알려 줘요.');
     mid = note(`<b style="color:var(--check)">✓ ${esc(T('{a}와 연결됐어요', { a: agentLabel(D.agent.name) }))}</b><br>${T('지시문을 Claude에 한 번만 보내면 돼요. 그 뒤로는 매일 아침 알아서 적어 둬요.')} ${T('예약 실행은 AI 비서의 유료 요금제에서 돼요.')}`) + (((D.guide || {}).setup || {}).re ? note(T('전에 받던 아침 정리가 있으면 Claude의 예약 작업에서 옛 것을 지우고 보내세요. 안 지우면 두 번 와요.')) : '');
     foot = `<button style="${big}" onclick="setupDg()">${T('지시문 복사하고 Claude 열기')}</button>`; }
-  const html = `<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--muted)"><span>${T('시작 준비')}</span><span>${i + 1} / 4</span></div>
+  const html = `<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--muted)"><span>${T('시작 준비')}</span><span>${i + 1} / ${SETUP_K.length}</span></div>
     <div style="display:flex;gap:5px;margin-top:10px" aria-hidden="true">${SETUP_K.map((_, j) => `<i style="flex:1;height:4px;border-radius:2px;background:${j <= i ? 'var(--ink)' : 'var(--border)'}"></i>`).join('')}</div>
     <h2 style="font-size:25px;line-height:1.3;margin:30px 0 8px">${h1}</h2><div style="font-size:15px;line-height:1.6;color:var(--ink-2)">${p}</div>${mid}
     <div style="flex:1;min-height:20px"></div><div>${foot}</div>`;
