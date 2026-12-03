@@ -1049,7 +1049,7 @@ function renderMoreIdx() {
   idx.style.display = moreSec ? 'none' : ''; secs.style.display = moreSec ? '' : 'none';
   secs.querySelectorAll('.msec').forEach(e => { e.style.display = e.dataset.sec === moreSec ? '' : 'none'; });
 }
-function renderMore() { renderMoreIdx(); setConn(''); renderDigestBox(); renderOpinionBox(); renderAccount(); renderCalBox(); renderSubBox(); renderRoleBox(); renderNotifyBox(); renderCoverBox(); document.getElementById('devBox').innerHTML = isDev() ? `<div class="acts" style="padding-top:0">${isNative() ? '' : `<button onclick="location.href=location.pathname+'?qa'">${T('QA 연습장')}</button>`}<button onclick="togglePaidPreview()">${D.preview === 'free' ? T('속지 끼운 화면으로') : D.preview === 'paid' ? T('실제 상태로') : T('속지 없는 화면으로')}</button><span style="font-size:11px;color:var(--muted)">${T('개발용 · 안전영역')} ${(()=>{ const c = getComputedStyle(document.getElementById('saProbe')); return [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].map(x => parseInt(x)).join('/'); })()} · ${innerWidth}×${innerHeight}</span></div>` : ''; }
+function renderMore() { renderMoreIdx(); setConn(''); renderDigestBox(); renderOpinionBox(); renderAccount(); renderCalBox(); renderSubBox(); renderRoleBox(); renderNotifyBox(); renderCoverBox(); document.getElementById('devBox').innerHTML = isDev() ? `<div class="acts" style="padding-top:0">${isNative() ? '' : `<button onclick="location.href=location.pathname+'?qa'">${T('QA 연습장')}</button>`}<span style="font-size:11px;color:var(--muted)">${T('개발용 · 안전영역')} ${(()=>{ const c = getComputedStyle(document.getElementById('saProbe')); return [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].map(x => parseInt(x)).join('/'); })()} · ${innerWidth}×${innerHeight}</span></div>` : ''; }
 // 매일 아침 정리: 지시문을 복사해 쓰는 AI 비서에 한 번 붙여 넣으면, 그 비서가 매일 아침 메일·캘린더를 읽고 오늘 포스트잇으로 적는다. 앱이 하는 일은 지시문을 건네는 것뿐
 let dgAgent = 'claude', dgWork = false;
 function digestText(a) {
@@ -1742,6 +1742,8 @@ function paid() {
   if (D.preview === 'paid') return true;
   return !dayLocked(today());
 }
+// 개발용 「속지 없는 화면으로」 단추는 뺐다(2026-12-03). 켜 둔 채 남은 기기는 실제 상태로 되돌린다
+function previewOff() { if (navigator.webdriver) return; if (D.preview || D.paidPreview) { delete D.preview; delete D.paidPreview; _save0(); } } // 자동 점검은 이 값을 직접 쓴다
 function togglePaidPreview() { D.preview = D.preview === 'free' ? 'paid' : D.preview === 'paid' ? '' : 'free'; delete D.paidPreview; _save0(); closeMore(); render(); toast(D.preview === 'free' ? T('속지 없는 화면으로 보는 중') : D.preview === 'paid' ? T('속지 끼운 화면으로 보는 중') : T('실제 상태로 보는 중')); }
 // ── 속지 사기: 아이폰은 App Store 앱 내 구입(자동 갱신 없는 1년치 속지 하나). 산 기록은 D.sub.tx에 두고 날짜는 거기서 계산한다 ──
 const IAP_ID = 'sokji1y';
@@ -3540,6 +3542,7 @@ edgeCheck(); edgeSoon();
 syncPages();
 listenNotifs();
 applyLang();
+previewOff();
 render();
 track('open');
 notifCatchUp();
