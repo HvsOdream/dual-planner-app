@@ -1046,4 +1046,6 @@ window.DP_DICT = {
   "아직 연결이 확인되지 않았어요. 「허용」까지 눌러 주세요": "Not connected yet. Please finish through Allow",
   "Claude에서 「연결」을 눌러 주세요": "Tap Connect in Claude",
   "이전": "Previous",
+  "잠시 대기": "Hold for now",
+  "맨 뒤로 미뤄 뒀어요": "Moved to the back",
 };
