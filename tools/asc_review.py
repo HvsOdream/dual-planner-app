@@ -40,6 +40,19 @@ if ACTION == 'sell':  # 판매 재개: 꺼 둔 나라를 다시 켠다
     off = [x for x in avail() if not x[1]]; print('켤 나라', len(off))
     for tid, _, _ in off: api('PATCH', f'/v1/territoryAvailabilities/{tid}', {'data': {'type': 'territoryAvailabilities', 'id': tid, 'attributes': {'available': True}}})
     time.sleep(8); print('--- 판매 재개 뒤'); show(); show_avail(); sys.exit(0)
+if ACTION == 'submit':  # 새 버전을 만들고(없으면) 「새로운 기능」을 채운 뒤 아래 swap 길로 빌드를 붙여 심사에 낸다(수동 출시)
+    NEW = {'ko': '• Claude 커넥터 목록에서 「연결」 한 번으로 AI 비서를 연결해요.\n• 시작할 때 아침 알림을 켤지 물어봐요.\n• 자잘한 문구를 다듬었어요.',
+           'en': '• Connect your AI assistant in one tap from the Claude connector directory.\n• Setup now asks whether to turn on the morning alert.\n• Small wording fixes.',
+           'zh-Hans': '• 在 Claude 连接器目录中点一下“连接”即可连上 AI 助手。\n• 开始设置时会询问是否打开早晨提醒。\n• 修饰了一些文字。',
+           'zh-Hant': '• 在 Claude 連接器目錄中點一下「連接」即可連上 AI 助理。\n• 開始設定時會詢問是否開啟早晨提醒。\n• 修飾了一些文字。'}
+    v = next((x for x in versions() if x[1] == VER), None)
+    if not v:
+        api('POST', '/v1/appStoreVersions', {'data': {'type': 'appStoreVersions', 'attributes': {'platform': 'IOS', 'versionString': VER, 'releaseType': 'MANUAL'}, 'relationships': {'app': {'data': {'type': 'apps', 'id': APP}}}}}); time.sleep(5)
+        v = next((x for x in versions() if x[1] == VER), None); print('버전 만듦', VER)
+    for L in api('GET', f'/v1/appStoreVersions/{v[0]}/appStoreVersionLocalizations?limit=50')['data']:
+        loc = L['attributes']['locale']; t = NEW.get(loc) or NEW.get(loc.split('-')[0]) or NEW['en']
+        api('PATCH', f"/v1/appStoreVersionLocalizations/{L['id']}", {'data': {'type': 'appStoreVersionLocalizations', 'id': L['id'], 'attributes': {'whatsNew': t}}}); print('새로운 기능', loc)
+    ACTION = 'swap'
 if ACTION != 'swap': sys.exit(0)
 v = next((x for x in versions() if x[1] == VER), None)
 if not v: print('버전 없음', VER); sys.exit(1)
