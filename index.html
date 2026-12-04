@@ -11,7 +11,7 @@
 // 앱의 「Claude에 연결하기」가 여는 주소(?h=표): 이 브라우저에 표를 심어 두고 곧장 Claude의 커넥터 화면으로 넘긴다.
 // 뒤에 Claude가 허용을 받으러 이 주소로 돌아오면, 표가 있는 브라우저에서는 「허용」만 누르면 된다.
 (function () { try { var m = /[?&]h=(dph_[0-9a-f]{20,80})(?:&|$)/.exec(location.search); if (!m) return;
-  localStorage.setItem('dpa_handoff', JSON.stringify({ c: m[1], at: Date.now() })); location.replace('https://claude.ai/customize/connectors'); } catch (e) {} })();
+  localStorage.setItem('dpa_handoff', JSON.stringify({ c: m[1], at: Date.now() })); location.replace(/[?&]d=1(?:&|$)/.test(location.search) ? 'https://claude.ai/directory/connectors/dual-planner' : 'https://claude.ai/customize/connectors'); } catch (e) {} })();
 </script>
 <script>
 // 언어 고르기. 사전 파일(lang/*.js)이 본문 스크립트보다 먼저 읽혀야 해서 여기서 정한다.
@@ -1011,7 +1011,7 @@ function renderNotis() {
   document.getElementById('notis').innerHTML = h + `<div class="sp"></div>`;
 }
 // 메뉴: 첫 화면은 한 줄씩(현재 상태 + ›), 누르면 그 항목만 있는 쪽으로 들어간다
-const APP_VER = '1.0.1'; // VERSION 파일과 같이 올린다
+const APP_VER = '1.0.2'; // VERSION 파일과 같이 올린다
 let moreSec = '';
 const MORE_SECS = { acct: T('계정'), feats: T('비서 포스트잇'), roles: T('내 역할'), cal: T('캘린더'), notify: T('알림'), cover: T('표지'), conn: T('비서 연결'), digest: T('매일 아침 정리 시작하기'), legal: T('약관·개인정보처리방침'), opinion: T('의견 보내기') };
 function openSec(k) { moreSec = k; render(); window.scrollTo(0, 0); const p = document.getElementById('p-more'); if (p) p.scrollTop = 0; }
@@ -3325,9 +3325,11 @@ function agentOn() { return !!(baseUrl() && D.agent && D.agent.at && !D.agent.of
 function connReset() { D.agent = { name: (D.agent && D.agent.name) || 'agent', at: new Date().toISOString(), off: true }; D.guide = D.guide || { done: {}, off: {} }; D.guide.setup = Object.assign({}, D.guide.setup, { re: 1 }); delete D.guide.setup.conn; delete D.guide.setup.dg; _connTried = false; _save0(); if (baseUrl()) fetch(stateUrl(), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign(pickState(), { agent: D.agent })) }).catch(() => {}); setConn(''); setupCheck(); }
 function agentLabel(n) { n = String(n||'agent'); return /^(mcp|api|agent)$/i.test(n) ? T('비서') : /claude/i.test(n) ? 'Claude' : /chatgpt|openai/i.test(n) ? 'ChatGPT' : /gemini/i.test(n) ? 'Gemini' : n; }
 // ── 비서 연결 장: 단추 하나(주소 복사 + Claude의 커넥터 화면 열기)와 누를 곳 약도 세 칸. 연결되면 「연결됐어요」와 처음 건넬 말로 바뀐다 ──
-const CLAUDE_ADD = 'https://claude.ai/customize/connectors';
+const CLAUDE_ADD = 'https://claude.ai/customize/connectors', CLAUDE_DIR = 'https://claude.ai/directory/connectors/dual-planner'; // 목록에 올라간 커넥터: 「연결」 한 번이면 된다. 주소를 붙여 넣는 옛 길은 접어 둔다(_connMore)
 let _ho = null; // { code, at }
-function connHref() { return _ho && Date.now() - _ho.at < 20 * 60000 ? 'https://app.contenthibi.com/?h=' + _ho.code : CLAUDE_ADD; }
+function connHref() { const t = _ho && Date.now() - _ho.at < 20 * 60000; return _connMore ? (t ? 'https://app.contenthibi.com/?h=' + _ho.code : CLAUDE_ADD) : (t ? 'https://app.contenthibi.com/?h=' + _ho.code + '&d=1' : CLAUDE_DIR); }
+function connMore(v) { _connMore = !!v; setConn(''); if (_setup) { const el = document.getElementById('setup'); if (el) el.dataset.k = ''; setupDraw(); } }
+function connGoLabel() { return _connMore ? T('주소 복사하고 Claude 열기') : T('Claude에서 DUAL Planner 열기'); }
 async function connTicket() { if (agentOn()) return; if (_ho && Date.now() - _ho.at < 15 * 60000) return; if (connTicket._busy || !baseUrl() || !D.token) return; connTicket._busy = true;
   try { await pushState(); const r = await fetch(baseUrl() + '/u/' + D.token + '/handoff', { method: 'POST' }); const j = await r.json(); if (r.ok && j.code) { _ho = { code: j.code, at: Date.now() }; document.querySelectorAll('#connGo').forEach(a => { a.href = connHref(); }); } } catch(e) {} connTicket._busy = false; }
 let _connTried = (() => { try { return Date.now() - Number(localStorage.getItem('dpa_conn_try') || 0) < 30 * 60000; } catch(e) { return false; } })(), _connMore = false; // 연결하러 나갔다 오는 사이 앱이 다시 떠도 기억한다
@@ -3341,16 +3343,19 @@ function connSteps() {
   const no = n => `<span style="width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--paper);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">${n}</span>`;
   const hit = 'border:2px solid var(--check);border-radius:7px;color:var(--ink);font-weight:700', box = 'border:1px solid var(--faint);border-radius:9px;padding:8px 10px;font-size:12px;color:var(--muted);margin-top:6px';
   const row = (n, t, pic) => `<div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:12px">${no(n)}<div style="flex:1;min-width:0"><div style="font-size:14px;line-height:22px">${t}</div>${pic}</div></div>`;
+  const sw = (t, v) => `<div style="font-size:12px;line-height:1.7;margin:-2px 0 12px 32px"><a href="#" onclick="connMore(${v});return false" style="text-decoration:underline;color:var(--muted)">${t}</a></div>`;
+  if (!_connMore) return row(1, T('오른쪽 위 「연결」을 누르세요'), `<div style="${box}" aria-hidden="true"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-weight:700;color:var(--ink)">DUAL Planner</span><span style="${hit};padding:3px 10px">${T('연결')}</span></div></div>`)
+    + row(2, T('플래너 화면이 뜨면 「허용」'), '') + `<div style="font-size:12px;color:var(--muted);line-height:1.7;margin:-4px 0 8px 32px">${T('Claude에 로그인하라고 나오면 먼저 로그인하세요.')}</div>` + sw(T('「연결」이 안 보이나요? 주소로 연결하기'), 1);
   return row(1, T('「추가」를 누르고 「커스텀 커넥터 추가」'), `<div style="${box}" aria-hidden="true"><div style="display:flex;justify-content:space-between;align-items:center"><span>${T('플러그인')}</span><span style="${hit};padding:3px 9px">${T('추가')} ▾</span></div><div style="margin-top:8px"><span style="${hit};padding:3px 8px;display:inline-block">${T('커스텀 커넥터 추가')}</span></div></div>`)
     + row(2, T('둘째 칸에 붙여 넣고 「계속」'), `<div style="${box}" aria-hidden="true"><div style="background:var(--tint,rgba(0,0,0,.05));border-radius:6px;padding:5px 8px;margin-bottom:5px">${T('이름')} · DUAL <span style="opacity:.7">${T('(아무거나)')}</span></div><div style="${hit};padding:4px 8px;margin-bottom:5px">${T('MCP 서버 URL')} · ${T('붙여넣기')}</div><div style="text-align:center;background:var(--tint,rgba(0,0,0,.05));border-radius:6px;padding:4px">${T('계속')}</div></div>`)
     + row(3, T('다음 화면은 아무것도 바꾸지 말고 맨 아래 「추가」'), '') + row(4, T('플래너 화면이 뜨면 「허용」'), '')
-    + `<div style="font-size:12px;color:var(--muted);line-height:1.7;margin:-4px 0 12px 32px">${T('이미 있는 커넥터라고 나오면 목록에서 DUAL을 눌러 「연결」을 누르세요.')}</div>`;
+    + `<div style="font-size:12px;color:var(--muted);line-height:1.7;margin:-4px 0 12px 32px">${T('이미 있는 커넥터라고 나오면 목록에서 DUAL을 눌러 「연결」을 누르세요.')}</div>` + sw(T('목록에서 한 번에 연결하기로 돌아가기'), 0);
 }
 function setConn(t) { const el = document.getElementById('connBox'); if (!el) return;
   if (moreSec === 'conn') connTicket(); // 비서 연결 장을 열어 둔 동안 표를 받아 둔다
-  const on = agentOn(), go = `<a class="cta" id="connGo" href="${connHref()}" target="_blank" rel="noopener" onclick="connectStart()" style="margin:4px 0 0;width:100%;height:52px;display:flex;align-items:center;justify-content:center;text-decoration:none;background:var(--ink);color:var(--paper);border-radius:12px;font-size:16px;font-weight:800;box-sizing:border-box">${T('주소 복사하고 Claude 열기')}</a>
-    <div style="font-size:12px;color:var(--muted);text-align:center;margin-top:8px">${T('주소는 자동으로 복사돼요. 붙여 넣기만 하면 됩니다.')}</div>`;
-  const other = `<div style="font-size:12px;color:var(--muted);line-height:1.7;margin-top:16px">${T('Claude 커넥터 목록에 등록 예정이에요. 등록되면 주소를 붙여 넣지 않고 한 번에 연결돼요.')}<br>${T('ChatGPT 연결은 업데이트 예정이에요.')}</div>`;
+  const on = agentOn(), go = `<a class="cta" id="connGo" href="${connHref()}" target="_blank" rel="noopener" onclick="connectStart()" style="margin:4px 0 0;width:100%;height:52px;display:flex;align-items:center;justify-content:center;text-decoration:none;background:var(--ink);color:var(--paper);border-radius:12px;font-size:16px;font-weight:800;box-sizing:border-box">${connGoLabel()}</a>
+    ${_connMore ? `<div style="font-size:12px;color:var(--muted);text-align:center;margin-top:8px">${T('주소는 자동으로 복사돼요. 붙여 넣기만 하면 됩니다.')}</div>` : ''}`;
+  const other = `<div style="font-size:12px;color:var(--muted);line-height:1.7;margin-top:16px">${T('ChatGPT 연결은 업데이트 예정이에요.')}</div>`;
   if (on) { el.innerHTML = `<div style="display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;margin:4px 0 2px"><span style="color:var(--check)">●</span>${esc(T('{a}와 연결됐어요', { a: agentLabel(D.agent.name) }))}</div>
       <div style="font-size:12px;color:var(--muted);margin-bottom:14px">${esc(T('마지막으로 다녀간 때 · {a}', { a: agentAgo() }))}</div>
       <div class="lbl" style="padding-left:0">${T('비서에게 처음 건넬 말')}</div>
@@ -3363,7 +3368,7 @@ function setConn(t) { const el = document.getElementById('connBox'); if (!el) re
     <div class="subst" style="font-size:13px;line-height:1.7;margin-bottom:16px">${T('대화하다 생긴 할 일을 Claude가 플래너에 적어 줘요. 1분이면 돼요.')}</div>
     ${connSteps()}${go}
     ${_connWatch ? `<div role="status" style="font-size:14px;font-weight:700;line-height:1.7;color:var(--ink);background:var(--tint,rgba(0,0,0,.05));border-radius:10px;padding:12px 14px;margin-top:14px"><span class="spin"></span>${T('연결됐는지 확인하는 중…')}</div>`
-      : _connTried ? `<div style="font-size:13px;line-height:1.7;color:var(--ink-2);background:var(--tint,rgba(0,0,0,.05));border-radius:10px;padding:10px 12px;margin-top:14px">${T('연결을 마치면 이 화면이 「연결됐어요」로 바뀌어요. 안 바뀌면 4번의 「허용」까지 눌렀는지 봐 주세요.')} <a href="#" onclick="_connWatch||connWatch();return false" style="text-decoration:underline">${T('다시 확인')}</a></div>` : ''}
+      : _connTried ? `<div style="font-size:13px;line-height:1.7;color:var(--ink-2);background:var(--tint,rgba(0,0,0,.05));border-radius:10px;padding:10px 12px;margin-top:14px">${T('연결을 마치면 이 화면이 「연결됐어요」로 바뀌어요. 안 바뀌면 「허용」까지 눌렀는지 봐 주세요.')} <a href="#" onclick="_connWatch||connWatch();return false" style="text-decoration:underline">${T('다시 확인')}</a></div>` : ''}
     ${other}`; }
 async function copyText(t, msg) { try { await navigator.clipboard.writeText(t); toast(msg || T('복사됨')); } catch(e) { prompt(T('복사하세요'), t); } }
 // ── 더보기 ──
@@ -3450,7 +3455,7 @@ function setupCheck() { const s0 = (D.guide || {}).setup || {}; if ((_connTried 
 function setupAi(v) { setAi(v); setupCheck(); }
 async function setupCal() { try { if (isNative()) await setCalNative(true); } catch(e) {} setupMark('cal'); setupCheck(); }
 async function setupConnDone(b) { if (b) { b.disabled = true; b.innerHTML = `<span class="spin"></span>${T('연결됐는지 확인하는 중…')}`; } try { await pullState(false); } catch(e) {}
-  if (agentOn()) { setupMark('conn'); setupCheck(); toast(T('연결됐어요')); } else { toast(T('아직 연결이 확인되지 않았어요. 4번의 「허용」까지 눌러 주세요')); if (_setup) { const el = document.getElementById('setup'); if (el) el.dataset.k = ''; setupDraw(); } } }
+  if (agentOn()) { setupMark('conn'); setupCheck(); toast(T('연결됐어요')); } else { toast(T('아직 연결이 확인되지 않았어요. 「허용」까지 눌러 주세요')); if (_setup) { const el = document.getElementById('setup'); if (el) el.dataset.k = ''; setupDraw(); } } }
 function setupNoClaude() { setupMark('conn', 'skip'); setupMark('dg', 'skip'); setupCheck(); }
 async function setupNt(on) { if (on) { try { await enableNotifs(); } catch(e) {} } setupMark('nt'); setupCheck(); }
 async function setupDg() { dgAgent = 'claude'; setupMark('dg'); await digestOpen(); setupCheck(); }
@@ -3470,8 +3475,8 @@ function setupDraw() { const k = _setup; if (!k) return; let el = document.getEl
     mid = note(T('Claude에서 커넥터를 지웠다면 다시 연결해야 해요. 그대로 있으면 계속 쓰면 됩니다.'));
     foot = `<button style="${big}" onclick="setupMark('conn');setupCheck()">${T('그대로 쓰기')}</button>${sub(T('Claude에서 커넥터를 지웠나요? 다시 연결하기'), 'connReset()')}`; }
   else if (k === 'conn') { connTicket(); h1 = T('Claude에 연결하기'); p = T('대화하다 생긴 할 일을 Claude가 플래너에 적어 줘요. 1분이면 돼요.');
-    mid = (((D.guide || {}).setup || {}).re ? note(T('Claude 목록에 DUAL이 남아 있으면 그걸 눌러 「연결」만 하면 돼요. 안 보이면 아래 순서대로 다시 추가하세요.')) : '') + `<div style="margin-top:18px">${connSteps()}</div>` + (_connWatch ? `<div role="status" style="font-size:14px;font-weight:700;background:var(--tint,rgba(0,0,0,.05));border-radius:10px;padding:12px 14px"><span class="spin"></span>${T('연결됐는지 확인하는 중…')}</div>` : _connTried ? `<div style="font-size:13px;line-height:1.7;color:var(--ink-2);background:var(--tint,rgba(0,0,0,.05));border-radius:10px;padding:10px 12px">${T('연결을 마치면 이 화면이 「연결됐어요」로 바뀌어요. 안 바뀌면 4번의 「허용」까지 눌렀는지 봐 주세요.')} <a href="#" onclick="_connWatch||connWatch();return false" style="text-decoration:underline">${T('다시 확인')}</a></div>` : '');
-    foot = `<a id="connGo" href="${connHref()}" target="_blank" rel="noopener" onclick="connectStart()" style="${big}">${T('주소 복사하고 Claude 열기')}</a><button onclick="setupConnDone(this)" style="width:100%;height:48px;border-radius:14px;border:1.5px solid var(--ink);color:var(--ink);font-size:15px;font-weight:700;margin-top:10px;box-sizing:border-box">${T('연결했어요 · 다음')}</button><div style="font-size:13px;color:var(--ink-2);text-align:center;line-height:1.6;margin-top:16px">${T('나중에 연결해도 좋아요. 쓰시다가 메뉴 › 비서 연결에서 AI 비서를 불러 보세요!')}</div>${sub(T('나중에 연결할게요'), 'setupNoClaude()')}<div style="font-size:12px;color:var(--muted);text-align:center;line-height:1.7;margin-top:10px">${T('Claude 커넥터 목록에 등록 예정이에요. 등록되면 주소를 붙여 넣지 않고 한 번에 연결돼요.')}<br>${T('ChatGPT 연결은 업데이트 예정이에요.')}</div>`; }
+    mid = (((D.guide || {}).setup || {}).re ? note(T('Claude 목록에 DUAL이 남아 있으면 그걸 눌러 「연결」만 하면 돼요. 안 보이면 아래 순서대로 다시 추가하세요.')) : '') + `<div style="margin-top:18px">${connSteps()}</div>` + (_connWatch ? `<div role="status" style="font-size:14px;font-weight:700;background:var(--tint,rgba(0,0,0,.05));border-radius:10px;padding:12px 14px"><span class="spin"></span>${T('연결됐는지 확인하는 중…')}</div>` : _connTried ? `<div style="font-size:13px;line-height:1.7;color:var(--ink-2);background:var(--tint,rgba(0,0,0,.05));border-radius:10px;padding:10px 12px">${T('연결을 마치면 이 화면이 「연결됐어요」로 바뀌어요. 안 바뀌면 「허용」까지 눌렀는지 봐 주세요.')} <a href="#" onclick="_connWatch||connWatch();return false" style="text-decoration:underline">${T('다시 확인')}</a></div>` : '');
+    foot = `<a id="connGo" href="${connHref()}" target="_blank" rel="noopener" onclick="connectStart()" style="${big}">${connGoLabel()}</a><button onclick="setupConnDone(this)" style="width:100%;height:48px;border-radius:14px;border:1.5px solid var(--ink);color:var(--ink);font-size:15px;font-weight:700;margin-top:10px;box-sizing:border-box">${T('연결했어요 · 다음')}</button><div style="font-size:13px;color:var(--ink-2);text-align:center;line-height:1.6;margin-top:16px">${T('나중에 연결해도 좋아요. 쓰시다가 메뉴 › 비서 연결에서 AI 비서를 불러 보세요!')}</div>${sub(T('나중에 연결할게요'), 'setupNoClaude()')}<div style="font-size:12px;color:var(--muted);text-align:center;line-height:1.7;margin-top:10px">${T('ChatGPT 연결은 업데이트 예정이에요.')}</div>`; }
   else if (k === 'nt') { h1 = T('아침 알림을 켤까요?'); p = T('매일 아침 8시에 오늘 할 것을 알려 드려요.');
     mid = note(T('단추를 누르면 아이폰이 한 번 물어봐요. 「허용」을 눌러 주세요. 시각은 메뉴 › 알림에서 바꿔요.'));
     foot = `<button style="${big}" onclick="setupNt(true)">${T('알림 켜기')}</button>${sub(T('나중에 켤게요'), 'setupNt(false)')}`; }
@@ -3574,7 +3579,7 @@ function connectInApp() { if (!connectReq) return; const rid = connectReq.rid;
 // 폰 앱이 dualplanner://connect?rid=… 로 열렸을 때(app/native/native.js가 부른다)
 window.dualConnect = function (rid) { if (!/^dpq_[0-9a-f]{20,80}$/.test(String(rid || ''))) return; try { sessionStorage.setItem('dpa_connect', rid); } catch(e) {} connectCheck(); };
 function connectStart() { _connTried = true; try { localStorage.setItem('dpa_conn_try', String(Date.now())); } catch(e) {} _ho = _ho && { code: _ho.code, at: _ho.at - 6 * 60000 }; // 한 번 쓴 표는 조금 일찍 새로 받는다
-  copyText(mcpUrl(), T('주소를 복사했어요. Claude에서 붙여 넣으세요')); pushState(); setTimeout(() => setConn(''), 600); } // 여는 일은 단추의 링크가 한다(앱에서도 브라우저로 열린다)
+  if (_connMore) copyText(mcpUrl(), T('주소를 복사했어요. Claude에서 붙여 넣으세요')); else toast(T('Claude에서 「연결」을 눌러 주세요')); pushState(); setTimeout(() => setConn(''), 600); } // 여는 일은 단추의 링크가 한다(앱에서도 브라우저로 열린다)
 function plannerBlank() { return !(D.rocks || []).some(r => r && !r._deleted) && !(D.memos || []).some(m => m && !m._deleted) && !(D.plans || []).some(p => p && !p._deleted); } // 날짜 칸은 앱이 열릴 때 저절로 생기므로 보지 않는다
 async function connectCheck() { const rid = connectRid(); if (!rid) return;
   try { const r = await fetch(baseUrl() + '/oauth/request?rid=' + rid); if (!r.ok) throw 0; const j = await r.json();
