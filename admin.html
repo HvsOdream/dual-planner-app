@@ -120,6 +120,14 @@ function statsHtml(S) {
   h += `<h2>받은 의견 ${S.opinions.length}</h2><div class="wrap">${S.opinions.map(o => `<div class="op"><div class="m">${day(o.at)} · ${esc(o.who)} · ${esc(o.plat)} ${esc(o.ver)}${o.day ? ' · ' + o.day + '일째' : ''}</div><div class="t">${esc(o.text)}</div>${o.log ? `<pre>${esc(o.log)}</pre>` : ''}</div>`).join('') || '<div class="op muted">아직 받은 의견이 없어요</div>'}</div>`;
   return h;
 }
+const LINKS = [
+  ['Apple', [['앱 상태·심사', 'https://appstoreconnect.apple.com/apps/6839877220/distribution'], ['TestFlight', 'https://appstoreconnect.apple.com/apps/6839877220/testflight/ios'], ['판매 및 추세', 'https://appstoreconnect.apple.com/trends/insights'], ['앱 분석', 'https://appstoreconnect.apple.com/analytics'], ['계약·세금·사업자 정보', 'https://appstoreconnect.apple.com/business'], ['개발자 계정', 'https://developer.apple.com/account'], ['스토어 페이지', 'https://apps.apple.com/app/id6839877220']]],
+  ['Claude', [['커넥터 제출 항목', 'https://claude.ai/directory/manage/dual-planner'], ['커넥터 목록 페이지', 'https://claude.ai/directory/connectors/dual-planner'], ['내 커넥터', 'https://claude.ai/customize/connectors']]],
+  ['Google', [['로그인·캘린더 권한(Cloud)', 'https://console.cloud.google.com/auth/overview'], ['권한 심사', 'https://console.cloud.google.com/auth/verification']]],
+  ['서버·코드', [['Cloudflare', 'https://dash.cloudflare.com/'], ['빌드·배포 기록', 'https://github.com/HvsOdream/dual-planner-app/actions'], ['레포', 'https://github.com/HvsOdream/dual-planner-app']]],
+  ['우리 페이지', [['웹 앱', 'https://app.contenthibi.com/'], ['홈페이지', 'https://planner.contenthibi.com/'], ['Claude 연결 안내', 'https://app.contenthibi.com/help/claude.ko.html'], ['개인정보 처리방침', 'https://app.contenthibi.com/legal/privacy.html']]],
+];
+function linksHtml() { return `<h2 style="margin-top:0">바로 가기</h2><div class="card" style="font-size:13px;line-height:2.2">${LINKS.map(([g, L]) => `<div><b style="display:inline-block;min-width:76px">${g}</b>${L.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener" class="tag" style="margin-right:6px;text-decoration:none;padding:3px 8px">${t} ↗</a>`).join('')}</div>`).join('')}</div>`; }
 function monitorHtml(S) {
   const M = S && S.monitor; if (!M) return '';
   const D = M.series, t = D[13], y = D[12], max = Math.max(1, ...D.map(x => x.active)), pc = n => M.active7 ? Math.round(n / M.active7 * 100) + '%' : '–';
@@ -159,7 +167,7 @@ function render(d) {
   const days = [...Array(30)].map((_, i) => { const t = new Date(now - (29 - i) * 86400000); return t.toISOString().slice(0, 10); });
   const cnt = Object.fromEntries(days.map(x => [x, 0])); A.forEach(a => { const k = day(a.created); if (k in cnt) cnt[k]++; });
   const max = Math.max(1, ...Object.values(cnt));
-  let h = `${monitorHtml(d.stats)}${boardHtml(d.stats)}<h2>계정</h2><div class="kpis">
+  let h = `${linksHtml()}${monitorHtml(d.stats)}${boardHtml(d.stats)}<h2>계정</h2><div class="kpis">
     <div class="kpi"><b>${A.length}</b><span>계정 · Apple ${apple} / Google ${A.length - apple}</span></div>
     <div class="kpi"><b>${newWeek}</b><span>이번 7일 가입</span></div>
     <div class="kpi"><b>${active7}</b><span>7일 안에 쓴 계정</span></div>
