@@ -72,18 +72,23 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 const day = iso => iso ? iso.slice(0, 10) : '';
 function ago(iso) { if (!iso) return '-'; const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? '방금' : m < 60 ? m + '분 전' : m < 1440 ? Math.round(m / 60) + '시간 전' : Math.round(m / 1440) + '일 전'; }
+// 로그인 표(1시간짜리)를 이 브라우저에 두고, 남은 시간이 있으면 다시 묻지 않는다. 시간이 지나면 구글이 조용히 새로 내준다(auto_select)
+function keep(c) { try { if (c) localStorage.setItem('dpa_admin_cred', c); else localStorage.removeItem('dpa_admin_cred'); } catch (e) {} }
+function kept() { try { const c = localStorage.getItem('dpa_admin_cred'); if (!c) return null; const p = JSON.parse(atob(c.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); return p.exp * 1000 - Date.now() > 60000 ? c : null; } catch (e) { return null; } }
 async function start() {
+  if (!cred) { const c = kept(); if (c) { cred = c; $('msg').textContent = '불러오는 중…'; load(); return; } }
   const cfg = await (await fetch(API + '/auth/config')).json().catch(() => ({}));
   if (!cfg.google) { $('msg').textContent = '구글 로그인이 설정되지 않았어요'; return; }
   const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.onload = () => {
-    google.accounts.id.initialize({ client_id: cfg.google, callback: r => { cred = r.credential; load(); } });
+    google.accounts.id.initialize({ client_id: cfg.google, auto_select: true, use_fedcm_for_prompt: true, callback: r => { cred = r.credential; keep(cred); load(); } });
     google.accounts.id.renderButton($('gbtn'), { theme: 'outline', size: 'large', text: 'signin_with', locale: 'ko' });
+    try { google.accounts.id.prompt(); } catch (e) {} // 전에 로그인한 브라우저면 단추를 누르지 않아도 다시 들어온다
   }; document.head.appendChild(s);
 }
 async function load() {
   const r = await fetch(API + '/admin/stats', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ credential: cred }, opt)) });
   if (r.status === 403) { $('msg').innerHTML = '<span class="err">관리자 계정이 아니에요</span>'; return; }
-  if (r.status === 401) { $('msg').innerHTML = '<span class="err">로그인이 만료됐어요. 다시 로그인하세요</span>'; $('main').innerHTML = '<div class="gate"><div id="gbtn"></div><div id="msg"></div></div>'; start(); return; }
+  if (r.status === 401) { cred = null; keep(null); $('main').innerHTML = '<div class="gate"><div id="gbtn"></div><div id="msg" class="muted">다시 로그인하는 중…</div></div>'; start(); return; }
   if (!r.ok) { $('msg').innerHTML = '<span class="err">불러오지 못했어요</span>'; return; }
   render(await r.json());
 }
