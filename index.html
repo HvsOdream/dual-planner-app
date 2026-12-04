@@ -757,7 +757,7 @@ const KEY = QA ? 'dpa_qa' : 'dpa_v1';
 // 화면에 박힌 글자는 태그에 data-t를 달면 applyLang()이 옮긴다. 사용자가 적은 글은 옮기지 않는다.
 const LANG = window.DP_LANG || 'ko', DICT = window.DP_DICT || {}, T_MISS = {};
 // 약관·방침: 한국어가 아니면 영어판을 연다(중국어판은 아직 없다)
-if (LANG !== 'ko') document.addEventListener('click', e => { const l = e.target && e.target.closest && e.target.closest('a[href^="legal/"]'); if (l && !/\.en\.html$/.test(l.getAttribute('href'))) l.setAttribute('href', l.getAttribute('href').replace(/\.html$/, '.en.html')); }, true);
+if (LANG !== 'ko') document.addEventListener('click', e => { const l = e.target && e.target.closest && e.target.closest('a[href^="legal/"]'); if (l) l.setAttribute('href', l.getAttribute('href').replace(/^(legal\/(?:terms|privacy))(?:\.[\w-]+)?\.html$/, '$1.' + (LANG === 'zh-Hans' || LANG === 'zh-Hant' ? LANG : 'en') + '.html')); }, true); // 약관·방침은 그 언어판을 연다(중국어 간체·번체, 그 밖은 영어)
 const N = s => s;
 function T(s, v, ctx) {
   let d = ctx ? DICT[s + '@' + ctx] : undefined; if (d === undefined) d = DICT[s];
@@ -771,7 +771,6 @@ function wdn(i) { return (WDS[LANG] || WDS.ko)[i]; } // 요일 이름. i는 Date
 function applyLang() { document.documentElement.lang = LANG;
   document.querySelectorAll('[data-t]').forEach(e => { const k = e.dataset.t || e.textContent.trim(); e.dataset.t = k; e.textContent = T(k); });
   document.querySelectorAll('[data-t-aria]').forEach(e => { const k = e.dataset.tAria || e.getAttribute('aria-label'); e.dataset.tAria = k; e.setAttribute('aria-label', T(k)); });
-  if (LANG === 'en') document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href^="legal/"]'); if (a) a.setAttribute('href', a.getAttribute('href').replace(/^(legal\/(?:terms|privacy))\.html$/, '$1.en.html')); }, true); // 영어 화면에서는 약관·방침의 영어판을 연다
   const lf = document.getElementById('loginFine'); if (lf && LANG !== 'ko') lf.innerHTML = T('로그인하면 폰과 다른 기기에서 같은 플래너를 써요') + '<br>' + T('계속하면 {a}과 {b}에 동의하게 돼요', { a: `<a href="legal/terms.html" target="_blank">${T('이용약관')}</a>`, b: `<a href="legal/privacy.html" target="_blank">${T('개인정보처리방침')}</a>` }); }
 const DOW = [1, 2, 3, 4, 5, 6, 0].map(wdn);
 const CHECK = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#D7452E" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5 L10 18 L20 6"></path></svg>`;
@@ -1963,7 +1962,7 @@ async function loadCal(force) {
       if (r.ok) events = (j.events || []).map(e => Object.assign(e, { g: 1 }));
       else if (r.status === 404 || r.status === 410) { setGcal(null); toast(T('Google 연결이 끊겼어요. 다시 연결해 주세요')); return; }
       else error = T('불러오지 못했어요'); }
-    if (url) { const r = await post('cal', { url, from, to }), j = await r.json(); if (r.ok) events = events.concat(j.events || []); else error = error || j.error || T('불러오지 못했어요'); }
+    if (url) { const r = await post('cal', { url, from, to }), j = await r.json(); if (r.ok) events = events.concat(j.events || []); else error = error || ({ 'https 주소가 필요해요': T('https 주소가 필요해요'), '주소를 열 수 없어요': T('주소를 열 수 없어요'), '캘린더(iCal) 주소가 아니에요': T('캘린더(iCal) 주소가 아니에요') })[j.error] || T('불러오지 못했어요'); }
     events.sort((a, b) => (a.date + (a.allDay ? '' : a.start)) < (b.date + (b.allDay ? '' : b.start)) ? -1 : 1);
     D.calCache = { url: want, g: g ? 1 : 0, at: Date.now(), from, events, error };
     _save0(); render(); if (document.getElementById('calBox')) renderCalBox();

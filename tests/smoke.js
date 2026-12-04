@@ -512,6 +512,9 @@ async function lang(browser) {
     C('영어: 약관·방침 링크는 영어판을 연다', await pg.evaluate(() => { go('more'); openSec('legal'); const a = document.querySelector('.msec[data-sec="legal"] a'); a.addEventListener('click', e => e.preventDefault()); a.click(); return a.getAttribute('href') === 'legal/terms.en.html'; }) && fs.existsSync(path.join(ROOT, 'legal/terms.en.html')) && fs.existsSync(path.join(ROOT, 'legal/privacy.en.html')));
     C('영어: 아직 옮기지 않은 화면도 오류 없이 뜬다', await pg.evaluate(() => { go('today'); go('week'); go('memo'); go('review'); return true; }) && !errs.length, errs);
     await ctx.close(); }
+  for (const L of ['zh-Hans', 'zh-Hant']) { const { ctx, pg } = await open('?lang=' + L);
+    C(L + ': 약관·방침 링크는 그 언어판을 연다', await pg.evaluate(() => { go('more'); openSec('legal'); return [...document.querySelectorAll('.msec[data-sec="legal"] a')].map(a => { a.addEventListener('click', e => e.preventDefault()); a.click(); return a.getAttribute('href'); }).join(','); }) === `legal/terms.${L}.html,legal/privacy.${L}.html` && ['terms', 'privacy'].every(n => fs.existsSync(path.join(ROOT, `legal/${n}.${L}.html`))));
+    await ctx.close(); }
   for (const [q, want] of [['?lang=zh-Hans', '今天|待办|备忘|日历|菜单'], ['?lang=zh-TW', '今天|待辦|備忘|月曆|選單']]) { const { ctx, pg, errs } = await open(q); C(q + ' 탭 이름', (await tabs(pg)) === want && !errs.length, [await tabs(pg), errs]); await ctx.close(); }
 }
 

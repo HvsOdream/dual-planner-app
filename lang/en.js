@@ -1050,4 +1050,7 @@ window.DP_DICT = {
   "이전": "Previous",
   "잠시 대기": "Hold for now",
   "맨 뒤로 미뤄 뒀어요": "Moved to the back",
+  "https 주소가 필요해요": "An https address is needed",
+  "주소를 열 수 없어요": "Couldn't open that address",
+  "캘린더(iCal) 주소가 아니에요": "That isn't a calendar (iCal) address",
 };
