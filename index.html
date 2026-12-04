@@ -2304,13 +2304,13 @@ function briefHtml(ds) {
   let h = firedText('morning', ds) || tp ? notifLine('morning', ds, T('오늘 브리핑')) : '';
   const ap = apptsOn(ds), all = b.timed.map(e => ({ t: e.start, n: e.title })).concat(ap.map(r => ({ t: atOn(r, ds), n: r.title }))).sort((x, y) => x.t < y.t ? -1 : 1), cnt = b.ev.length + ap.length;
   if (cnt && !h) { const f = all[0] || { t: T('종일'), n: b.ev[0].title }; h += `<div class="bev">${T('일정 {cnt}개', { cnt })}${ap.filter(r => !r.block).length ? `${T('(약속')} ${ap.filter(r => !r.block).length})` : ''} ${T('· 첫 일정')} <b>${f.t}</b> ${esc(shortT(f.n))}</div>`; }
-  if (b.gap && b.gapTop) { const g = b.gapTop, tm = addDays(ds, 1), dw = g.due && !/까지|마감/.test(g.title) ? T('{a}{b}까지인', { a: (g.due === ds ? T('오늘') : g.due === tm ? T('내일') : md(g.due)), b: (g.dueT ? ' ' + g.dueT : '') }) + ' ' : '';
+  if (b.gap && b.gapTop) { const g = b.gapTop, tm = addDays(ds, 1), dw = g.due && !/까지|마감/.test(g.title) ? T('{a}{b}까지인', { a: (g.due === ds ? T('오늘', null, 'in') : g.due === tm ? T('내일', null, 'in') : md(g.due)), b: (g.dueT ? ' ' + g.dueT : '') }) + (LANG === 'en' ? '' : ' ') : '';
     h += `<div class="bev" style="white-space:normal">${b.gap[0]}–${T('{a}이 비어 있어요. {dw}\'{a2}\' 어때요', { a: b.gap[1], dw, a2: esc(shortT(g.title)) })}</div><div class="bf"><span class="bn"></span><span class="bb"><button onclick="briefPlace('${g.id}','${b.gap[0]}','${b.gap[1]}')">${T('이 시간에')}</button></span></div>`; }
   // 오늘 먼저 할 것: 오늘 칸에서 마감이 가장 가까운 일(오늘 마감 → 어제 하다 만 일 → 가까운 마감 → 적은 순). 어제 남긴 한 줄을 같이 읽어 준다
   { const pk = (dayOf(ds).picks || []).map(rock).filter(r => r && !r._deleted && !r.done && !r.appt && !(r.checks && r.checks[ds])), yd = addDays(ds, -1), yn = r => (((D.days[yd] || {}).partNote || {})[r.id]) || '';
     const rank = r => r.due && r.due <= ds ? 0 : yn(r) ? 1 : r.due ? 2 : 3, onT = pk.filter(r => r.on && r.due === ds), top = b.gap && b.gapTop ? b.gapTop : pk.filter(r => !onT.includes(r)).sort((x, y) => rank(x) - rank(y) || ((x.due || '9') + (x.dueT || '99') < (y.due || '9') + (y.dueT || '99') ? -1 : 1))[0];
     const sh = t => { t = shortT(t); return t.length > 24 ? t.slice(0, 23) + '…' : t; };
-    const dtx = r => { if (!r.due) return ''; const d = (r.due === ds ? T('오늘') : r.due === addDays(ds, 1) ? T('내일') : md(r.due)) + (r.dueT ? ' ' + r.dueT : ''); return r.on ? d : T('{d}까지', { d }); };
+    const dtx = r => { if (!r.due) return ''; const d = (r.due === ds ? T('오늘', null, 'in') : r.due === addDays(ds, 1) ? T('내일', null, 'in') : md(r.due)) + (r.dueT ? ' ' + r.dueT : ''); return r.on ? d : T('{d}까지', { d }); };
     if (onT.length) h += `<div class="bev" style="white-space:normal">${T('오늘 있는 일:')} ${onT.map(r => `'${esc(sh(r.title))}'${r.dueT ? ' ' + r.dueT : ''}`).join(', ')}</div>`;
     if (top && !(b.gap && b.gapTop)) h += `<div class="bev" style="white-space:normal">${T('오늘은')} <b>'${esc(sh(top.title))}'</b>${T('부터')}${dtx(top) ? ` · ${dtx(top)}` : ''}</div>`;
     if (top && yn(top)) h += `<div class="bev" style="white-space:normal;opacity:.85">${T('어제:')} ${esc(yn(top))}</div>`;
