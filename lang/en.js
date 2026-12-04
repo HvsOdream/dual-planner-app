@@ -1045,4 +1045,5 @@ window.DP_DICT = {
   "연결을 마치면 이 화면이 「연결됐어요」로 바뀌어요. 안 바뀌면 「허용」까지 눌렀는지 봐 주세요.": "When you finish, this screen changes to “Connected”. If it doesn’t, check that you tapped “Allow”.",
   "아직 연결이 확인되지 않았어요. 「허용」까지 눌러 주세요": "Not connected yet. Please finish through Allow",
   "Claude에서 「연결」을 눌러 주세요": "Tap Connect in Claude",
+  "이전": "Previous",
 };

@@ -209,6 +209,7 @@ a { color: inherit; }
 .rq { font-size: 18px; font-weight: 800; margin: 6px 0 4px; } .rh { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
 .qb { display: flex; align-items: center; gap: 6px; padding: 2px 0 8px 12px; } #today .item:not(.qbo) > .bd > .qb { display: none; } .qb button { min-width: 34px; height: 26px; border: 1.5px solid var(--rule); border-radius: 13px; font-size: 12px; font-weight: 700; color: var(--ink-2); } .qb button.on { background: var(--ink); border-color: var(--ink); color: var(--paper); } .qb span { margin-left: 4px; font-size: 12px; color: var(--muted); }
 .notebar { display: flex; align-items: center; justify-content: space-between; width: calc(100% - 56px); margin: 0 4px 8px 52px; padding: 10px 12px; background: var(--postit); color: var(--postit-ink); font-size: 15px; border-radius: 2px; box-shadow: 0 1px 2px rgba(0,0,0,.14); text-align: left; } .notebar span { font-size: 12px; text-decoration: underline; color: var(--postit-muted); }
+.sticky.note1 { padding-top: 10px; transform: rotate(-.4deg); } .sticky.note1 .who { position: static; height: auto; align-items: center; min-height: 30px; margin-bottom: 4px; font-size: 12px; } .sticky.note1 .tx { font-size: 15px; line-height: 1.65; white-space: pre-wrap; } .sticky.note1 .pg { display: flex; align-items: center; gap: 2px; color: var(--postit-ink); } .sticky.note1 .pg b { font-size: 12px; min-width: 38px; text-align: center; font-variant-numeric: tabular-nums; } .sticky.note1 .pg button { width: 36px; height: 30px; font-size: 20px; line-height: 28px; color: var(--postit-ink); }
 .sticky .act3 { flex-wrap: wrap; gap: 8px; } .sticky .act3 button { padding: 0 9px !important; }
 .sticky .dr { font-size: 12px; font-weight: 600; margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(74,42,51,.3); word-break: keep-all; overflow-wrap: anywhere; } .bhint.why { white-space: pre-wrap; color: var(--ink-2); }
 .gnote { font-size: 12px; color: var(--muted); line-height: 1.6; padding: 8px 0 4px; }
@@ -1205,7 +1206,7 @@ function renderToday() {
   const pkOn = ds === today() && !back && pickShow();
   const tops = [trialHtml(ds), ds === today() && _dump ? helloHtml() : '', tp && !back ? briefHtml(ds) : '', notifStickies(ds), pkOn ? pickHtml() : '', ds === today() && !_dump ? sheetHtml() : '', back ? `<div class="stickies">${backHtml()}</div>` : '', back || tp || pkOn ? '' : briefHtml(ds), ds === today() && !_dump ? helloHtml() : '', back ? '' : niceHtml(ds)].filter(Boolean);
   const eveIds = tops.length && tops[0] === notifStickies(ds) && eveHtml(ds) ? eveRest(ds).map(r => r.id) : [];
-  let h = `<div class="sp"></div>${fresh.length ? `<button class="notebar" aria-expanded="${_noteOpen}" onclick="noteBar()"><b>${T('비서 메모 {n}건', { n: fresh.length })}</b><span>${_noteOpen ? T('접기') : T('펼치기')}</span></button>${_noteOpen ? stickiesHtml(fresh, [], true) : ''}` : ''}${tops[0] || ''}${tops.length > 1 ? `<button class="morenotes" onclick="_moreNotes=!_moreNotes;renderToday()">${T('포스트잇 {a}장 더', { a: tops.length - 1 })} ${_moreNotes ? T('접기') : T('보기')}</button><div id="moreNotes" style="display:${_moreNotes ? 'block' : 'none'}">${tops.slice(1).join('')}</div>` : ''}
+  let h = `<div class="sp"></div>${fresh.length ? `<button class="notebar" aria-expanded="${_noteOpen}" onclick="noteBar()"><b>${T('비서 메모 {n}건', { n: fresh.length })}</b><span>${_noteOpen ? T('접기') : T('펼치기')}</span></button>${_noteOpen ? notePager(fresh, 'top') : ''}` : ''}${tops[0] || ''}${tops.length > 1 ? `<button class="morenotes" onclick="_moreNotes=!_moreNotes;renderToday()">${T('포스트잇 {a}장 더', { a: tops.length - 1 })} ${_moreNotes ? T('접기') : T('보기')}</button><div id="moreNotes" style="display:${_moreNotes ? 'block' : 'none'}">${tops.slice(1).join('')}</div>` : ''}
   ${calHtml(ds)}
   <div class="sp"></div>
   <div class="lbl" id="pickLbl"><span>${T('오늘 할 것')} <span style="font-weight:400;color:var(--muted)">${picks.length ? doneN+'/'+picks.length : ''}</span></span><button onclick="const e=document.getElementById('quickIn');if(e){e.scrollIntoView({block:'center'});e.focus()}">${T('+ 추가')}</button></div>`;
@@ -1227,7 +1228,7 @@ function renderToday() {
   const gs = guidesNow(), eveOn = !!eveHtml(ds), tmd = addDays(ds, 1), tfirst = (D.days[tmd] || {}).first || '';
   const retro = _retro === null ? nowHM() >= eveTime() : _retro, marks = [day.note ? T('일기 ✓') : '', photoUrl(ds) ? T('사진 ✓') : '', tfirst ? T('내일 첫 줄 ✓') : ''].filter(Boolean).join(' · ');
   h += `${restN.length || gs.length || groupHtml() ? '<div class="sp"></div>' : ''}
-  ${stickiesHtml(restN, gs)}
+  ${notePager(restN.filter(x => x.kind === 'note'), 'rest')}${stickiesHtml(restN.filter(x => x.kind !== 'note'), gs)}
   <div class="sp"></div>
   <div class="lbl"><span>${T('오늘의 회고')} <span style="font-weight:400;color:var(--muted)">${marks}</span></span><button onclick="_retro=${!retro};renderToday()">${retro ? T('접기') : T('펼치기')}</button></div>
   ${retro ? `${eveOn ? '' : `<input class="wr" placeholder="${T('한 줄 일기: 오늘 어땠나요')}" aria-label="${T('한 줄 일기')}" value="${esc(day.note)}" onchange="dayOf('${ds}').note=this.value;save()">`}
@@ -1907,6 +1908,17 @@ function applyGroups() {
 }
 // 비서가 메모에 붙여 둔 할 일 초안을 한 줄로: 제목 · 칸 · 역할 · 계획 · 날짜
 function draftLine(d) { const b = BUCKETS.find(k => k[0] === d.bucket), q = planOf(d.plan); return [esc(d.title), b ? b[1].split(' ')[0] : '', d.role && D.roles.includes(d.role) ? esc(d.role) : '', q ? esc(q.name) : '', d.at ? (d.at.slice(0, 10) === today() ? '' : md(d.at.slice(0, 10)) + ' ') + d.at.slice(11, 16) + (d.end ? '–' + d.end : '') : d.due ? T('{due}까지만', { due: md(d.due) }) : ''].filter(Boolean).join(' · '); }
+// 비서 메모는 한 장씩 넓게 편다: 반쪽 포스트잇에는 한 줄 근거와 제안이 다 안 들어간다. 읽고 「할 일로·메모로·떼기」를 누르면 다음 장이 올라온다
+let _np = {}, _npN = {};
+function notePg(k, d) { const n = _npN[k] || 1; _np[k] = ((_np[k] || 0) + d + n) % n; renderToday(); }
+function notePager(list, k) {
+  if (!list.length) return ''; const n = _npN[k] = list.length, i = _np[k] = Math.min(Math.max(_np[k] || 0, 0), n - 1), x = list[i], td = today();
+  const when = (x.ds === td ? '' : md(x.ds) + ' ') + (x.at || ''), hasD = x.draft && x.draft.title;
+  const nav = n > 1 ? `<span class="pg"><button aria-label="${T('이전')}" onclick="notePg('${k}',-1)">‹</button><b>${i + 1} / ${n}</b><button aria-label="${T('다음')}" onclick="notePg('${k}',1)">›</button></span>` : '';
+  return `<div class="stickies"><div class="sticky wide note1"><div class="who"><span>${T('비서 메모')}${when ? ' · ' + esc(when) : ''}</span>${nav}</div>
+    <div class="tx">${esc(x.text)}</div>${hasD ? `<div class="dr">→ ${draftLine(x.draft)}</div>` : ''}
+    <div class="act act3">${hasD ? `<button onclick="moveToRock('${x.id}')">${T('할 일로')}</button>` : ''}<button onclick="noteToMemo('${x.id}')">${T('메모로')}</button><button onclick="dropInbox('${x.id}')">${T('떼기')}</button></div></div></div>`;
+}
 function stickiesHtml(list, gs, bare) {
   gs = gs || [];
   const grp = bare ? '' : groupHtml();
