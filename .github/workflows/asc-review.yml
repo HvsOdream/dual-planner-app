@@ -3,7 +3,7 @@ name: asc-review
 on:
   workflow_dispatch:
     inputs:
-      action: { description: 'status | swap | submit | release | sell | auto', required: true, default: 'status' }
+      action: { description: 'status | swap | submit | release | sell | auto | territories | meta', required: true, default: 'status' }
       build: { description: 'swap: 빌드 번호', required: false }
       version: { description: 'swap·auto: 버전', required: false, default: '1.0.1' }
 jobs:

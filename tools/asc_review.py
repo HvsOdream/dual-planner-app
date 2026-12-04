@@ -31,6 +31,20 @@ def show_avail():
     for x in a: st[x[2]] = st.get(x[2], 0) + 1
     print('territories', len(a), '· available', len(on), '·', st)
 show_avail()
+if ACTION == 'territories':  # 나라별 판매 상태(나라 코드 · 켜짐 · 막힌 이유)
+    aid = api('GET', f'/v1/apps/{APP}/appAvailabilityV2')['data']['id']; path = f'/v2/appAvailabilities/{aid}/territoryAvailabilities?limit=200&include=territory&fields[territoryAvailabilities]=available,contentStatuses,territory'
+    while path:
+        j = api('GET', path)
+        for t in j['data']: print('T', t['relationships']['territory']['data']['id'], t['attributes'].get('available'), ','.join(t['attributes'].get('contentStatuses') or []))
+        nx = (j.get('links') or {}).get('next'); path = nx.replace('https://api.appstoreconnect.apple.com', '') if nx else None
+    sys.exit(0)
+if ACTION == 'meta':  # 상점 글 읽기: 앱 정보(이름·부제)와 최근 버전의 설명·키워드·새로운 기능
+    for ai in api('GET', f'/v1/apps/{APP}/appInfos')['data']:
+        print('APPINFO', ai['id'], ai['attributes'].get('state') or ai['attributes'].get('appStoreState'))
+        for L in api('GET', f"/v1/appInfos/{ai['id']}/appInfoLocalizations?limit=50")['data']: print('INFO', json.dumps({'id': L['id'], **L['attributes']}, ensure_ascii=False))
+    for v in versions()[:2]:
+        for L in api('GET', f'/v1/appStoreVersions/{v[0]}/appStoreVersionLocalizations?limit=50')['data']: print('VER', v[1], json.dumps({'id': L['id'], **L['attributes']}, ensure_ascii=False))
+    sys.exit(0)
 if ACTION == 'release':  # 심사 통과한 버전을 스토어에 낸다(수동 출시)
     v = next((x for x in versions() if x[1] == VER), None)
     if not v or v[2] != 'PENDING_DEVELOPER_RELEASE': print('출시할 수 없는 상태', v and v[2]); sys.exit(1)
