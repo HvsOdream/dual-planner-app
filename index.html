@@ -16,8 +16,8 @@
 <script>
 // 언어 고르기. 사전 파일(lang/*.js)이 본문 스크립트보다 먼저 읽혀야 해서 여기서 정한다.
 // 순서: 주소의 ?lang= → 메뉴에서 고른 값(dpa_lang) → (ON일 때만) 기기 언어 → 한국어.
-// ON은 번역이 다 준비되면 켠다. 꺼져 있는 동안 기기 언어가 무엇이든 한국어로 뜬다.
-(function () { var ON = false;
+// ON은 1.0.3에서 켰다: 기기 언어가 영어·중국어면 그 언어로, 그 밖의 언어면 영어로 뜬다.
+(function () { var ON = true;
   function norm(c) { c = String(c || '').toLowerCase(); if (c.indexOf('ko') === 0) return 'ko'; if (c.indexOf('en') === 0) return 'en';
     if (c.indexOf('zh') === 0) return /hant|-tw|-hk|-mo/.test(c) ? 'zh-Hant' : 'zh-Hans'; return ''; }
   var l = ''; try { var q = /[?&]lang=([\w-]+)/.exec(location.search); l = norm(q && q[1]) || norm(localStorage.getItem('dpa_lang')); } catch (e) {}
@@ -756,6 +756,8 @@ const KEY = QA ? 'dpa_qa' : 'dpa_v1';
 //   N('가죽')                      지금은 그대로 두고 쓰는 곳에서 T()에 넣을 문구 표시(목록·상수). tools/i18n.js가 열쇠로 줍는다
 // 화면에 박힌 글자는 태그에 data-t를 달면 applyLang()이 옮긴다. 사용자가 적은 글은 옮기지 않는다.
 const LANG = window.DP_LANG || 'ko', DICT = window.DP_DICT || {}, T_MISS = {};
+// 약관·방침: 한국어가 아니면 영어판을 연다(중국어판은 아직 없다)
+if (LANG !== 'ko') document.addEventListener('click', e => { const l = e.target && e.target.closest && e.target.closest('a[href^="legal/"]'); if (l && !/\.en\.html$/.test(l.getAttribute('href'))) l.setAttribute('href', l.getAttribute('href').replace(/\.html$/, '.en.html')); }, true);
 const N = s => s;
 function T(s, v, ctx) {
   let d = ctx ? DICT[s + '@' + ctx] : undefined; if (d === undefined) d = DICT[s];
