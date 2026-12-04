@@ -38,6 +38,16 @@ if ACTION == 'territories':  # 나라별 판매 상태(나라 코드 · 켜짐 �
         for t in j['data']: print('T', t['relationships']['territory']['data']['id'], t['attributes'].get('available'), ','.join(t['attributes'].get('contentStatuses') or []))
         nx = (j.get('links') or {}).get('next'); path = nx.replace('https://api.appstoreconnect.apple.com', '') if nx else None
     sys.exit(0)
+if ACTION == 'unsell':  # 판매 중지: TERR에 적은 나라(쉼표로 여럿)만 끈다
+    want = {x.strip().upper() for x in os.environ.get('TERR', '').split(',') if x.strip()} or sys.exit('TERR 없음')
+    aid = api('GET', f'/v1/apps/{APP}/appAvailabilityV2')['data']['id']; path = f'/v2/appAvailabilities/{aid}/territoryAvailabilities?limit=200&include=territory&fields[territoryAvailabilities]=available,territory'; hit = []
+    while path:
+        j = api('GET', path); hit += [(t['id'], t['relationships']['territory']['data']['id'], t['attributes'].get('available')) for t in j['data'] if t['relationships']['territory']['data']['id'] in want]
+        nx = (j.get('links') or {}).get('next'); path = nx.replace('https://api.appstoreconnect.apple.com', '') if nx else None
+    for tid, code, on in hit:
+        if on: api('PATCH', f'/v1/territoryAvailabilities/{tid}', {'data': {'type': 'territoryAvailabilities', 'id': tid, 'attributes': {'available': False}}})
+        print('끔' if on else '이미 꺼짐', code)
+    print('못 찾음', sorted(want - {h[1] for h in hit}) or '-'); time.sleep(5); show_avail(); sys.exit(0)
 if ACTION == 'meta':  # 상점 글 읽기: 앱 정보(이름·부제)와 최근 버전의 설명·키워드·새로운 기능
     for ai in api('GET', f'/v1/apps/{APP}/appInfos')['data']:
         print('APPINFO', ai['id'], ai['attributes'].get('state') or ai['attributes'].get('appStoreState'))

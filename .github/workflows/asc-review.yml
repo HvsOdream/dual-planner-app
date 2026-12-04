@@ -3,8 +3,9 @@ name: asc-review
 on:
   workflow_dispatch:
     inputs:
-      action: { description: 'status | swap | submit | store | release | sell | auto | territories | meta', required: true, default: 'status' }
+      action: { description: 'status | swap | submit | store | release | sell | unsell | auto | territories | meta', required: true, default: 'status' }
       build: { description: 'swap: 빌드 번호', required: false }
+      territory: { description: 'unsell: 나라 코드(쉼표로 여럿, 예 CHN)', required: false }
       version: { description: 'swap·auto: 버전', required: false, default: '1.0.1' }
 jobs:
   run:
@@ -16,6 +17,7 @@ jobs:
       ACTION: ${{ inputs.action }}
       BUILD: ${{ inputs.build }}
       VER: ${{ inputs.version }}
+      TERR: ${{ inputs.territory }}
     steps:
       - uses: actions/checkout@v4
       - run: pip install -q pyjwt cryptography && python tools/asc_review.py
