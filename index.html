@@ -2310,7 +2310,7 @@ function briefHtml(ds) {
   { const pk = (dayOf(ds).picks || []).map(rock).filter(r => r && !r._deleted && !r.done && !r.appt && !(r.checks && r.checks[ds])), yd = addDays(ds, -1), yn = r => (((D.days[yd] || {}).partNote || {})[r.id]) || '';
     const rank = r => r.due && r.due <= ds ? 0 : yn(r) ? 1 : r.due ? 2 : 3, onT = pk.filter(r => r.on && r.due === ds), top = b.gap && b.gapTop ? b.gapTop : pk.filter(r => !onT.includes(r)).sort((x, y) => rank(x) - rank(y) || ((x.due || '9') + (x.dueT || '99') < (y.due || '9') + (y.dueT || '99') ? -1 : 1))[0];
     const sh = t => { t = shortT(t); return t.length > 24 ? t.slice(0, 23) + '…' : t; };
-    const dtx = r => r.due ? (r.due === ds ? T('오늘') : r.due === addDays(ds, 1) ? T('내일') : md(r.due)) + (r.dueT ? ' ' + r.dueT : '') + (r.on ? '' : T('까지')) : '';
+    const dtx = r => { if (!r.due) return ''; const d = (r.due === ds ? T('오늘') : r.due === addDays(ds, 1) ? T('내일') : md(r.due)) + (r.dueT ? ' ' + r.dueT : ''); return r.on ? d : T('{d}까지', { d }); };
     if (onT.length) h += `<div class="bev" style="white-space:normal">${T('오늘 있는 일:')} ${onT.map(r => `'${esc(sh(r.title))}'${r.dueT ? ' ' + r.dueT : ''}`).join(', ')}</div>`;
     if (top && !(b.gap && b.gapTop)) h += `<div class="bev" style="white-space:normal">${T('오늘은')} <b>'${esc(sh(top.title))}'</b>${T('부터')}${dtx(top) ? ` · ${dtx(top)}` : ''}</div>`;
     if (top && yn(top)) h += `<div class="bev" style="white-space:normal;opacity:.85">${T('어제:')} ${esc(yn(top))}</div>`;

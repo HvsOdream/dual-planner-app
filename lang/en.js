@@ -367,7 +367,7 @@ window.DP_DICT = {
   "{a}{b}까지인": "due {a}{b}:",
   "{a}이 비어 있어요. {dw}'{a2}' 어때요": "{a} is free. How about {dw}'{a2}'?",
   "이 시간에": "Use this time",
-  "까지": "by",
+  "{d}까지": "by {d}",
   "오늘 있는 일:": "Today:",
   "오늘은": "Today:",
   "어제:": "Yesterday:",
