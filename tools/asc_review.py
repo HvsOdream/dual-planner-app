@@ -58,18 +58,32 @@ if ACTION == 'auto':  # 심사를 통과하면 바로 스토어에 나가게 한
     v = next((x for x in versions() if x[1] == VER), None) or sys.exit(f'no version {VER}')
     api('PATCH', f'/v1/appStoreVersions/{v[0]}', {'data': {'type': 'appStoreVersions', 'id': v[0], 'attributes': {'releaseType': 'AFTER_APPROVAL'}}})
     print('--- 바꾼 뒤'); show(); sys.exit(0)
-if ACTION == 'submit':  # 새 버전을 만들고(없으면) 「새로운 기능」을 채운 뒤 아래 swap 길로 빌드를 붙여 심사에 낸다(수동 출시)
-    NEW = {'ko': '• Claude 커넥터 목록에서 「연결」 한 번으로 AI 비서를 연결해요.\n• 시작할 때 아침 알림을 켤지 물어봐요.\n• 자잘한 문구를 다듬었어요.',
-           'en': '• Connect your AI assistant in one tap from the Claude connector directory.\n• Setup now asks whether to turn on the morning alert.\n• Small wording fixes.',
-           'zh-Hans': '• 在 Claude 连接器目录中点一下“连接”即可连上 AI 助手。\n• 开始设置时会询问是否打开早晨提醒。\n• 修饰了一些文字。',
-           'zh-Hant': '• 在 Claude 連接器目錄中點一下「連接」即可連上 AI 助理。\n• 開始設定時會詢問是否開啟早晨提醒。\n• 修飾了一些文字。'}
+def store():  # docs/store-text.json의 언어별 상점 글을 앱 정보(이름·부제·개인정보 URL)와 VER 버전(설명·키워드·홍보 문구·새로운 기능)에 적는다. 없는 언어는 만든다
+    S = {k: x for k, x in json.load(open(os.path.join(os.path.dirname(__file__), '..', 'docs', 'store-text.json'), encoding='utf-8')).items() if k != '_'}
+    v = next((x for x in versions() if x[1] == VER), None) or sys.exit(f'no version {VER}')
+    info = [ai for ai in api('GET', f'/v1/apps/{APP}/appInfos')['data'] if (ai['attributes'].get('state') or ai['attributes'].get('appStoreState')) not in ('READY_FOR_DISTRIBUTION', 'READY_FOR_SALE')]
+    for ai in info[:1]:
+        have = {L['attributes']['locale']: L['id'] for L in api('GET', f"/v1/appInfos/{ai['id']}/appInfoLocalizations?limit=50")['data']}
+        for loc, x in S.items():
+            at = {'name': x['name'], 'subtitle': x['subtitle'], 'privacyPolicyUrl': x['privacyPolicyUrl']}
+            if loc in have: api('PATCH', f'/v1/appInfoLocalizations/{have[loc]}', {'data': {'type': 'appInfoLocalizations', 'id': have[loc], 'attributes': at}})
+            else: api('POST', '/v1/appInfoLocalizations', {'data': {'type': 'appInfoLocalizations', 'attributes': {'locale': loc, **at}, 'relationships': {'appInfo': {'data': {'type': 'appInfos', 'id': ai['id']}}}}})
+            print('앱 정보', loc, '고침' if loc in have else '만듦')
+    if not info: print('고칠 수 있는 앱 정보 없음(이름·부제는 새 버전을 만든 뒤에 바뀜)')
+    have = {L['attributes']['locale']: L['id'] for L in api('GET', f'/v1/appStoreVersions/{v[0]}/appStoreVersionLocalizations?limit=50')['data']}
+    for loc, x in S.items():
+        at = {k: x[k] for k in ('description', 'keywords', 'promotionalText', 'whatsNew')}
+        if loc in have: api('PATCH', f'/v1/appStoreVersionLocalizations/{have[loc]}', {'data': {'type': 'appStoreVersionLocalizations', 'id': have[loc], 'attributes': at}})
+        else:
+            api('POST', '/v1/appStoreVersionLocalizations', {'data': {'type': 'appStoreVersionLocalizations', 'attributes': {'locale': loc, **at}, 'relationships': {'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': v[0]}}}}})
+        print('버전 글', VER, loc, '고침' if loc in have else '만듦')
+if ACTION == 'store': store(); sys.exit(0)
+if ACTION == 'submit':  # 새 버전을 만들고(없으면) docs/store-text.json의 상점 글을 적은 뒤 아래 swap 길로 빌드를 붙여 심사에 낸다(수동 출시)
     v = next((x for x in versions() if x[1] == VER), None)
     if not v:
         api('POST', '/v1/appStoreVersions', {'data': {'type': 'appStoreVersions', 'attributes': {'platform': 'IOS', 'versionString': VER, 'releaseType': 'MANUAL'}, 'relationships': {'app': {'data': {'type': 'apps', 'id': APP}}}}}); time.sleep(5)
-        v = next((x for x in versions() if x[1] == VER), None); print('버전 만듦', VER)
-    for L in api('GET', f'/v1/appStoreVersions/{v[0]}/appStoreVersionLocalizations?limit=50')['data']:
-        loc = L['attributes']['locale']; t = NEW.get(loc) or NEW.get(loc.split('-')[0]) or NEW['en']
-        api('PATCH', f"/v1/appStoreVersionLocalizations/{L['id']}", {'data': {'type': 'appStoreVersionLocalizations', 'id': L['id'], 'attributes': {'whatsNew': t}}}); print('새로운 기능', loc)
+        print('버전 만듦', VER)
+    store()
     ACTION = 'swap'
 if ACTION != 'swap': sys.exit(0)
 v = next((x for x in versions() if x[1] == VER), None)
