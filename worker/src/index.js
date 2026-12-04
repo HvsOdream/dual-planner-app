@@ -295,15 +295,19 @@ async function adminStats(req, env) {
   const admins = String(env.ADMIN_EMAILS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
   if (!claims.email || !claims.email_verified || !admins.includes(String(claims.email).toLowerCase())) return json({ error: 'not admin' }, 403);
   const acctKeys = await kvKeys(env, 'a:', 2000), userKeys = await kvKeys(env, 'u:', 5000), fbKeys = await kvKeys(env, 'f:', 5000);
-  const bound = new Set(), accounts = [];
+  const bound = new Set(), accounts = [], seen = new Map();
   for (const k of acctKeys) {
     const a = JSON.parse(await env.PLANNER.get(k) || 'null'); if (!a) continue; bound.add(a.token);
     const S = JSON.parse(await env.PLANNER.get('u:' + a.token) || 'null') || {};
     const rocks = (S.rocks || []).filter(r => r && !r._deleted);
+    seen.set(a.token, { who: a.email || a.name || '', S });
     accounts.push({ provider: a.provider, email: a.email || '', name: a.name || '', created: a.created || '', lastActive: S._modified || '', items: rocks.length, done: rocks.filter(r => r.done).length, days: Object.keys(S.days || {}).length, agent: S.agent ? { name: S.agent.name || '', at: S.agent.at || '' } : null, vols: (S.vols || []).filter(v => v && !v._deleted).length });
   }
   accounts.sort((x, y) => (y.created || '').localeCompare(x.created || ''));
   let stats = null; if (env.STATS) { try { stats = await statsCall(env, { op: 'stats', days: Number(body.days) || 30, login: !!body.login, dev: !!body.dev }); } catch (e) { stats = { error: String(e && e.message || e) }; } }
+  // 리더보드에 플래너 숫자를 붙이고, 플래너 열쇠는 앞 여섯 글자만 남긴다(내용은 보내지 않는다)
+  if (stats && Array.isArray(stats.board)) { for (const x of stats.board) { const k = seen.get(x.id), S = k ? k.S : (JSON.parse(await env.PLANNER.get('u:' + x.id) || 'null') || {}); const rocks = (S.rocks || []).filter(r => r && !r._deleted);
+    x.who = (k && k.who) || x.id.slice(0, 6); x.items = rocks.length; x.done = rocks.filter(r => r.done).length; x.agent = S.agent && !S.agent.off ? { name: S.agent.name || '', at: S.agent.at || '' } : null; delete x.id; } }
   return json({ now: new Date().toISOString(), accounts, planners: userKeys.length, anonymous: userKeys.filter(k => !bound.has(k.slice(2))).length, feedback: fbKeys.length, admin: claims.email, stats });
 }
 
@@ -1070,7 +1074,17 @@ export class StatsStore {
     const errs = this.sql.exec("SELECT code, COUNT(*) c FROM pay WHERE r NOT IN ('ok','canceled','pending') AND (? = 1 OR dev = 0) GROUP BY code ORDER BY c DESC LIMIT 8", b.dev ? 1 : 0).toArray();
     const paySum = { bought: every.filter(t => t.s.buy).length, trial: every.filter(t => !t.s.buy && dayAdd(t.first, 30) >= td).length, lapsed: every.filter(t => !t.s.buy && dayAdd(t.first, 30) < td).length, results: payCount, errors: errs };
     const opinions = this.sql.exec('SELECT at, tok, text, ver, plat, day, email, log FROM opinion ORDER BY n DESC LIMIT 100').toArray().map(o => ({ at: o.at, who: o.email || o.tok.slice(0, 6), text: o.text, ver: o.ver, plat: o.plat, day: o.day, log: o.log }));
-    return { today: td, from, total: T.length, hiddenDev: all.filter(t => t.dev).length, funnel, cohorts, diff: { stay: side(S), left: side(L) }, pay: paySum, pays, opinions };
+    // 모니터링: 최근 14일 날짜별 새로 연 사람·쓴 사람, 지난 7일 쓴 사람의 버전·언어·연결 비율
+    const rows = this.sql.exec('SELECT id, first, last, acct, dev, d FROM trace').toArray().filter(r => b.dev || !r.dev).map(r => Object.assign({ id: r.id, first: r.first, last: r.last, acct: r.acct, dev: r.dev }, JSON.parse(r.d)));
+    const series = [...Array(14)].map((_, i) => { const x = dayAdd(td, i - 13); return { day: x, fresh: rows.filter(t => t.first === x).length, active: rows.filter(t => (t.days || []).includes(x)).length }; });
+    const w7 = dayAdd(td, -6), w14 = dayAdd(td, -13), A7 = rows.filter(t => (t.days || []).some(x => x >= w7));
+    const dist = k => { const m = {}; A7.forEach(t => { const v = t[k] || '?'; m[v] = (m[v] || 0) + 1; }); return Object.entries(m).sort((x, y) => y[1] - x[1]).slice(0, 8); };
+    const monitor = { series, all: rows.length, active7: A7.length, agent7: A7.filter(t => t.f && t.f.a).length, notify7: A7.filter(t => t.f && t.f.n).length, cal7: A7.filter(t => t.f && t.f.c).length, ver: dist('ver'), lang: dist('lang'), plat: dist('plat') };
+    // 리더보드: 지난 14일에 쓴 날이 많은 순(같으면 이어 쓴 날, 전체 쓴 날 순)
+    const streak = t => { let n = 0, x = t.days.includes(td) ? td : dayAdd(td, -1); while (t.days.includes(x)) { n++; x = dayAdd(x, -1); } return n; };
+    const board = rows.map(t => ({ id: t.id, first: t.first, last: t.last, d14: (t.days || []).filter(x => x >= w14).length, total: (t.days || []).length, streak: streak(t), ver: t.ver || '', plat: t.plat || '', lang: t.lang || '', f: t.f || {}, acct: t.acct, dev: t.dev, buy: !!(t.s && t.s.buy) }))
+      .filter(x => x.d14).sort((x, y) => y.d14 - x.d14 || y.streak - x.streak || y.total - x.total).slice(0, 30);
+    return { today: td, from, total: T.length, hiddenDev: all.filter(t => t.dev).length, funnel, cohorts, diff: { stay: side(S), left: side(L) }, pay: paySum, pays, opinions, monitor, board };
   }
 }
 const statsCall = (env, body) => env.STATS.get(env.STATS.idFromName('v1')).fetch('https://stats/', { method: 'POST', body: JSON.stringify(body) }).then(r => r.json());

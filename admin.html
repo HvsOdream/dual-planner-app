@@ -66,7 +66,7 @@ td.c { text-align:center; font-variant-numeric:tabular-nums; }
 </main>
 <script>
 'use strict';
-const API = 'https://dual-planner-api.withsky0.workers.dev';
+const API = 'https://api.contenthibi.com';
 let cred = null, opt = { days: 30, login: false, dev: false };
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
@@ -120,6 +120,34 @@ function statsHtml(S) {
   h += `<h2>받은 의견 ${S.opinions.length}</h2><div class="wrap">${S.opinions.map(o => `<div class="op"><div class="m">${day(o.at)} · ${esc(o.who)} · ${esc(o.plat)} ${esc(o.ver)}${o.day ? ' · ' + o.day + '일째' : ''}</div><div class="t">${esc(o.text)}</div>${o.log ? `<pre>${esc(o.log)}</pre>` : ''}</div>`).join('') || '<div class="op muted">아직 받은 의견이 없어요</div>'}</div>`;
   return h;
 }
+function monitorHtml(S) {
+  const M = S && S.monitor; if (!M) return '';
+  const D = M.series, t = D[13], y = D[12], max = Math.max(1, ...D.map(x => x.active)), pc = n => M.active7 ? Math.round(n / M.active7 * 100) + '%' : '–';
+  const up = (a, b) => a === b ? '' : ` <small style="font-size:12px;font-weight:600;color:${a > b ? 'var(--check)' : 'var(--muted)'}">${a > b ? '▲' : '▼'}${Math.abs(a - b)}</small>`;
+  const chips = L => L.map(([k, n]) => `<span class="tag" style="margin-right:4px">${esc(k)} · ${n}</span>`).join('') || '<span class="muted">–</span>';
+  return `<div class="hd"><h2>지금 · ${S.today.slice(5)} 기준</h2><div class="seg"><button class="${auto ? 'on' : ''}" onclick="setAuto(!auto)">1분마다 새로 고침</button></div></div>
+  <div class="kpis"><div class="kpi"><b>${t.fresh}${up(t.fresh, y.fresh)}</b><span>오늘 처음 연 사람 · 어제 ${y.fresh}</span></div><div class="kpi"><b>${t.active}${up(t.active, y.active)}</b><span>오늘 쓴 사람 · 어제 ${y.active}</span></div>
+    <div class="kpi"><b>${M.active7}</b><span>7일 안에 쓴 사람 · 전체 ${M.all}</span></div><div class="kpi"><b>${pc(M.agent7)}</b><span>그중 AI 비서 연결 · ${M.agent7}명</span></div>
+    <div class="kpi"><b>${pc(M.notify7)}</b><span>그중 알림 켬 · ${M.notify7}명</span></div><div class="kpi"><b>${pc(M.cal7)}</b><span>그중 캘린더 연결 · ${M.cal7}명</span></div></div>
+  <h2>날마다 쓴 사람 · 14일</h2>
+  <div class="bars">${D.map((x, i) => `<i class="${x.active ? '' : 'z'} ${i === 13 ? 'td' : ''}" style="height:${x.active ? Math.max(6, x.active / max * 100) : 2}%" title="${x.day} · 쓴 사람 ${x.active} · 처음 연 사람 ${x.fresh}"></i>`).join('')}</div>
+  <div class="axis">${D.map((x, i) => `<span style="flex:1;text-align:center">${x.active}${x.fresh ? '<br>+' + x.fresh : '<br>&nbsp;'}</span>`).join('')}</div>
+  <div class="note">막대와 윗줄 숫자는 그날 쓴 사람, 아랫줄 +는 그날 처음 연 사람이에요. ${D[0].day.slice(5)} ~ 오늘.</div>
+  <div class="card" style="margin-top:10px;font-size:13px;line-height:2">7일 안에 쓴 사람의 <b>버전</b> ${chips(M.ver)}<br><b>언어</b> ${chips(M.lang)}<br><b>기기</b> ${chips(M.plat)}</div>`;
+}
+function boardHtml(S) {
+  const B = S && S.board; if (!B) return '';
+  const yes = v => v ? '<span class="on">●</span>' : '<span class="muted">·</span>';
+  return `<h2>리더보드 · 지난 14일에 많이 쓴 순 ${B.length}</h2><div class="wrap"><table>
+    <tr><th>#</th><th>누구</th><th>14일 중</th><th>이어서</th><th>전체</th><th>처음 연 날</th><th>마지막</th><th>할 일</th><th>끝낸 것</th><th>비서</th><th>알림</th><th>캘린더</th><th>속지</th><th>버전</th><th>언어</th></tr>
+    ${B.map((x, i) => `<tr><td class="n">${i + 1}</td><td>${esc(x.who)}${x.acct ? '' : ' <span class="tag">로그인 안 함</span>'}${x.dev ? ' <span class="tag">개발</span>' : ''}</td>
+      <td class="n"><b>${x.d14}</b>일</td><td class="n">${x.streak ? x.streak + '일' : '–'}</td><td class="n">${x.total}일</td><td>${x.first.slice(5)}</td><td>${x.last === S.today ? '<span class="on">오늘</span>' : x.last.slice(5)}</td>
+      <td class="n">${x.items}</td><td class="n">${x.done}</td><td>${x.agent ? `<span class="on">${esc(x.agent.name || '연결')}</span> <span class="muted">${ago(x.agent.at)}</span>` : '<span class="muted">-</span>'}</td>
+      <td class="c">${yes(x.f.n)}</td><td class="c">${yes(x.f.c)}</td><td class="c">${yes(x.buy)}</td><td>${esc(x.ver)}</td><td>${esc(x.lang)}</td></tr>`).join('') || '<tr><td colspan="15" class="muted">지난 14일에 쓴 사람이 아직 없어요</td></tr>'}
+  </table></div><div class="note">「이어서」는 오늘(또는 어제)까지 하루도 안 빠지고 쓴 날 수예요. 로그인하지 않은 플래너는 열쇠 앞 여섯 글자로만 보여요. 플래너에 적은 내용은 여기로 오지 않아요.</div>`;
+}
+let auto = false, autoT = 0;
+function setAuto(v) { auto = v; clearInterval(autoT); if (v) autoT = setInterval(load, 60000); load(); }
 function render(d) {
   $('who').textContent = d.admin; $('reload').style.display = '';
   const A = d.accounts, now = Date.now(), wk = now - 7 * 86400000;
@@ -131,7 +159,7 @@ function render(d) {
   const days = [...Array(30)].map((_, i) => { const t = new Date(now - (29 - i) * 86400000); return t.toISOString().slice(0, 10); });
   const cnt = Object.fromEntries(days.map(x => [x, 0])); A.forEach(a => { const k = day(a.created); if (k in cnt) cnt[k]++; });
   const max = Math.max(1, ...Object.values(cnt));
-  let h = `<div class="kpis">
+  let h = `${monitorHtml(d.stats)}${boardHtml(d.stats)}<h2>계정</h2><div class="kpis">
     <div class="kpi"><b>${A.length}</b><span>계정 · Apple ${apple} / Google ${A.length - apple}</span></div>
     <div class="kpi"><b>${newWeek}</b><span>이번 7일 가입</span></div>
     <div class="kpi"><b>${active7}</b><span>7일 안에 쓴 계정</span></div>
