@@ -1,11 +1,11 @@
 name: asc-review
-# 손으로만 돌린다: 심사 상태 보기(status) / 심사 대기 빌드 바꿔 다시 제출(swap) / 통과한 버전 출시(release) / 판매 재개(sell)
+# 손으로만 돌린다: 심사 상태 보기(status) / 심사 대기 빌드 바꿔 다시 제출(swap) / 통과한 버전 출시(release) / 판매 재개(sell) / 통과하면 바로 출시(auto, version 필요)
 on:
   workflow_dispatch:
     inputs:
-      action: { description: 'status | swap | submit | release | sell', required: true, default: 'status' }
+      action: { description: 'status | swap | submit | release | sell | auto', required: true, default: 'status' }
       build: { description: 'swap: 빌드 번호', required: false }
-      version: { description: 'swap: 버전', required: false, default: '1.0.1' }
+      version: { description: 'swap·auto: 버전', required: false, default: '1.0.1' }
 jobs:
   run:
     runs-on: ubuntu-latest

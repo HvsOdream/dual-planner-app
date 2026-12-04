@@ -40,6 +40,10 @@ if ACTION == 'sell':  # 판매 재개: 꺼 둔 나라를 다시 켠다
     off = [x for x in avail() if not x[1]]; print('켤 나라', len(off))
     for tid, _, _ in off: api('PATCH', f'/v1/territoryAvailabilities/{tid}', {'data': {'type': 'territoryAvailabilities', 'id': tid, 'attributes': {'available': True}}})
     time.sleep(8); print('--- 판매 재개 뒤'); show(); show_avail(); sys.exit(0)
+if ACTION == 'auto':  # 심사를 통과하면 바로 스토어에 나가게 한다(자동 출시). swap을 다시 돌리면 수동으로 돌아간다
+    v = next((x for x in versions() if x[1] == VER), None) or sys.exit(f'no version {VER}')
+    api('PATCH', f'/v1/appStoreVersions/{v[0]}', {'data': {'type': 'appStoreVersions', 'id': v[0], 'attributes': {'releaseType': 'AFTER_APPROVAL'}}})
+    print('--- 바꾼 뒤'); show(); sys.exit(0)
 if ACTION == 'submit':  # 새 버전을 만들고(없으면) 「새로운 기능」을 채운 뒤 아래 swap 길로 빌드를 붙여 심사에 낸다(수동 출시)
     NEW = {'ko': '• Claude 커넥터 목록에서 「연결」 한 번으로 AI 비서를 연결해요.\n• 시작할 때 아침 알림을 켤지 물어봐요.\n• 자잘한 문구를 다듬었어요.',
            'en': '• Connect your AI assistant in one tap from the Claude connector directory.\n• Setup now asks whether to turn on the morning alert.\n• Small wording fixes.',
