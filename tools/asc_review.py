@@ -88,6 +88,33 @@ def store():  # docs/store-text.json의 언어별 상점 글을 앱 정보(이�
             api('POST', '/v1/appStoreVersionLocalizations', {'data': {'type': 'appStoreVersionLocalizations', 'attributes': {'locale': loc, **at}, 'relationships': {'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': v[0]}}}}})
         print('버전 글', VER, loc, '고침' if loc in have else '만듦')
 if ACTION == 'store': store(); sys.exit(0)
+def shots():  # brand/store의 아이폰 스크린샷(iphone63-*.jpg)을 VER 버전의 언어마다 올린다. 한국어는 brand/store, 그 밖은 brand/store/<언어>. 패드 칸은 건드리지 않는다(없는 언어는 한국어 것이 보인다)
+    import hashlib, glob
+    root = os.path.join(os.path.dirname(__file__), '..', 'brand', 'store'); DIR = {'ko': '', 'en-US': 'en', 'zh-Hans': 'zh-Hans', 'zh-Hant': 'zh-Hant'}
+    v = next((x for x in versions() if x[1] == VER), None) or sys.exit(f'no version {VER}')
+    locs = {L['attributes']['locale']: L['id'] for L in api('GET', f'/v1/appStoreVersions/{v[0]}/appStoreVersionLocalizations?limit=50')['data']}
+    sets = lambda lid: {x['attributes']['screenshotDisplayType']: x['id'] for x in api('GET', f'/v1/appStoreVersionLocalizations/{lid}/appScreenshotSets?limit=50')['data']}
+    typ = next((t for t in sets(locs['ko']) if 'IPHONE' in t), 'APP_IPHONE_67'); print('아이폰 칸', typ)
+    for loc, sub in DIR.items():
+        if loc not in locs: print('언어 없음', loc); continue
+        files = sorted(glob.glob(os.path.join(root, sub, 'iphone63-*.jpg'))) or sys.exit(f'no files {loc}')
+        sid = sets(locs[loc]).get(typ) or api('POST', '/v1/appScreenshotSets', {'data': {'type': 'appScreenshotSets', 'attributes': {'screenshotDisplayType': typ}, 'relationships': {'appStoreVersionLocalization': {'data': {'type': 'appStoreVersionLocalizations', 'id': locs[loc]}}}}})['data']['id']
+        for old in api('GET', f'/v1/appScreenshotSets/{sid}/appScreenshots?limit=20')['data']: api('DELETE', f"/v1/appScreenshots/{old['id']}")
+        for f in files:
+            data = open(f, 'rb').read()
+            r = api('POST', '/v1/appScreenshots', {'data': {'type': 'appScreenshots', 'attributes': {'fileName': os.path.basename(f), 'fileSize': len(data)}, 'relationships': {'appScreenshotSet': {'data': {'type': 'appScreenshotSets', 'id': sid}}}}})['data']
+            for op in r['attributes']['uploadOperations']:
+                q = urllib.request.Request(op['url'], method=op['method'], data=data[op['offset']:op['offset'] + op['length']], headers={h['name']: h['value'] for h in op['requestHeaders']}); urllib.request.urlopen(q).read()
+            api('PATCH', f"/v1/appScreenshots/{r['id']}", {'data': {'type': 'appScreenshots', 'id': r['id'], 'attributes': {'uploaded': True, 'sourceFileChecksum': hashlib.md5(data).hexdigest()}}})
+        print('스크린샷', loc, len(files), '장')
+    time.sleep(40)
+    for loc, lid in locs.items():
+        for t, sid in sets(lid).items(): print('확인', loc, t, [x['attributes']['assetDeliveryState']['state'] for x in api('GET', f'/v1/appScreenshotSets/{sid}/appScreenshots?limit=20')['data']])
+def mkver():
+    if not next((x for x in versions() if x[1] == VER), None):
+        api('POST', '/v1/appStoreVersions', {'data': {'type': 'appStoreVersions', 'attributes': {'platform': 'IOS', 'versionString': VER, 'releaseType': 'MANUAL'}, 'relationships': {'app': {'data': {'type': 'apps', 'id': APP}}}}}); time.sleep(5); print('버전 만듦', VER)
+if ACTION == 'shots': shots(); sys.exit(0)
+if ACTION == 'prepare': mkver(); store(); shots(); sys.exit(0)  # 심사에 내지 않고 버전·상점 글·스크린샷만 준비
 if ACTION == 'submit':  # 새 버전을 만들고(없으면) docs/store-text.json의 상점 글을 적은 뒤 아래 swap 길로 빌드를 붙여 심사에 낸다(수동 출시)
     v = next((x for x in versions() if x[1] == VER), None)
     if not v:
