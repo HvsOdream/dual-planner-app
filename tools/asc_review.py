@@ -130,15 +130,16 @@ if v[2] == 'IN_REVIEW': print('지금 심사 중이라 건드리지 않음'); sy
 if v[2] not in ('WAITING_FOR_REVIEW', 'PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'READY_FOR_REVIEW', 'REJECTED', 'METADATA_REJECTED'): print('바꿀 수 없는 상태', v[2]); sys.exit(1)
 bj = api('GET', f'/v1/builds?filter[app]={APP}&filter[version]={BUILD}&filter[preReleaseVersion.version]={VER}&limit=1')['data']
 if not bj or bj[0]['attributes'].get('processingState') != 'VALID': print('빌드가 준비되지 않음', BUILD); sys.exit(1)
+draft = next((sid for sid, st in subs() if st == 'READY_FOR_REVIEW' and not api('GET', f'/v1/reviewSubmissions/{sid}/items?limit=5')['data']), None)  # 앞선 실패로 남은 빈 제출은 취소가 안 되니 그대로 이어 쓴다
 for sid, st in subs():
-    if st in ('WAITING_FOR_REVIEW', 'READY_FOR_REVIEW', 'UNRESOLVED_ISSUES'): api('PATCH', f'/v1/reviewSubmissions/{sid}', {'data': {'type': 'reviewSubmissions', 'id': sid, 'attributes': {'canceled': True}}}); print('취소', st)
+    if sid != draft and st in ('WAITING_FOR_REVIEW', 'READY_FOR_REVIEW', 'UNRESOLVED_ISSUES'): api('PATCH', f'/v1/reviewSubmissions/{sid}', {'data': {'type': 'reviewSubmissions', 'id': sid, 'attributes': {'canceled': True}}}); print('취소', st)
 for _ in range(40):
-    if not subs(): break
+    if not [x for x in subs() if x[0] != draft]: break
     time.sleep(6)
 else: print('취소가 끝나지 않음'); show(); sys.exit(1)
 api('PATCH', f'/v1/appStoreVersions/{v[0]}/relationships/build', {'data': {'type': 'builds', 'id': bj[0]['id']}})
 if v[3] != 'MANUAL': api('PATCH', f'/v1/appStoreVersions/{v[0]}', {'data': {'type': 'appStoreVersions', 'id': v[0], 'attributes': {'releaseType': 'MANUAL'}}})
-s = api('POST', '/v1/reviewSubmissions', {'data': {'type': 'reviewSubmissions', 'attributes': {'platform': 'IOS'}, 'relationships': {'app': {'data': {'type': 'apps', 'id': APP}}}}})['data']['id']
+s = draft or api('POST', '/v1/reviewSubmissions', {'data': {'type': 'reviewSubmissions', 'attributes': {'platform': 'IOS'}, 'relationships': {'app': {'data': {'type': 'apps', 'id': APP}}}}})['data']['id']
 api('POST', '/v1/reviewSubmissionItems', {'data': {'type': 'reviewSubmissionItems', 'relationships': {'reviewSubmission': {'data': {'type': 'reviewSubmissions', 'id': s}}, 'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': v[0]}}}}})
 api('PATCH', f'/v1/reviewSubmissions/{s}', {'data': {'type': 'reviewSubmissions', 'id': s, 'attributes': {'submitted': True}}})
 time.sleep(8); print('--- 제출 뒤'); show()
