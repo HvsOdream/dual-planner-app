@@ -48,19 +48,22 @@ PB="/usr/libexec/PlistBuddy -c"
 set_plist() { $PB "Delete :$1" "$PLIST" 2>/dev/null || true; $PB "Add :$1 $2 $3" "$PLIST"; }
 set_plist CFBundleDisplayName string "DUAL"
 set_plist ITSAppUsesNonExemptEncryption bool false
-# 상점의 「언어」 표시: 지금 앱 화면은 한국어뿐이다(영어·중국어를 켜면 여기에 더한다)
+# 상점의 「언어」 표시와 iOS 설정의 앱별 언어 칸: 한국어·영어·중국어 간체·번체(1.0.3에서 켬)
 set_plist CFBundleDevelopmentRegion string ko
 $PB "Delete :CFBundleLocalizations" "$PLIST" 2>/dev/null || true
 $PB "Add :CFBundleLocalizations array" "$PLIST"
 $PB "Add :CFBundleLocalizations:0 string ko" "$PLIST"
+$PB "Add :CFBundleLocalizations:1 string en" "$PLIST"
+$PB "Add :CFBundleLocalizations:2 string zh-Hans" "$PLIST"
+$PB "Add :CFBundleLocalizations:3 string zh-Hant" "$PLIST"
 sed -i '' -E 's/developmentRegion = en;/developmentRegion = ko;/' ios/App/App.xcodeproj/project.pbxproj
 set_plist UIRequiresFullScreen bool false
 set_plist UIStatusBarStyle string UIStatusBarStyleDarkContent
 set_plist UIViewControllerBasedStatusBarAppearance bool true
-set_plist NSCalendarsFullAccessUsageDescription string "오늘 일정을 플래너 맨 위 일정 칸에 보여 줘요"
-set_plist NSCalendarsUsageDescription string "오늘 일정을 플래너 맨 위 일정 칸에 보여 줘요"
-set_plist NSCameraUsageDescription string "오늘 사진 한 장을 찍어 그날 기록에 붙여요"
-set_plist NSPhotoLibraryUsageDescription string "앨범에서 고른 사진을 그날 기록에 붙여요"
+set_plist NSCalendarsFullAccessUsageDescription string "오늘 일정을 플래너 맨 위 일정 칸에 보여 줘요 · Shows your events for today at the top of the planner"
+set_plist NSCalendarsUsageDescription string "오늘 일정을 플래너 맨 위 일정 칸에 보여 줘요 · Shows your events for today at the top of the planner"
+set_plist NSCameraUsageDescription string "오늘 사진 한 장을 찍어 그날 기록에 붙여요 · Takes one photo to attach to the record of the day"
+set_plist NSPhotoLibraryUsageDescription string "앨범에서 고른 사진을 그날 기록에 붙여요 · Attaches a photo you pick to the record of the day"
 # 위젯의 「적기」가 앱을 여는 주소(dualplanner://write)
 $PB "Delete :CFBundleURLTypes" "$PLIST" 2>/dev/null || true
 $PB "Add :CFBundleURLTypes array" "$PLIST"

@@ -36,7 +36,7 @@ function seed(LONG) {
 }
 
 async function ui(browser, label, ctxOpts) {
-  const ctx = await browser.newContext(Object.assign({ timezoneId: 'Asia/Seoul' }, ctxOpts)), pg = await ctx.newPage();
+  const ctx = await browser.newContext(Object.assign({ timezoneId: 'Asia/Seoul', locale: 'ko-KR' }, ctxOpts)), pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('dialog', d => d.accept());
   // 점검은 바깥으로 아무것도 보내지 않는다(실제 서버에 시험 데이터가 쌓이면 안 된다)
   await ctx.route('**/*', r => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
@@ -500,7 +500,7 @@ async function lang(browser) {
     C('한국어: 날짜 읽기·표기는 그대로(11/20 = 11월 20일)', await pg.evaluate(() => { const y = Number(today().slice(0, 4)), a = parseDue('보고서 11/20까지'); return md('2026-12-13') === '12/13' && kDate('2026-12-13') === '12월 13일' && ymLabel(2026, 11) === '2026년 11월' && dTag(3) === 'D-3' && mdw('2026-12-13') === '12/13 일' && a && a.due.slice(5) === '11-20' && won(22000) === '22,000원' && BUCKETS[0][1] === 'A 급함·중요'; }));
     C('한국어: 감싼 뒤에도 문장 앞 글자가 그대로다(· 와 「 」)', await pg.evaluate(() => { go('memo'); const a = /W\d+ · \d+장/.test(document.body.innerText) || !memoEntries().length; return a && T('「{nm}」로 묶었어요', { nm: '가' }) === '「가」로 묶었어요' && T('B {n}개를 A로 올렸어요', { n: 2 }) === 'B 2개를 A로 올렸어요' && document.getElementById('loginFine').textContent.includes('이용약관과 개인정보처리방침에 동의하게 돼요'); }));
     C('기기 언어 읽기: 번체·간체·영어를 가린다', (await pg.evaluate(() => ['zh-TW', 'zh-HK', 'zh-Hant-TW', 'zh-CN', 'zh', 'en-US', 'ko-KR', 'ja-JP'].map(DP_norm).join(','))) === 'zh-Hant,zh-Hant,zh-Hant,zh-Hans,zh-Hans,en,ko,');
-    C('번역을 켜기 전에는 기기 언어가 달라도 한국어', await pg.evaluate(() => window.DP_LANG_ON === false));
+    C('번역이 켜져 있다(기기가 한국어면 한국어)', await pg.evaluate(() => window.DP_LANG_ON === true && LANG === 'ko'));
     await ctx.close(); }
   { const { ctx, pg, errs } = await open('?lang=en');
     C('영어: 탭과 메뉴 첫 화면이 바뀐다', (await tabs(pg)) === 'Today|To-do|Notes|Calendar|Menu' && await pg.evaluate(() => { moreSec = ''; go('more'); const t = document.getElementById('moreIdx').textContent; return /Assistant/.test(t) && /Cover/.test(t) && /Leather/.test(t) && document.documentElement.lang === 'en'; }), await tabs(pg));
@@ -512,12 +512,15 @@ async function lang(browser) {
     C('영어: 약관·방침 링크는 영어판을 연다', await pg.evaluate(() => { go('more'); openSec('legal'); const a = document.querySelector('.msec[data-sec="legal"] a'); a.addEventListener('click', e => e.preventDefault()); a.click(); return a.getAttribute('href') === 'legal/terms.en.html'; }) && fs.existsSync(path.join(ROOT, 'legal/terms.en.html')) && fs.existsSync(path.join(ROOT, 'legal/privacy.en.html')));
     C('영어: 아직 옮기지 않은 화면도 오류 없이 뜬다', await pg.evaluate(() => { go('today'); go('week'); go('memo'); go('review'); return true; }) && !errs.length, errs);
     await ctx.close(); }
+  for (const L of ['zh-Hans', 'zh-Hant']) { const { ctx, pg } = await open('?lang=' + L);
+    C(L + ': 약관·방침 링크는 그 언어판을 연다', await pg.evaluate(() => { go('more'); openSec('legal'); return [...document.querySelectorAll('.msec[data-sec="legal"] a')].map(a => { a.addEventListener('click', e => e.preventDefault()); a.click(); return a.getAttribute('href'); }).join(','); }) === `legal/terms.${L}.html,legal/privacy.${L}.html` && ['terms', 'privacy'].every(n => fs.existsSync(path.join(ROOT, `legal/${n}.${L}.html`))));
+    await ctx.close(); }
   for (const [q, want] of [['?lang=zh-Hans', '今天|待办|备忘|日历|菜单'], ['?lang=zh-TW', '今天|待辦|備忘|月曆|選單']]) { const { ctx, pg, errs } = await open(q); C(q + ' 탭 이름', (await tabs(pg)) === want && !errs.length, [await tabs(pg), errs]); await ctx.close(); }
 }
 
 // 처음 켠 기기: 소개 네 장 → 쏟아 적기 → 「오늘 할 것」 짚기. 씨앗 데이터 없이 연다
 async function firstRun(browser) {
-  const ctx = await browser.newContext(Object.assign({ timezoneId: 'Asia/Seoul' }, devices['iPhone 14'])), pg = await ctx.newPage();
+  const ctx = await browser.newContext(Object.assign({ timezoneId: 'Asia/Seoul', locale: 'ko-KR' }, devices['iPhone 14'])), pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', e => errs.push(e.message));
   await ctx.route('**/*', r => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
   await pg.clock.install({ time: new Date(new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10) + 'T12:00:00+09:00') }); // 밤 9시 반 뒤에 돌려도 첫날 낮 화면으로 본다(밤에는 「오늘 닫기」가 먼저 떠서 쏟아 적기 칸이 가려진다)
