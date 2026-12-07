@@ -80,9 +80,10 @@ def store():  # docs/store-text.json의 언어별 상점 글을 앱 정보(이�
             else: api('POST', '/v1/appInfoLocalizations', {'data': {'type': 'appInfoLocalizations', 'attributes': {'locale': loc, **at}, 'relationships': {'appInfo': {'data': {'type': 'appInfos', 'id': ai['id']}}}}})
             print('앱 정보', loc, '고침' if loc in have else '만듦')
     if not info: print('고칠 수 있는 앱 정보 없음(이름·부제는 새 버전을 만든 뒤에 바뀜)')
-    have = {L['attributes']['locale']: L['id'] for L in api('GET', f'/v1/appStoreVersions/{v[0]}/appStoreVersionLocalizations?limit=50')['data']}
+    cur = api('GET', f'/v1/appStoreVersions/{v[0]}/appStoreVersionLocalizations?limit=50')['data']; have = {L['attributes']['locale']: L['id'] for L in cur}
+    urls = {k: u for k in ('supportUrl', 'marketingUrl') for u in [next((L['attributes'].get(k) for L in cur if L['attributes']['locale'] == 'ko'), None)] if u}  # 지원·홍보 주소는 한국어 것을 같이 쓴다(새 언어에 없으면 심사에 못 낸다)
     for loc, x in S.items():
-        at = {k: x[k] for k in ('description', 'keywords', 'promotionalText', 'whatsNew')}
+        at = {**urls, **{k: x[k] for k in ('description', 'keywords', 'promotionalText', 'whatsNew')}}
         if loc in have: api('PATCH', f'/v1/appStoreVersionLocalizations/{have[loc]}', {'data': {'type': 'appStoreVersionLocalizations', 'id': have[loc], 'attributes': at}})
         else:
             api('POST', '/v1/appStoreVersionLocalizations', {'data': {'type': 'appStoreVersionLocalizations', 'attributes': {'locale': loc, **at}, 'relationships': {'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': v[0]}}}}})
