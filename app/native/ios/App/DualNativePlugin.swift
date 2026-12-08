@@ -26,6 +26,8 @@ public class DualNativePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "iapBuy", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "iapRestore", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "iapRedeem", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "adsState", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "adsSet", returnType: CAPPluginReturnPromise),
     ]
     private var iapWatch: Task<Void, Never>?
     private let store = EKEventStore()
@@ -290,6 +292,13 @@ public class DualNativePlugin: CAPPlugin, CAPBridgedPlugin {
                 call.resolve(["status": "ok", "tx": await self.iapTx(pid)])
             } catch { call.resolve(["status": "error", "tx": await self.iapTx(pid), "message": "\(error.localizedDescription)"]) }
         }
+    }
+
+    // 광고 성과 측정(메타 SDK): 메뉴 › 계정의 스위치. { off: true } 면 보내지 않는다
+    @objc func adsState(_ call: CAPPluginCall) { call.resolve(DualAds.state) }
+    @objc func adsSet(_ call: CAPPluginCall) {
+        DualAds.off = call.getBool("off") ?? false
+        DispatchQueue.main.async { DualAds.apply(); call.resolve(DualAds.state) }
     }
 
     // 위젯 체크, 공유 시트·시리로 들어온 것을 꺼내 준다(꺼내면 비운다)

@@ -36,7 +36,7 @@ s = s[:m.end()] + "  pod 'FBSDKCoreKit', '~> 18.0'\n" + s[m.end():]
 open(p, 'w').write(s)
 PY
   grep -q "FBSDKCoreKit" ios/App/Podfile || { echo 'Podfile에 FBSDKCoreKit 추가 실패'; exit 1; }
-  # 앱이 켜질 때 SDK를 깨운다(설치·실행 이벤트는 SDK가 스스로 보낸다)
+  # 앱이 켜질 때 SDK를 깨우고, 보내도 되는 때인지는 DualAds가 정한다(방침 시행일·끄기 스위치)
   python3 - <<'PY'
 import re
 p = 'ios/App/App/AppDelegate.swift'
@@ -45,7 +45,7 @@ if 'FBSDKCoreKit' not in s:
     s = s.replace('import UIKit\n', 'import UIKit\nimport FBSDKCoreKit\n', 1)
     m = re.search(r"func application\(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: \[UIApplication\.LaunchOptionsKey: Any\]\?\) -> Bool \{\n", s)
     assert m, 'AppDelegate에 didFinishLaunchingWithOptions 없음'
-    s = s[:m.end()] + "        ApplicationDelegate.shared.application(application, didFinishLaunchingWithOptions: launchOptions)\n" + s[m.end():]
+    s = s[:m.end()] + "        ApplicationDelegate.shared.application(application, didFinishLaunchingWithOptions: launchOptions)\n        DualAds.apply()\n" + s[m.end():]
     open(p, 'w').write(s)
 PY
   grep -q "ApplicationDelegate.shared.application" ios/App/App/AppDelegate.swift || { echo 'AppDelegate에 메타 SDK 시작 코드 추가 실패'; exit 1; }
@@ -106,7 +106,8 @@ if [ -n "${FB_APP_ID:-}" ]; then
   set_plist FacebookAppID string "$FB_APP_ID"
   set_plist FacebookClientToken string "$FB_CLIENT_TOKEN"
   set_plist FacebookDisplayName string "DUAL Planner"
-  set_plist FacebookAutoLogAppEventsEnabled bool true
+  # 기본은 끔 — DualAds.apply()가 방침 시행일과 끄기 스위치를 보고 켠다
+  set_plist FacebookAutoLogAppEventsEnabled bool false
   # 광고 식별자는 모으지 않는다(추적 허용 창 없음)
   set_plist FacebookAdvertiserIDCollectionEnabled bool false
   # 애플의 광고 성과 집계(SKAdNetwork)에 메타를 등록 — 개인을 가리키지 않는 설치 수 집계
