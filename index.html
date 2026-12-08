@@ -2028,18 +2028,20 @@ function gcalHtml() {
 }
 const GSCOPE = 'https://www.googleapis.com/auth/calendar.events.readonly';
 async function gcalPost(body) { return fetch(baseUrl() + '/u/' + D.token + '/gcal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); }
+// Google 화면 언어를 앱 언어에 맞춘다(계정 언어가 달라도 동의 화면이 앱과 같은 말로 나온다)
+function gHl() { return ({ en: 'en', 'zh-Hans': 'zh-CN', 'zh-Hant': 'zh-TW' })[LANG] || 'ko'; }
 // 웹에서만: Google 동의 화면으로 갔다가 이 주소로 돌아온다(읽기 권한 하나만 청한다)
 async function gcalConnect() {
   await loadAuthConf(); if (isNative() || !authConf.gcal || typeof authConf.google !== 'string' || !baseUrl()) { toast(T('지금은 연결할 수 없어요')); return; }
   try { await pushState(); } catch(e) {}
   const st = uid('g_'); try { sessionStorage.setItem('dpa_gst', st); } catch(e) {}
-  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: authConf.google, redirect_uri: location.origin + '/', response_type: 'code', scope: GSCOPE, access_type: 'offline', prompt: 'consent', state: st });
+  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: authConf.google, redirect_uri: location.origin + '/', response_type: 'code', scope: GSCOPE, access_type: 'offline', prompt: 'consent', state: st, hl: gHl() });
 }
 // 다른 Google 계정으로 로그인: Google 버튼은 브라우저에 로그인된 계정 하나만 내밀어 고를 수가 없다. 계정 고르는 화면을 띄워(prompt=select_account) 받은 ID 토큰으로 같은 로그인 길을 탄다
 async function googleOther() {
   await loadAuthConf(); if (isNative() || typeof authConf.google !== 'string' || authConf.google === 'native') return;
   const st = uid('l_'); try { sessionStorage.setItem('dpa_lst', st); } catch(e) {}
-  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: authConf.google, redirect_uri: location.origin + '/', response_type: 'id_token', scope: 'openid email profile', nonce: uid('n_'), prompt: 'select_account', state: st });
+  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: authConf.google, redirect_uri: location.origin + '/', response_type: 'id_token', scope: 'openid email profile', nonce: uid('n_'), prompt: 'select_account', state: st, hl: gHl() });
 }
 function googleOtherReturn() {
   const q = new URLSearchParams(location.hash.slice(1)), st = q.get('state') || ''; if (!/^l_/.test(st)) return;
