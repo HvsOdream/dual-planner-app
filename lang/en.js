@@ -1004,7 +1004,6 @@ window.DP_DICT = {
   "앱 열기": "Open the app",
   "앱이 없나요? App Store에서 받기": "Don’t have the app? Get it on the App Store",
   "앱 없이 이 브라우저에서 허용": "Allow in this browser without the app",
-  "지금은 아이폰 앱에서 쓸 수 있어요": "Available on iPhone for now",
   "App Store에서 받기": "Get it on the App Store",
   "시간이 지났어요. 앱의 비서 연결에서 다시 시작해 주세요": "That took too long. Start again from Assistant connection in the app",
   "앱에서 다시 시작해 주세요": "Start again from the app",
@@ -1053,4 +1052,7 @@ window.DP_DICT = {
   "https 주소가 필요해요": "An https address is needed",
   "주소를 열 수 없어요": "Couldn't open that address",
   "캘린더(iCal) 주소가 아니에요": "That isn't a calendar (iCal) address",
+  "이 계정에는 쓸 수 있는 속지가 없어요. 아이폰 앱에서 속지를 사면 웹에서도 같은 플래너를 써요": "This account has no active refill. Buy one in the iPhone app and the same planner opens on the web.",
+  "아이폰 앱에서 속지를 샀다면 웹에서도 같은 플래너를 써요": "Bought a refill in the iPhone app? Use the same planner on the web.",
+  "앱에서 쓰는 계정으로 로그인": "Sign in with your app account",
 };

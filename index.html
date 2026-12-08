@@ -3331,7 +3331,7 @@ _sig = sigOf();
 const _save0 = save;
 save = function() { const ch = stamp(); _save0(); if (ch && baseUrl()) { clearTimeout(save._t); save._t = setTimeout(pushState, 1500); } };
 function pickState() { return { v: 1, settings: D.settings || {}, roles: D.roles, rocks: D.rocks, days: D.days, reviews: D.reviews, seen: D.seen, vols: D.vols, memos: D.memos || [], plans: D.plans || [], sub: D.sub || undefined, _modified: D._modified }; }
-function applyState(S) { if (S && S.agent) D.agent = S.agent; const m = mergeState(pickState(), S); D.roles = m.roles.length ? m.roles : D.roles; const calBefore = (D.settings || {}).calUrl; D.settings = m.settings || {}; if ((D.settings.calUrl || '') !== (calBefore || '')) setTimeout(() => loadCal(true), 0); D.rocks = m.rocks; D.days = m.days; D.reviews = m.reviews; D.seen = m.seen; D.vols = m.vols.length ? m.vols : (D.vols||[]); D.memos = m.memos; D.plans = m.plans; if (m.sub) { D.sub = m.sub; if (m.sub.tx && m.sub.tx.length) { const c = subCalc(m.sub.tx); if (c) { D.sub.from = c.from; D.sub.until = c.until; } else { delete D.sub.from; delete D.sub.until; } } } D._modified = m._modified; _sig = sigOf(); _save0(); }
+function applyState(S) { setTimeout(() => { try { if (document.getElementById('webGate')) webGate(!connectRid()); } catch(e) {} }, 0); /* 웹 문: 받아 온 기록에 속지가 있으면 문을 연다 */ if (S && S.agent) D.agent = S.agent; const m = mergeState(pickState(), S); D.roles = m.roles.length ? m.roles : D.roles; const calBefore = (D.settings || {}).calUrl; D.settings = m.settings || {}; if ((D.settings.calUrl || '') !== (calBefore || '')) setTimeout(() => loadCal(true), 0); D.rocks = m.rocks; D.days = m.days; D.reviews = m.reviews; D.seen = m.seen; D.vols = m.vols.length ? m.vols : (D.vols||[]); D.memos = m.memos; D.plans = m.plans; if (m.sub) { D.sub = m.sub; if (m.sub.tx && m.sub.tx.length) { const c = subCalc(m.sub.tx); if (c) { D.sub.from = c.from; D.sub.until = c.until; } else { delete D.sub.from; delete D.sub.until; } } } D._modified = m._modified; _sig = sigOf(); _save0(); }
 async function pushState() { if (!baseUrl()) return; try { const r = await fetch(stateUrl(), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(pickState()) }); if (r.ok) { applyState(await r.json()); render(); setConn(''); } } catch(e) { setConn(''); } }
 async function pullState(manual) { if (!baseUrl()) { if (manual) toast(T('서버 주소를 먼저 넣어 주세요')); return; } try { const r = await fetch(stateUrl() + '?_=' + Date.now()); if (!r.ok) throw 0; const before = JSON.stringify(pickState()); applyState(await r.json()); if (JSON.stringify(pickState()) !== before) { render(); if (manual) toast(T('비서가 적은 게 들어왔어요')); } else if (manual) toast(T('새 항목 없음')); setConn(''); if (_setup) setupCheck(); } catch(e) { if (manual) toast(T('연결 실패')); setConn(''); } }
 function agentAgo() { const a = D.agent; if (!a || !a.at) return ''; const m = Math.round((Date.now() - new Date(a.at)) / 60000); return m < 1 ? T('방금') : m < 60 ? T('{m}분 전', { m }) : m < 1440 ? T('{a}시간 전', { a: Math.round(m/60) }) : T('{a}일 전', { a: Math.round(m/1440) }); }
@@ -3568,7 +3568,7 @@ async function authWith(p, body) {
     // 이 기기에서 쓰던 기록과 계정에 있던 기록을 합친다
     const m = await fetch(stateUrl(), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(local) });
     if (m.ok) applyState(await m.json());
-    markStarted(); closeLogin(); ensureVol(); render(); toast(T('로그인했어요'));
+    markStarted(); closeLogin(); ensureVol(); render(); toast(T('로그인했어요')); webGate(!connectRid());
     if (connectRid()) connectCheck(); // 비서 연결을 하다가 로그인한 경우: 이어서 「허용」을 묻는다
   } catch(e) { const m = (e && (e.reason || e.error || e.message)) || ''; toast(T('로그인 실패') + (m ? ' · ' + String(m).slice(0, 60) : '')); }
 }
@@ -3600,18 +3600,24 @@ async function connectCheck() { const rid = connectRid(); if (!rid) return;
   try { const r = await fetch(baseUrl() + '/oauth/request?rid=' + rid); if (!r.ok) throw 0; const j = await r.json();
     connectReq = { rid, name: j.client_name || T('비서'), host: j.host || '' }; await loadAuthConf(); connectShow(); }
   catch(e) { connectClear(); toast(T('연결 요청이 끝났어요. 비서에서 다시 연결을 눌러 주세요')); } }
-// ── 웹 문(2026-12-03): 지금은 아이폰 앱으로만 쓴다. app.contenthibi.com으로 온 사람에게는 플래너 대신 로고와 App Store 단추만 보인다 ──
-// 비서 연결을 허용하러 온 경우는 그 위에 랜딩이 뜨고, 개발 계정(isDev)은 그대로 들어간다. 화면만 가리는 것이라 서버의 플래너는 그대로다
+// ── 웹 문(2026-12-08): 웹은 앱에서 속지를 산 사람의 동반 화면이다. app.contenthibi.com으로 온 사람은 로그인하고, 그 계정에 쓸 수 있는 속지가 있으면 플래너가 열린다 ──
+// 그 밖에는 로고와 App Store 단추만 보인다(웹에서는 속지를 팔지 않는다). 비서 연결을 허용하러 온 경우는 그 위에 랜딩이 뜨고, 개발 계정(isDev)은 그대로 들어간다. 화면만 가리는 것이라 서버의 플래너는 그대로다
 const APP_STORE = 'https://apps.apple.com/app/id6839877220';
-function webShut() { try { return !isNative() && location.hostname === 'app.contenthibi.com' && !QA && !isDev(); } catch(e) { return false; } }
+function webIn() { return !!(D.token && D.account); }
+function webShut() { try { return !isNative() && location.hostname === 'app.contenthibi.com' && !QA && !isDev() && !(webIn() && subActive()); } catch(e) { return false; } }
+function webLogin() { const l = document.getElementById('login'); l.style.zIndex = 140; const k = l.querySelector('.skip'); if (k) k.style.display = 'none'; openLogin(); } // 로그인 창을 문 위에 띄운다. 웹에서는 「로그인 없이 쓰기」가 없다
+async function webOther() { try { await pushState(); } catch(e) {} resetLocal(); webGate(true); webLogin(); }
 function webGate(on) { let el = document.getElementById('webGate');
   if (!on || !webShut()) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'webGate'; document.body.appendChild(el); }
+  const inn = webIn(), bt = 'display:flex;align-items:center;justify-content:center;height:50px;padding:0 28px;border-radius:12px;font-size:16px;font-weight:800;text-decoration:none;min-width:240px;box-sizing:border-box';
   el.style.cssText = 'position:fixed;inset:0;z-index:134;background:var(--cover,#1E2F4F);color:#FCFBF7;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;overflow:auto';
   el.innerHTML = `<img src="icons/icon-192.png" alt="" width="84" height="84" style="border-radius:20px;margin-bottom:18px">
     <div style="font-size:22px;font-weight:800;letter-spacing:.02em">DUAL Planner</div>
-    <div style="font-size:14px;line-height:1.7;opacity:.8;margin:8px 0 24px">${T('지금은 아이폰 앱에서 쓸 수 있어요')}</div>
-    <a href="${APP_STORE}" style="display:flex;align-items:center;justify-content:center;height:50px;padding:0 28px;border-radius:12px;background:#FCFBF7;color:#1E2F4F;font-size:16px;font-weight:800;text-decoration:none">${T('App Store에서 받기')}</a>
+    <div style="font-size:14px;line-height:1.7;opacity:.8;margin:8px 0 24px;max-width:400px">${inn ? T('이 계정에는 쓸 수 있는 속지가 없어요. 아이폰 앱에서 속지를 사면 웹에서도 같은 플래너를 써요') : T('아이폰 앱에서 속지를 샀다면 웹에서도 같은 플래너를 써요')}</div>
+    ${inn ? '' : `<button onclick="webLogin()" style="${bt};background:#FCFBF7;color:#1E2F4F;border:0;margin-bottom:10px">${T('앱에서 쓰는 계정으로 로그인')}</button>`}
+    <a href="${APP_STORE}" style="${bt};${inn ? 'background:#FCFBF7;color:#1E2F4F' : 'background:transparent;color:#FCFBF7;border:1px solid rgba(252,251,247,.5)'}">${T('App Store에서 받기')}</a>
+    ${inn ? `<button onclick="webOther()" style="background:none;border:0;color:#FCFBF7;opacity:.8;font-size:13px;text-decoration:underline;text-underline-offset:3px;margin-top:16px;padding:6px">${T('다른 계정으로 로그인')}</button>` : ''}
     <div style="font-size:12px;opacity:.6;margin-top:28px"><a href="legal/terms.html" style="color:inherit">${T('이용약관')}</a> · <a href="legal/privacy.html" style="color:inherit">${T('개인정보처리방침')}</a></div>`; }
 function handoffCode() { try { const h = JSON.parse(localStorage.getItem('dpa_handoff') || 'null'); return h && h.c && Date.now() - h.at < 28 * 60000 ? h.c : ''; } catch(e) { return ''; } }
 async function connectAllowTicket() { if (!connectReq) return; const rid = connectReq.rid;
@@ -3664,9 +3670,9 @@ function resetLocal() {
   try { localStorage.removeItem(KEY); } catch(e) {}
   D = empty(); D.token = newToken(); D.api = DEFAULT_API; _sig = sigOf(); save(); ensureVol(); closeMore(); render();
 }
-async function logout() { if (!confirm(T('로그아웃하면 이 기기의 기록이 지워져요. 계정에는 그대로 남아요.'))) return; await pushState(); resetLocal(); openLogin(); }
+async function logout() { if (!confirm(T('로그아웃하면 이 기기의 기록이 지워져요. 계정에는 그대로 남아요.'))) return; await pushState(); resetLocal(); webGate(!connectRid()); if (webShut()) webLogin(); else openLogin(); }
 // 다른 계정으로 로그인: 지금 계정의 마지막 변경을 서버에 올린 뒤 이 기기를 비우고 로그인 창을 연다. 로그아웃과 하는 일은 같고, 무엇을 하려는지가 이름에 보이게 따로 둔다
-async function switchAccount() { if (!confirm(T('지금 계정에서 나가고 다른 계정으로 로그인할까요? 지금 계정의 기록은 계정에 그대로 남아요.'))) return; await pushState(); resetLocal(); openLogin(); }
+async function switchAccount() { if (!confirm(T('지금 계정에서 나가고 다른 계정으로 로그인할까요? 지금 계정의 기록은 계정에 그대로 남아요.'))) return; await pushState(); resetLocal(); webGate(!connectRid()); if (webShut()) webLogin(); else openLogin(); }
 async function deleteAccount() {
   if (!confirm(T('계정과 모든 기록을 지울까요? 되돌릴 수 없어요.\n비서 연결 주소도 바뀌어요. 다시 가입한 뒤 비서에 새 주소를 넣어야 해요.'))) return;
   try { const r = await fetch(baseUrl() + '/auth/account', { method: 'DELETE', headers: { authorization: 'Bearer ' + D.token } }); if (!r.ok) throw 0; } catch(e) { toast(T('지우지 못했어요. 연결을 확인해 주세요')); return; }
