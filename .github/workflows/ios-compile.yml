@@ -16,6 +16,10 @@ jobs:
   compile:
     runs-on: xcode-27
     timeout-minutes: 40
+    env:
+      # 메타 SDK가 들어간 채로 컴파일되는지 본다(출시용 빌드와 같은 값)
+      FB_APP_ID: '30766783952911474'
+      FB_CLIENT_TOKEN: '8a5df4cfd7e5d684452132563add3cd1'
     steps:
       - uses: actions/checkout@v4
       - name: Copy web files

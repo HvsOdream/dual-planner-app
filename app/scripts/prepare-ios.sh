@@ -23,6 +23,33 @@ npx cap sync ios
 # 최소 iOS 17.0(위젯 체크·앱 인텐트)
 sed -i '' -E 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+;/IPHONEOS_DEPLOYMENT_TARGET = 17.0;/g' ios/App/App.xcodeproj/project.pbxproj
 sed -i '' -E "s/^platform :ios, '[0-9.]+'/platform :ios, '17.0'/" ios/App/Podfile
+# 메타(페이스북) SDK — 광고로 들어온 설치를 세는 데만 쓴다(FB_APP_ID가 있을 때만: 출시용 빌드).
+# 광고 식별자(IDFA)는 모으지 않는다 → 추적 허용 창(ATT)을 띄우지 않는다. 로그인·공유 모듈은 넣지 않는다(CoreKit 하나).
+if [ -n "${FB_APP_ID:-}" ]; then
+  grep -q "FBSDKCoreKit" ios/App/Podfile || python3 - <<'PY'
+import re
+p = 'ios/App/Podfile'
+s = open(p).read()
+m = re.search(r"^target 'App' do\n", s, re.M)
+assert m, "Podfile에 target 'App' 없음"
+s = s[:m.end()] + "  pod 'FBSDKCoreKit', '~> 18.0'\n" + s[m.end():]
+open(p, 'w').write(s)
+PY
+  grep -q "FBSDKCoreKit" ios/App/Podfile || { echo 'Podfile에 FBSDKCoreKit 추가 실패'; exit 1; }
+  # 앱이 켜질 때 SDK를 깨운다(설치·실행 이벤트는 SDK가 스스로 보낸다)
+  python3 - <<'PY'
+import re
+p = 'ios/App/App/AppDelegate.swift'
+s = open(p).read()
+if 'FBSDKCoreKit' not in s:
+    s = s.replace('import UIKit\n', 'import UIKit\nimport FBSDKCoreKit\n', 1)
+    m = re.search(r"func application\(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: \[UIApplication\.LaunchOptionsKey: Any\]\?\) -> Bool \{\n", s)
+    assert m, 'AppDelegate에 didFinishLaunchingWithOptions 없음'
+    s = s[:m.end()] + "        ApplicationDelegate.shared.application(application, didFinishLaunchingWithOptions: launchOptions)\n" + s[m.end():]
+    open(p, 'w').write(s)
+PY
+  grep -q "ApplicationDelegate.shared.application" ios/App/App/AppDelegate.swift || { echo 'AppDelegate에 메타 SDK 시작 코드 추가 실패'; exit 1; }
+fi
 (cd ios/App && pod install)
 
 # 앱 전용 Swift 파일 + 위젯·공유 확장 타깃
@@ -71,6 +98,26 @@ $PB "Add :CFBundleURLTypes:0 dict" "$PLIST"
 $PB "Add :CFBundleURLTypes:0:CFBundleURLName string $APP_ID" "$PLIST"
 $PB "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$PLIST"
 $PB "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string dualplanner" "$PLIST"
+
+# 메타 SDK 설정(출시용 빌드만). 클라이언트 토큰은 앱에 실어 보내는 공개 값이다(앱 시크릿이 아니다).
+if [ -n "${FB_APP_ID:-}" ]; then
+  test -n "${FB_CLIENT_TOKEN:-}" || { echo 'FB_CLIENT_TOKEN 없음'; exit 1; }
+  $PB "Add :CFBundleURLTypes:0:CFBundleURLSchemes:1 string fb$FB_APP_ID" "$PLIST"
+  set_plist FacebookAppID string "$FB_APP_ID"
+  set_plist FacebookClientToken string "$FB_CLIENT_TOKEN"
+  set_plist FacebookDisplayName string "DUAL Planner"
+  set_plist FacebookAutoLogAppEventsEnabled bool true
+  # 광고 식별자는 모으지 않는다(추적 허용 창 없음)
+  set_plist FacebookAdvertiserIDCollectionEnabled bool false
+  # 애플의 광고 성과 집계(SKAdNetwork)에 메타를 등록 — 개인을 가리키지 않는 설치 수 집계
+  $PB "Delete :SKAdNetworkItems" "$PLIST" 2>/dev/null || true
+  $PB "Add :SKAdNetworkItems array" "$PLIST"
+  $PB "Add :SKAdNetworkItems:0 dict" "$PLIST"
+  $PB "Add :SKAdNetworkItems:0:SKAdNetworkIdentifier string v9wttpbfk9.skadnetwork" "$PLIST"
+  $PB "Add :SKAdNetworkItems:1 dict" "$PLIST"
+  $PB "Add :SKAdNetworkItems:1:SKAdNetworkIdentifier string n38lu8286q.skadnetwork" "$PLIST"
+  echo "[prepare-ios] Meta SDK 설정: 앱 $FB_APP_ID"
+fi
 
 # 앱 아이콘: 레포의 1024 아이콘(테라코타 천 + 접힌 D)
 ICON_DIR=ios/App/App/Assets.xcassets/AppIcon.appiconset
