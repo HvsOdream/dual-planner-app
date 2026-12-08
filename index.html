@@ -3707,6 +3707,8 @@ function renderAccount() {
 }
 
 // ── 시작 ──
+// 앱(iOS)에서는 작은 글씨 입력 칸을 누르면 화면이 확대된 채 돌아오지 않는다 → 확대를 막는다(웹은 그대로 둔다)
+if (isNative()) { const vp = document.querySelector('meta[name=viewport]'); if (vp) vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover'); }
 ensureVol();
 edgeCheck(); edgeSoon();
 syncPages();
