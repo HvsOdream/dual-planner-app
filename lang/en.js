@@ -1052,7 +1052,8 @@ window.DP_DICT = {
   "https 주소가 필요해요": "An https address is needed",
   "주소를 열 수 없어요": "Couldn't open that address",
   "캘린더(iCal) 주소가 아니에요": "That isn't a calendar (iCal) address",
-  "이 계정에는 쓸 수 있는 속지가 없어요. 아이폰 앱에서 속지를 사면 웹에서도 같은 플래너를 써요": "This account has no active refill. Buy one in the iPhone app and the same planner opens on the web.",
-  "아이폰 앱에서 속지를 샀다면 웹에서도 같은 플래너를 써요": "Bought a refill in the iPhone app? Use the same planner on the web.",
   "앱에서 쓰는 계정으로 로그인": "Sign in with your app account",
+  "아이폰 앱에서 쓰는 플래너를 웹에서도 그대로 써요": "Use your iPhone planner on the web, just as it is.",
+  "써 보기 기간이 끝났어요. 아이폰 앱에서 속지를 사면 웹에서도 계속 써요": "Your trial has ended. Buy a refill in the iPhone app to keep using the web.",
+  "아이폰 앱에서 먼저 시작해 주세요. 그 계정으로 웹에서도 같은 플래너를 써요": "Start in the iPhone app first. Then use the same planner on the web with that account.",
 };

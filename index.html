@@ -1719,7 +1719,7 @@ const won = n => T('{n}원', { n: n.toLocaleString('ko-KR') });
 const SUB_OFF = Math.round((1 - SUB_YEAR / (SUB_MONTH * 12)) * 100);
 const SUB_PRICE = T('월 {m} · 연 {y}', { m: won(SUB_MONTH), y: won(SUB_YEAR) });
 let subPlan = 'year';
-function ensureTrial() { if (!SELL || trialFrom()) return; D.settings = Object.assign({}, D.settings, { trialFrom: today(), u: new Date().toISOString() }); D._modified = D.settings.u; save(); } // 써 보기는 판매가 켜진 채 처음 연 날부터
+function ensureTrial() { if (!SELL || trialFrom() || webHost()) return; /* 써 보기는 앱에서만 시작한다(웹은 앱 쓰는 사람의 화면) */ D.settings = Object.assign({}, D.settings, { trialFrom: today(), u: new Date().toISOString() }); D._modified = D.settings.u; save(); } // 써 보기는 판매가 켜진 채 처음 연 날부터
 // 쓴 날: 또렷한 비서 포스트잇이 한 장이라도 붙은 날만 센다(열기만 한 날, 비운 날은 안 깎인다). 계정 상태에 같이 저장
 function useDays() { return ((D.settings || {}).useDays || []).slice(); }
 // 속지는 날짜를 산다: 산 날부터 열두 달의 날짜가 열리고, 그 안에서는 기능을 전부 쓴다. 처음 한 달은 속지 없이 열린다
@@ -3604,7 +3604,9 @@ async function connectCheck() { const rid = connectRid(); if (!rid) return;
 // 그 밖에는 로고와 App Store 단추만 보인다(웹에서는 속지를 팔지 않는다). 비서 연결을 허용하러 온 경우는 그 위에 랜딩이 뜨고, 개발 계정(isDev)은 그대로 들어간다. 화면만 가리는 것이라 서버의 플래너는 그대로다
 const APP_STORE = 'https://apps.apple.com/app/id6839877220';
 function webIn() { return !!(D.token && D.account); }
-function webShut() { try { return !isNative() && location.hostname === 'app.contenthibi.com' && !QA && !isDev() && !(webIn() && subActive()); } catch(e) { return false; } }
+function webHost() { try { return !isNative() && location.hostname === 'app.contenthibi.com' && !QA && !isDev(); } catch(e) { return false; } }
+function webOk() { return webIn() && (subActive() || (!!trialFrom() && trialLeft() > 0)); } // 속지가 있거나, 앱에서 시작한 써 보기 기간 안
+function webShut() { return webHost() && !webOk(); }
 function webLogin() { const l = document.getElementById('login'); l.style.zIndex = 140; const k = l.querySelector('.skip'); if (k) k.style.display = 'none'; openLogin(); } // 로그인 창을 문 위에 띄운다. 웹에서는 「로그인 없이 쓰기」가 없다
 async function webOther() { try { await pushState(); } catch(e) {} resetLocal(); webGate(true); webLogin(); }
 function webGate(on) { let el = document.getElementById('webGate');
@@ -3614,7 +3616,7 @@ function webGate(on) { let el = document.getElementById('webGate');
   el.style.cssText = 'position:fixed;inset:0;z-index:134;background:var(--cover,#1E2F4F);color:#FCFBF7;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;overflow:auto';
   el.innerHTML = `<img src="icons/icon-192.png" alt="" width="84" height="84" style="border-radius:20px;margin-bottom:18px">
     <div style="font-size:22px;font-weight:800;letter-spacing:.02em">DUAL Planner</div>
-    <div style="font-size:14px;line-height:1.7;opacity:.8;margin:8px 0 24px;max-width:400px">${inn ? T('이 계정에는 쓸 수 있는 속지가 없어요. 아이폰 앱에서 속지를 사면 웹에서도 같은 플래너를 써요') : T('아이폰 앱에서 속지를 샀다면 웹에서도 같은 플래너를 써요')}</div>
+    <div style="font-size:14px;line-height:1.7;opacity:.8;margin:8px 0 24px;max-width:400px">${!inn ? T('아이폰 앱에서 쓰는 플래너를 웹에서도 그대로 써요') : trialFrom() ? T('써 보기 기간이 끝났어요. 아이폰 앱에서 속지를 사면 웹에서도 계속 써요') : T('아이폰 앱에서 먼저 시작해 주세요. 그 계정으로 웹에서도 같은 플래너를 써요')}</div>
     ${inn ? '' : `<button onclick="webLogin()" style="${bt};background:#FCFBF7;color:#1E2F4F;border:0;margin-bottom:10px">${T('앱에서 쓰는 계정으로 로그인')}</button>`}
     <a href="${APP_STORE}" style="${bt};${inn ? 'background:#FCFBF7;color:#1E2F4F' : 'background:transparent;color:#FCFBF7;border:1px solid rgba(252,251,247,.5)'}">${T('App Store에서 받기')}</a>
     ${inn ? `<button onclick="webOther()" style="background:none;border:0;color:#FCFBF7;opacity:.8;font-size:13px;text-decoration:underline;text-underline-offset:3px;margin-top:16px;padding:6px">${T('다른 계정으로 로그인')}</button>` : ''}
