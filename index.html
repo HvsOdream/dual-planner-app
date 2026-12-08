@@ -712,6 +712,7 @@ body.spread .cover .half:first-child .streak { margin-right: 20px; }
       <div class="msec" data-sec="cal"><div id="calBox"></div></div>
       <div class="msec" data-sec="notify"><div id="notifyBox"></div></div>
       <div class="msec" data-sec="cover"><div id="coverBox"></div></div>
+      <div class="msec" data-sec="web"><div><div style="height:8px"></div><div class="mgrp" style="padding:16px"><b style="font-size:16px" data-t>PC에서도 같은 플래너</b><div style="font-size:14px;line-height:1.65;color:var(--ink-2);margin:8px 0 14px" data-t>PC 브라우저에서 아래 주소를 열고, 지금 앱에서 쓰는 계정으로 로그인하세요. 써 보는 동안과 속지를 쓰는 동안 열려요.</div><div style="font-family:var(--mono,ui-monospace,monospace);font-size:17px;text-align:center;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);user-select:all">app.contenthibi.com</div><button class="cta" style="height:46px;margin-top:12px;width:100%" onclick="copyText('https://app.contenthibi.com', T('주소를 복사했어요'))" data-t>주소 복사</button></div></div></div>
       <div class="msec" data-sec="legal"><div><div style="height:8px"></div><div class="mgrp"><a class="mrow" href="legal/terms.html" target="_blank"><span class="in"><b data-t>이용약관</b><span class="ch">›</span></span></a><a class="mrow" href="legal/privacy.html" target="_blank"><span class="in"><b data-t>개인정보처리방침</b><span class="ch">›</span></span></a></div><div class="subst" style="font-size:12px;color:var(--muted);line-height:1.6;padding:10px 4px" data-t>2026년 12월 11일부터 개인정보처리방침이 바뀌어요. 앱을 고치는 데 쓰려고 사용 기록(앱을 쓴 날, 닿은 단계)을 숫자로만 받아요. 적은 내용은 받지 않아요.</div></div></div>
       <div class="msec" data-sec="digest"><div id="digestBox"></div></div>
       <div class="msec" data-sec="opinion"><div id="opinionBox"></div></div>
@@ -1013,12 +1014,12 @@ function renderNotis() {
   document.getElementById('notis').innerHTML = h + `<div class="sp"></div>`;
 }
 // 메뉴: 첫 화면은 한 줄씩(현재 상태 + ›), 누르면 그 항목만 있는 쪽으로 들어간다
-const APP_VER = '1.0.3'; // VERSION 파일과 같이 올린다
+const APP_VER = '1.0.4'; // VERSION 파일과 같이 올린다
 let moreSec = '';
-const MORE_SECS = { acct: T('계정'), feats: T('비서 포스트잇'), roles: T('내 역할'), cal: T('캘린더'), notify: T('알림'), cover: T('표지'), conn: T('비서 연결'), digest: T('매일 아침 정리 시작하기'), legal: T('약관·개인정보처리방침'), opinion: T('의견 보내기') };
+const MORE_SECS = { acct: T('계정'), feats: T('비서 포스트잇'), roles: T('내 역할'), cal: T('캘린더'), notify: T('알림'), cover: T('표지'), conn: T('비서 연결'), digest: T('매일 아침 정리 시작하기'), legal: T('약관·개인정보처리방침'), opinion: T('의견 보내기'), web: T('PC에서 쓰기') };
 function openSec(k) { moreSec = k; render(); window.scrollTo(0, 0); const p = document.getElementById('p-more'); if (p) p.scrollTop = 0; }
 // 메뉴 첫 화면: 아이폰 설정처럼 묶음마다 둥근 카드 하나, 줄마다 작은 아이콘. 맨 위는 계정·구독 카드
-const MICON = {
+const MICON = { web: ['<rect x="2.5" y="3.5" width="13" height="9" rx="1.5"/><path d="M6.5 15.5h5M9 12.5v3"/>'],
   conn: ['<path d="M7.5 10.5a3 3 0 0 0 4.2 0l2.3-2.3a3 3 0 0 0-4.2-4.2l-.8.8"/><path d="M10.5 7.5a3 3 0 0 0-4.2 0L4 9.8A3 3 0 0 0 8.2 14l.8-.8"/>', '#F6CF52'],
   digest: ['<circle cx="9" cy="9" r="3"/><path d="M9 2.5v1.6M9 13.9v1.6M2.5 9h1.6M13.9 9h1.6M4.4 4.4l1.1 1.1M12.5 12.5l1.1 1.1M4.4 13.6l1.1-1.1M12.5 5.5l1.1-1.1"/>', '#FFC98A'],
   roles: ['<circle cx="9" cy="6" r="2.6"/><path d="M3.8 15c.6-2.6 2.7-4 5.2-4s4.6 1.4 5.2 4"/>', '#F4907A'],
@@ -1041,6 +1042,7 @@ function renderMoreIdx() {
   let top = '';
   if (a || hasProviders()) { const pv = a ? (a.provider === 'apple' ? 'Apple' : 'Google') : '', nm = a ? (a.name || a.email || T('{p} 계정', { p: pv })) : T('로그인 안 함');
     top += `<button class="mrow macct" onclick="openSec('acct')"><span class="mav">${esc(a ? [...String(a.name || a.email || 'D')][0].toUpperCase() : 'D')}</span><span class="in"><span class="nm"><b>${esc(nm)}</b><i>${a ? T('{p}로 로그인됨', { p: pv }) : T('로그인하면 다른 기기에서도 이어 써요')}</i></span><span class="ch">›</span></span></button>`; }
+  if (isNative()) top += row('web', T('PC에서 쓰기'), 'app.contenthibi.com', "openSec('web')");
   if (SELL) top += row('sub', T('속지'), subShort(), 'openSub()');
   let h = `<div style="height:8px"></div>` + (top ? grp('', top) : '');
   h += grp(T('비서'), row('conn', T('비서 연결'), agentOn() ? T('연결됨') : T('연결 안 됨'), "openSec('conn')") + row('digest', T('매일 아침 정리'), '', "openSec('digest')") + row('roles', T('내 역할'), D.roles.length ? T('{n}개', { n: D.roles.length }) : T('정하지 않음'), "openSec('roles')") + row('feats', T('비서 포스트잇'), T('{n}종 켜짐', { n: FEATS.filter(f => featOn(f[0])).length }), "openSec('feats')"));

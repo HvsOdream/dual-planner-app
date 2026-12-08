@@ -1056,4 +1056,9 @@ window.DP_DICT = {
   "아이폰 앱에서 쓰는 플래너를 웹에서도 그대로 써요": "Use your iPhone planner on the web, just as it is.",
   "써 보기 기간이 끝났어요. 아이폰 앱에서 속지를 사면 웹에서도 계속 써요": "Your trial has ended. Buy a refill in the iPhone app to keep using the web.",
   "아이폰 앱에서 먼저 시작해 주세요. 그 계정으로 웹에서도 같은 플래너를 써요": "Start in the iPhone app first. Then use the same planner on the web with that account.",
+  "PC에서 쓰기": "Use on your computer",
+  "PC에서도 같은 플래너": "Same planner on your computer",
+  "PC 브라우저에서 아래 주소를 열고, 지금 앱에서 쓰는 계정으로 로그인하세요. 써 보는 동안과 속지를 쓰는 동안 열려요.": "Open the address below in your computer's browser and sign in with the account you use in this app. It's open during your trial and while you have a refill.",
+  "주소 복사": "Copy address",
+  "주소를 복사했어요": "Address copied",
 };
