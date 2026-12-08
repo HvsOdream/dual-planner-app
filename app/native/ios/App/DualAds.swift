@@ -12,6 +12,7 @@ import FBSDKCoreKit
 enum DualAds {
     private static let offKey = "dp_ads_off"
     private static let seenKey = "dp_ads_seen"
+    private static let testKey = "dp_ads_test"
 
     private static let effective: Date = {
         var c = DateComponents(); c.year = 2026; c.month = 12; c.day = 15
@@ -47,7 +48,16 @@ enum DualAds {
         return max(effective, (seen ?? Date()).addingTimeInterval(7 * 86400))
     }
 
-    static var on: Bool { available && !off && Date() >= startsAt }
+    // TestFlight로 깐 앱인지(상점에서 받은 앱은 영수증 이름이 다르다)
+    static var testFlight: Bool { Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt" }
+
+    // 「지금 보내기(테스트)」: TestFlight 빌드에서 이 기기 주인이 직접 켠 때만 시행일 전에도 보낸다. 기본은 끔
+    static var testNow: Bool {
+        get { testFlight && UserDefaults.standard.bool(forKey: testKey) }
+        set { UserDefaults.standard.set(newValue, forKey: testKey) }
+    }
+
+    static var on: Bool { available && !off && (Date() >= startsAt || testNow) }
 
     static func apply() {
         #if canImport(FBSDKCoreKit)
@@ -60,6 +70,6 @@ enum DualAds {
     }
 
     static var state: [String: Any] {
-        return ["available": available, "off": off, "on": on, "startsAt": ISO8601DateFormatter().string(from: startsAt)]
+        return ["available": available, "off": off, "on": on, "testFlight": testFlight, "test": testNow, "startsAt": ISO8601DateFormatter().string(from: startsAt)]
     }
 }

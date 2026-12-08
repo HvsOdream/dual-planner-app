@@ -297,7 +297,8 @@ public class DualNativePlugin: CAPPlugin, CAPBridgedPlugin {
     // 광고 성과 측정(메타 SDK): 메뉴 › 계정의 스위치. { off: true } 면 보내지 않는다
     @objc func adsState(_ call: CAPPluginCall) { call.resolve(DualAds.state) }
     @objc func adsSet(_ call: CAPPluginCall) {
-        DualAds.off = call.getBool("off") ?? false
+        if let o = call.getBool("off") { DualAds.off = o }
+        if let t = call.getBool("test") { DualAds.testNow = t }
         DispatchQueue.main.async { DualAds.apply(); call.resolve(DualAds.state) }
     }
 

@@ -3689,10 +3689,11 @@ function exportData() { const blob = new Blob([JSON.stringify(pickState(), null,
 let _ads = null;
 async function adsLoad() { const n = nat(); if (!n || !n.adsState) return; try { _ads = await n.adsState(); renderAccount(); } catch(e) {} }
 async function adsSet(off) { const n = nat(); if (!n || !n.adsSet) return; try { _ads = await n.adsSet({ off: !!off }); } catch(e) {} renderAccount(); }
+async function adsTest(on) { const n = nat(); if (!n || !n.adsSet) return; try { _ads = await n.adsSet({ test: !!on }); } catch(e) {} renderAccount(); }
 function adsRow() {
   if (!_ads || !_ads.available) return '';
   const on = !_ads.off;
-  return `<button class="feat ${on ? 'on' : ''}" style="margin-top:12px" onclick="adsSet(${on})"><span class="nm"><b>${T('광고 성과 측정')}</b><i>${T('앱을 설치하고 켠 사실만 Meta에 보내 광고로 온 설치 수를 세요. 적은 내용은 보내지 않아요')}</i></span><span class="sw" role="switch" aria-checked="${on}" aria-label="${on ? T('켬') : T('끔')}"></span></button>`;
+  return `<button class="feat ${on ? 'on' : ''}" style="margin-top:12px" onclick="adsSet(${on})"><span class="nm"><b>${T('광고 성과 측정')}</b><i>${T('앱을 설치하고 켠 사실만 Meta에 보내 광고로 온 설치 수를 세요. 적은 내용은 보내지 않아요')}</i></span><span class="sw" role="switch" aria-checked="${on}" aria-label="${on ? T('켬') : T('끔')}"></span></button>` + (_ads.testFlight && on ? `<button class="feat ${_ads.test ? 'on' : ''}" style="margin-top:8px" onclick="adsTest(${!_ads.test})"><span class="nm"><b>${T('지금 보내기(테스트)')}</b><i>${T('TestFlight 빌드에서만 보여요. 켜면 이 기기는 12월 15일 전에도 보내요')}</i></span><span class="sw" role="switch" aria-checked="${!!_ads.test}" aria-label="${_ads.test ? T('켬') : T('끔')}"></span></button>` : '');
 }
 function renderAccount() {
   const el = document.getElementById('acctBox'); if (!el) return;
