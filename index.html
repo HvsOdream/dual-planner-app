@@ -1046,7 +1046,7 @@ function renderMoreIdx() {
   if (SELL) top += row('sub', T('속지'), subShort(), 'openSub()');
   let h = `<div style="height:8px"></div>` + (top ? grp('', top) : '');
   h += grp(T('비서'), row('conn', T('비서 연결'), agentOn() ? T('연결됨') : T('연결 안 됨'), "openSec('conn')") + row('digest', T('매일 아침 정리'), '', "openSec('digest')") + row('roles', T('내 역할'), D.roles.length ? T('{n}개', { n: D.roles.length }) : T('정하지 않음'), "openSec('roles')") + row('feats', T('비서 포스트잇'), T('{n}종 켜짐', { n: FEATS.filter(f => featOn(f[0])).length }), "openSec('feats')"));
-  h += grp(isNative() ? T('알림·일정') : T('일정'), (isNative() ? row('notify', T('알림'), c.on ? T('켜짐') + (c.off && c.off.evening ? '' : T(' · 저녁 {t}', { t: c.evening || '21:30' })) : T('꺼짐'), "openSec('notify')") : '') + row('cal', T('캘린더'), nat() ? (st.calNative ? T('아이폰 캘린더') : T('꺼짐')) : (st.calUrl ? T('연결됨') : T('연결 안 함')), "openSec('cal')"));
+  h += grp(isNative() ? T('알림·일정') : T('일정'), (isNative() ? row('notify', T('알림'), c.on ? T('켜짐') + (c.off && c.off.evening ? '' : T(' · 저녁 {t}', { t: c.evening || '21:30' })) : T('꺼짐'), "openSec('notify')") : '') + row('cal', T('캘린더'), nat() ? (st.calNative ? T('아이폰 캘린더') : T('꺼짐')) : (st.calUrl || st.gcal ? T('연결됨') : T('연결 안 함')), "openSec('cal')"));
   h += grp(T('모양'), row('cover', T('표지'), T((COVERS.find(x => x[0] === curTheme()) || [, ''])[1]), "openSec('cover')"));
   h += grp(T('정보'), row('help', T('사용법 다시 보기'), '', 'tourOpen()') + row('info', T('AI 비서 설정'), aiOk() ? T('비서 AI 켬') : T('비서 AI 끔'), 'openPrivacy()') + row('doc', T('약관·개인정보처리방침'), '', "openSec('legal')") + row('mail', T('의견 보내기'), '', "openOpinion()"));
   h += `<div class="mver">DUAL Planner ${APP_VER}</div><div class="mby" role="img" aria-label="Content Hibi">${HIBI_LOGO}</div><div id="devBox"></div>`;
@@ -2012,7 +2012,7 @@ function setCalUrl(v) {
 // ── Google 캘린더: 로그인 한 번으로 잇는다(읽기 전용). 서버에는 연결 토큰만 두고, 일정은 그때그때 받아 기기에만 둔다 ──
 function gcal() { return (D.settings || {}).gcal || null; }
 function gcalAiOk() { const g = gcal(); return !!(g && g.ai === true && aiOk()); } // 구글 일정을 비서 AI에 넘겨도 되는지: 연결할 때 따로 묻는다
-function setGcal(patch) { const g = patch === null ? null : Object.assign({}, gcal(), patch); D.settings = Object.assign({}, D.settings, { gcal: g, u: new Date().toISOString() }); D._modified = D.settings.u; D.calCache = null; _save0(); if (baseUrl()) pushState(); renderCalBox(); render(); }
+function setGcal(patch) { const g = patch === null ? null : Object.assign({}, gcal(), patch); D.settings = Object.assign({}, D.settings, { gcal: g, u: new Date().toISOString() }); D._modified = D.settings.u; D.calCache = null; _save0(); if (baseUrl()) pushState(); renderCalBox(); render(); if (g) loadCal(true); } // 비서 읽기를 바꾸면 받아 둔 일정을 비우므로 바로 다시 받는다
 function gcalHtml() {
   const g = gcal(), c = D.calCache;
   if (!g && (isNative() || !(authConf && authConf.gcal))) { if (!authConf && !isNative()) loadAuthConf().then(() => { if (authConf && authConf.gcal) renderCalBox(); }); return ''; } // 서버에 연결 준비가 된 웹에서만 버튼을 보인다
