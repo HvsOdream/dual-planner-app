@@ -1242,7 +1242,7 @@ function renderToday() {
 }
 function toggleCheck(id, ds) { const r = rock(id); if (!r) return; r.checks = r.checks||{}; if (r.checks[ds]) { delete r.checks[ds]; if (!r.routine) { r.done = false; r.doneAt = null; } } else { r.checks[ds] = true; if (navigator.vibrate) navigator.vibrate(12); if (!r.routine) { r.done = true; r.doneAt = ds; } } if (r.routine && checkedCount(r) >= r.routine) { r.done = true; r.doneAt = ds; } save(); render(); }
 function unpick(id) { const day = dayOf(today()); day.picks = day.picks.filter(x=>x!==id); save(); render(); }
-function pick(id) { const day = dayOf(today()); if (day.picks.includes(id)) { toast(T('이미 오늘에 있어요')); return; } day.picks.push(id); save(); toast(T('오늘로 옮겨 적었어요')); go('today'); }
+function pick(id) { const day = dayOf(today()); if (day.picks.includes(id)) { toast(T('이미 오늘에 있어요')); return; } day.picks.push(id); save(); render(); toast(T('오늘로 옮겨 적었어요')); } // 누른 자리에 그대로 둔다(오늘 쪽으로 넘어가지 않는다)
 function stuckNotes() { const out = []; Object.keys(D.days).sort().reverse().forEach(ds => (D.days[ds].inbox||[]).forEach(x => { if (!x.moved) out.push(Object.assign({ ds }, x)); })); return out; }
 function findNote(id) { for (const ds in D.days) { const x = (D.days[ds].inbox||[]).find(i => i.id === id); if (x) return x; } return null; }
 // 처음부터 붙어 있는 안내: 한 번에 두 장, 해내면 체크되고 떨어진다
