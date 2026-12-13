@@ -10,7 +10,7 @@
 - `app/fastlane/Fastfile` match → build → TestFlight.
 - `.github/workflows/ios-testflight.yml` 수동 실행.
 
-App ID `com.hvsodream.dualplanner` (Sign in with Apple·인앱결제 켜짐) · 웹 로그인 Services ID `com.hvsodream.dualplanner.web`.
+App ID `com.hvsodream.dualplanner` (Sign in with Apple·인앱결제 켜짐) · 웹 로그인 Services ID는 2026-12-13부터 콘텐츠 히비 팀의 `com.contenthibi.dualplanner.web`(주 App ID `com.contenthibi.dualplanner`, 도메인 `app.contenthibi.com`, 돌아올 주소 `https://app.contenthibi.com/`). Apple은 팀마다 다른 사용자 식별값을 주므로, 웹 Services ID가 앱과 다른 팀이면 같은 Apple ID도 웹에서 다른 계정이 된다.
 
 ## 계정 두 개 (2026-12-01)
 워크플로 실행 때 `account`를 고른다. 기본은 `hibi`.
