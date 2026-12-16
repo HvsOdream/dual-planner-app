@@ -915,6 +915,8 @@ window.DP_DICT = {
   "산 속지를 다시 끼웠어요": "Your purchased refill is back",
   "이 Apple 계정으로 산 속지가 없어요": "No refill was bought with this Apple Account",
   "App Store에서 속지를 불러오지 못했어요. 잠시 뒤에 다시 해 주세요": "Couldn't load the refill from the App Store. Please try again shortly",
+  "이 Google 계정으로 산 속지가 없어요": "No refill was bought with this Google Account",
+  "Play 스토어에서 속지를 불러오지 못했어요. 잠시 뒤에 다시 해 주세요": "Couldn't load the refill from Google Play. Please try again shortly",
   "결제를 확인하지 못했어요. 돈이 나갔다면 「구매 복원」을 눌러 주세요": "We couldn't confirm the payment. If you were charged, tap “Restore purchase”",
   "1년치 속지": "1-year refill",
   "한 달치 속지 · 무료": "One-month refill · free",

@@ -5,13 +5,53 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 test -f www/index.html
 
+# 패키지 이름: 출시용은 iOS 번들 ID와 같은 com.contenthibi.dualplanner(Play에 한 번 올리면 못 바꾼다).
+# capacitor.config.json의 appId(예전 com.hvsodream.dualplanner)는 iOS 스크립트가 쓰므로 여기서만 바꾼다
+OLD_ID=com.hvsodream.dualplanner
+APP_ID="${ANDROID_APP_ID:-com.contenthibi.dualplanner}"
+sed -i "s/\"appId\": \"$OLD_ID\"/\"appId\": \"$APP_ID\"/" capacitor.config.json
+grep -q "\"$APP_ID\"" capacitor.config.json || { echo 'appId 교체 실패'; exit 1; }
+echo "[prepare-android] APP_ID=$APP_ID"
+
 if [ ! -d android ]; then npx cap add android; fi
 npx cap sync android
 
 # 앱 전용 플러그인(DualNative)과 그것을 올리는 MainActivity
-PKG=android/app/src/main/java/com/hvsodream/dualplanner
+PKG=android/app/src/main/java/$(echo "$APP_ID" | tr . /)
 mkdir -p "$PKG"
-cp native/android/MainActivity.java native/android/DualNativePlugin.java "$PKG"/
+for f in MainActivity.java DualNativePlugin.java; do sed "s/^package $OLD_ID;/package $APP_ID;/" "native/android/$f" > "$PKG/$f"; done
+grep -q "^package $APP_ID;" "$PKG/DualNativePlugin.java"
+
+# 앱 버전(VERSION 파일)과 빌드 번호(ANDROID_VERSION_CODE, 올릴 때마다 커져야 함), 출시 서명(키가 있을 때만), 플러그인이 쓰는 라이브러리
+VER=$(cat ../VERSION 2>/dev/null || echo 0.1.0)
+CODE="${ANDROID_VERSION_CODE:-1}"
+python3 - "$VER" "$CODE" <<'PY'
+import re, sys
+ver, code = sys.argv[1], sys.argv[2]
+p = 'android/app/build.gradle'; s = open(p, encoding='utf-8').read()
+s = re.sub(r'versionCode \d+', 'versionCode ' + code, s)
+s = re.sub(r'versionName "[^"]*"', 'versionName "%s"' % ver, s)
+if 'signingConfigs' not in s:
+    s = s.replace('    buildTypes {', """    signingConfigs {
+        release {
+            if (System.getenv('ANDROID_KEYSTORE')) {
+                storeFile file(System.getenv('ANDROID_KEYSTORE'))
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {""", 1)
+    s = s.replace("            minifyEnabled false\n", "            minifyEnabled false\n            if (System.getenv('ANDROID_KEYSTORE')) signingConfig signingConfigs.release\n", 1)
+deps = ['com.android.billingclient:billing:8.0.0', 'androidx.credentials:credentials:1.5.0', 'androidx.credentials:credentials-play-services-auth:1.5.0',
+        'com.google.android.libraries.identity.googleid:googleid:1.1.1', 'androidx.browser:browser:1.8.0']
+add = ''.join('    implementation "%s"\n' % d for d in deps if d.split(':')[1] + ':' not in s)
+s = s.replace('dependencies {\n', 'dependencies {\n' + add, 1)
+open(p, 'w', encoding='utf-8').write(s)
+assert 'billing:8' in s and 'versionCode ' + code in s
+print('[prepare-android] build.gradle: 버전', ver, '(', code, ') · 라이브러리 · 서명 설정')
+PY
 
 python3 - <<'PY'
 import re
