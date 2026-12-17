@@ -5,7 +5,7 @@ name: Android build (debug APK)
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'claude/**']
     paths: ['app/native/android/**', 'app/scripts/prepare-android.sh', 'app/package.json', '.github/workflows/android-build.yml']
   workflow_dispatch:
 

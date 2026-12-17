@@ -236,8 +236,25 @@ const PROVIDERS = {
   google: env => env.GOOGLE_CLIENT_ID && { jwks: 'https://www.googleapis.com/oauth2/v3/certs', iss: ['accounts.google.com', 'https://accounts.google.com'], aud: [env.GOOGLE_CLIENT_ID, env.GOOGLE_IOS_CLIENT_ID].filter(Boolean) },
   apple: env => env.APPLE_SERVICES_ID && { jwks: 'https://appleid.apple.com/auth/keys', iss: ['https://appleid.apple.com'], aud: [env.APPLE_SERVICES_ID, env.APPLE_APP_ID || 'com.contenthibi.dualplanner', 'com.hvsodream.dualplanner'] },
 };
+// 안드로이드 앱의 Apple 로그인: 브라우저에서 Apple이 이 주소로 form_post하면, 받은 id_token을 앱(dualplanner://auth/apple)으로 돌려준다.
+// 검증은 앱이 돌아가서 /auth/apple 로 보낼 때 한다. 여기서는 옮기기만 한다(state는 앱이 맞춰 본다)
+async function appleReturn(req, env) {
+  let f = new URLSearchParams();
+  try { if (req.method === 'POST') f = new URLSearchParams(await req.text()); else f = new URL(req.url).searchParams; } catch (e) {}
+  const q = new URLSearchParams();
+  for (const k of ['state', 'id_token', 'error']) { const v = f.get(k); if (v) q.set(k, v.slice(0, 4000)); }
+  try { const u = JSON.parse(f.get('user') || 'null'); const n = u && u.name ? [u.name.lastName, u.name.firstName].filter(Boolean).join('') : ''; if (n) q.set('name', n.slice(0, 60)); } catch (e) {}
+  const pkg = env.ANDROID_APP_ID || 'com.contenthibi.dualplanner';
+  const intent = `intent://auth/apple?${q.toString()}#Intent;scheme=dualplanner;package=${pkg};end`;
+  const esc = x => x.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>DUAL Planner</title>
+<style>body{font-family:system-ui,sans-serif;background:#FCFBF7;color:#1E2F4F;display:flex;min-height:90vh;align-items:center;justify-content:center;text-align:center}a{display:inline-block;margin-top:14px;padding:14px 22px;border-radius:12px;background:#A9503A;color:#fff;text-decoration:none;font-weight:600}</style></head>
+<body><div><div>DUAL Planner</div><a id="go" href="${esc(intent)}">앱으로 돌아가기 · Back to the app</a></div><script>location.href=document.getElementById('go').href</script></body></html>`;
+  return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
+}
 async function auth(req, env, path) {
   if (path === 'config') return json({ google: env.GOOGLE_CLIENT_ID || null, apple: env.APPLE_SERVICES_ID || null, gcal: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET && env.GCAL_REDIRECTS) });
+  if (path === 'apple/return') return appleReturn(req, env);
   if (path === 'account') {
     if (req.method !== 'DELETE') return json({ error: 'method' }, 405);
     const tok = String(req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
@@ -1172,7 +1189,7 @@ export default {
     }
     const pm = url.pathname.match(/^\/u\/([A-Za-z0-9_-]{16,64})\/photo\/(\d{4}-\d{2}-\d{2})\/?$/);
     if (pm) return photo(req, env, pm[1], pm[2]);
-    const am = url.pathname.match(/^\/auth\/(config|google|apple|account)\/?$/);
+    const am = url.pathname.match(/^\/auth\/(config|google|apple|account|apple\/return)\/?$/);
     if (am) return auth(req, env, am[1]);
     if (url.pathname.replace(/\/$/, '') === '/admin/stats') return adminStats(req, env);
     const m = url.pathname.match(/^\/u\/([A-Za-z0-9_-]{16,64})\/(state|items|mcp|group|cal|gcal|feedback|review|plan|scan|bundle|ev|opinion|handoff)\/?$/);

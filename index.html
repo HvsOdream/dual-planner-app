@@ -925,7 +925,7 @@ function toast(m) { const t = document.getElementById('toast'); t.classList.remo
 let tab = 'today', curWeek = weekKey(new Date()), addOpen = false, addRole = null, addRoutine = false;
 // 펼친 화면: 왼쪽 쪽은 늘 오늘, 오른쪽 쪽은 rightTab
 let rightTab = 'week';
-const SPREAD_MQ = window.matchMedia('(min-width: 720px) and (min-aspect-ratio: 5/4), (min-width: 1100px)') // 넓은 PC 창은 세로로 길어도 두 쪽;
+const SPREAD_MQ = window.matchMedia('(min-width: 720px) and (min-aspect-ratio: 5/4), (min-width: 680px) and (min-aspect-ratio: 4/5) and (pointer: coarse), (min-width: 1100px)') // 넓은 PC 창은 세로로 길어도 두 쪽. 갤럭시 폴드처럼 펼치면 거의 정사각형인 터치 화면도 듀오처럼 두 쪽(아이패드 세로는 더 길쭉해서 빠짐);
 function spread() { return SPREAD_MQ.matches; }
 function syncPages() {
   const sp = spread(); document.body.classList.toggle('spread', sp);
@@ -1762,7 +1762,7 @@ function ilog(m) { const d = new Date(); _iapLog.push(`${String(d.getMinutes()).
 function sjTap() { sjTap.n = (sjTap.n || 0) + 1; clearTimeout(sjTap.t); sjTap.t = setTimeout(() => { sjTap.n = 0; }, 1500); if (sjTap.n >= 5) { sjTap.n = 0; D.settings = D.settings || {}; D.settings.iapDebug = !D.settings.iapDebug; save(); toast(D.settings.iapDebug ? 'IAP log on' : 'IAP log off'); renderSubPage(); } }
 function ilogListen() { const n = nat(); if (!n || ilogListen._on || !n.addListener) return; ilogListen._on = true; try { n.addListener('iapLog', d => ilog((d && d.m) || '?')); } catch (e) {} }
 function isIOS() { const C = window.Capacitor; return !!(C && C.getPlatform && C.getPlatform() === 'ios'); }
-function iap() { return isIOS() && nat(); }
+function iap() { return (isIOS() || isAndroid()) && nat(); } // 안드로이드는 Google Play 결제(같은 상품 ID sokji1y)
 // 산 날짜 순으로 열두 달씩 잇는다. 한 달치가 남았으면 그 다음 날부터, 끝난 뒤에 사면 산 날부터
 function subCalc(txs) { const ok = (txs || []).filter(t => t && t.id && t.d && !t.rv).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0); if (!ok.length) return null;
   let cur = trialFrom() ? trialEnd() : '', from = ''; ok.forEach(t => { const f = cur && addDays(cur, 1) > t.d ? addDays(cur, 1) : t.d; if (!from) from = f; cur = subRange(f).until; }); return { from, until: cur }; }
@@ -1786,7 +1786,7 @@ async function subscribe() {
   else if (st === 'canceled') toast(T('결제를 닫았어요') + (_subErr ? ' · ' + _subErr : ''));
   else toast(_subMsg === 'pending' ? T('결제가 승인을 기다리고 있어요') : T('결제를 마치지 못했어요')); }
 // 코드 입력: Apple의 코드 교환 창을 띄운다(오퍼 코드). 교환이 끝나면 거래가 들어온다
-function canRedeem() { const n = iap(); return !!(n && n.iapRedeem); }
+function canRedeem() { const n = iap(); return !!(isIOS() && n && n.iapRedeem); } // Play 프로모션 코드는 Play 스토어 앱에서 교환한다
 async function subRedeem() {
   if (!canRedeem() || _buy) return; _buy = 'redeem'; _subMsg = ''; track('redeem'); renderSubPage();
   let r; try { r = await nat().iapRedeem({ id: IAP_ID }); } catch (e) { r = null; }
@@ -1811,7 +1811,7 @@ function subStatus() { return subRunning() ? T('{a}까지', { a: subUntil() }) :
 function subPriceText() { return _iapPrice || won(SUB_YEAR); }
 function subMsgHtml() { const m = _subMsg; if (!m) return '';
   if (m === 'done') return `<div class="stickies" style="padding:4px 0 10px"><div class="sticky wide"><div class="who"><span>${T('비서')}</span></div><div class="tx"><b>${T('1년치 속지를 끼웠어요')}</b><div class="hint" style="margin-top:2px">${T('{a}까지 씁니다', { a: subUntil() })}${D.account ? '' : '<br>' + T('웹이나 다른 기기에서도 이어 쓰려면 메뉴 › 계정에서 로그인해 두세요')}</div></div></div></div>`;
-  const t = m === 'pending' ? T('결제 승인을 기다리고 있어요. 승인되면 속지가 끼워집니다') : m === 'restored' ? `${T('산 속지를 다시 끼웠어요')} · ${T('{a}까지', { a: subUntil() })}` : m === 'none' ? T('이 Apple 계정으로 산 속지가 없어요') : m === 'nostore' ? T('App Store에서 속지를 불러오지 못했어요. 잠시 뒤에 다시 해 주세요') : T('결제를 확인하지 못했어요. 돈이 나갔다면 「구매 복원」을 눌러 주세요');
+  const t = m === 'pending' ? T('결제 승인을 기다리고 있어요. 승인되면 속지가 끼워집니다') : m === 'restored' ? `${T('산 속지를 다시 끼웠어요')} · ${T('{a}까지', { a: subUntil() })}` : m === 'none' ? (isAndroid() ? T('이 Google 계정으로 산 속지가 없어요') : T('이 Apple 계정으로 산 속지가 없어요')) : m === 'nostore' ? (isAndroid() ? T('Play 스토어에서 속지를 불러오지 못했어요. 잠시 뒤에 다시 해 주세요') : T('App Store에서 속지를 불러오지 못했어요. 잠시 뒤에 다시 해 주세요')) : T('결제를 확인하지 못했어요. 돈이 나갔다면 「구매 복원」을 눌러 주세요');
   return `<div class="subst" role="status" style="font-size:13px;color:var(--ink);font-weight:600;line-height:1.6">${t}${m === 'fail' && _subErr ? `<div style="font-size:11px;font-weight:400;color:var(--muted)">${esc(_subErr)}</div>` : ''}</div>`; }
 // 속지 장: 메뉴 안의 노트 한 장. 지금 끼운 속지 / 다음 속지 / 속지가 끝나면
 function renderSubPage() {
@@ -3574,9 +3574,11 @@ async function appleLogin() {
 }
 // 앱 안 Google 로그인: 기기의 로그인 창을 띄워 id_token을 받고, 서버가 검증한다(iOS용 클라이언트 ID)
 const GOOGLE_IOS_CLIENT_ID = '992928610624-5cofgcgjg8c6c9a7j16gqm4mpheltpgk.apps.googleusercontent.com';
+// 안드로이드는 웹 클라이언트 ID를 넘긴다(받는 id_token의 대상이 웹 클라이언트라 서버가 그대로 검증). 기기 쪽은 Android 클라이언트(패키지 이름+서명 SHA-1)로 확인된다
+const GOOGLE_WEB_CLIENT_ID = '992928610624-qivktlsooc8tifhdt6g0mmvckqdji7v2.apps.googleusercontent.com';
 async function googleLogin() {
   try {
-    toast(T('Google 로그인 여는 중')); const r = await natPlugin().googleSignIn({ clientId: GOOGLE_IOS_CLIENT_ID });
+    toast(T('Google 로그인 여는 중')); const r = await natPlugin().googleSignIn({ clientId: isAndroid() ? GOOGLE_WEB_CLIENT_ID : GOOGLE_IOS_CLIENT_ID });
     await authWith('google', { credential: r.idToken });
   } catch(e) { let m = (e && (e.error || e.message || e.code)) || ''; if (/not implemented/.test(m)) m += ' [' + ((window.Capacitor && window.Capacitor.PluginHeaders) || []).map(h => h.name).join(',') + ']'; if (!/canceled|cancelled/.test(m)) toast(T('Google 로그인 실패') + (m ? ' · ' + String(m).slice(0, 120) : '')); }
 }
