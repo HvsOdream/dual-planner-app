@@ -211,6 +211,7 @@ a { color: inherit; }
 .notebar { display: flex; align-items: center; justify-content: space-between; width: calc(100% - 56px); margin: 0 4px 8px 52px; padding: 10px 12px; background: var(--postit); color: var(--postit-ink); font-size: 15px; border-radius: 2px; box-shadow: 0 1px 2px rgba(0,0,0,.14); text-align: left; } .notebar span { font-size: 12px; text-decoration: underline; color: var(--postit-muted); }
 .sticky.note1 { padding-top: 10px; transform: rotate(-.4deg); } .sticky.note1 .who { position: static; height: auto; align-items: center; min-height: 30px; margin-bottom: 4px; font-size: 12px; } .sticky.note1 .tx { font-size: 15px; line-height: 1.65; white-space: pre-wrap; } .sticky.note1 .pg { display: flex; align-items: center; gap: 2px; color: var(--postit-ink); } .sticky.note1 .pg b { font-size: 12px; min-width: 38px; text-align: center; font-variant-numeric: tabular-nums; } .sticky.note1 .pg button { width: 36px; height: 30px; font-size: 20px; line-height: 28px; color: var(--postit-ink); }
 .sticky .act3 { flex-wrap: wrap; gap: 8px; } .sticky .act3 button { padding: 0 9px !important; }
+.sticky .tx.nt1, .sticky.note1 .tx.nt1 { font-size: 16px; font-weight: 700; line-height: 1.45; } .sticky .nm { font-size: 12px; color: var(--ink-2); margin-top: 2px; } .sticky .nwhy { display: inline-block; text-align: left; font-size: 12px; color: var(--muted); text-decoration: underline; padding: 0; margin-top: 6px; background: none; border: none; } .sticky .nwt { font-size: 13px; line-height: 1.6; color: var(--ink-2); margin-top: 4px; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; } .sticky .tx.ncl { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .sticky .dr { font-size: 12px; font-weight: 600; margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(74,42,51,.3); word-break: keep-all; overflow-wrap: anywhere; } .bhint.why { white-space: pre-wrap; color: var(--ink-2); }
 .gnote { font-size: 12px; color: var(--muted); line-height: 1.6; padding: 8px 0 4px; }
 .morenotes { display: block; margin: 2px 0 6px 52px; font-size: 12px; color: var(--muted); text-decoration: underline; }
@@ -1061,9 +1062,9 @@ function renderMore() { renderMoreIdx(); setConn(''); renderDigestBox(); renderO
 let dgAgent = 'claude', dgWork = false;
 function digestText(a) {
   if (a === 'chatgpt') return [T('매일 아침 7시에 아래를 해 줘.'), T('1. 내 메일(최근 3일)과 캘린더(앞으로 7일)를 읽는다.'), T('2. 내가 놓치면 곤란한 것만 찾는다: 준비가 필요한 일정(비자·서류·사전 신청·예약), 장소가 달라 이동 시간이 빠듯한 일정, 겹치는 일정, 기한이 있는 요청, 답장하지 않은 메일.'), T('3. 광고·소식지·수백 명에게 간 단체 메일은 뺀다. 자동 발송 안내는 결제·만료·삭제만 남겨 한 줄로 묶는다.'), T('4. 다섯 건 이내로 알려 준다. 한 건은 "무엇을 · 언제까지 · 근거"를 한 줄로 쓰고, 그 뒤에 내가 하면 좋을 일을 비서가 제안하듯 한마디 붙인다(예: "출발 전에 신청해 두시면 좋겠어요").'), T('5. 메일을 보내거나 일정을 바꾸지 않는다.'), T('6. 알릴 것이 없으면 없다고만 한다.')].join('\n');
-  return [T('매일 아침 7시에 아래를 해 줘.'), T('1. 듀얼플래너 커넥터로 내 플래너를 먼저 읽는다(planner_read).'), T('2. 내 메일(최근 3일)과 캘린더(앞으로 7일)를 읽는다.'), T('3. 내가 놓치면 곤란한 것만 찾는다: 준비가 필요한 일정(비자·서류·사전 신청·예약), 장소가 달라 이동 시간이 빠듯한 일정, 겹치는 일정, 기한이 있는 요청, 답장하지 않은 메일.'), T('4. 플래너에 이미 있는 일은 뺀다. 광고·소식지·수백 명에게 간 단체 메일도 뺀다. 자동 발송 안내는 결제·만료·삭제만 남겨 한 줄로 묶는다.'), T('5. 다섯 건 이내로 듀얼플래너에 오늘 메모로 적는다(planner_add, kind=note). 한 건은 "무엇을 · 언제까지 · 근거"를 한 줄로 쓰고, 그 뒤에 내가 하면 좋을 일을 비서가 제안하듯 한마디 붙인다(예: "출발 전에 신청해 두시면 좋겠어요").'), T('6. 메모마다 할 일로 옮길 때 쓸 초안을 같이 붙인다: todo(근거와 제안 말투를 뺀 "무엇을 한다" 한 줄), bucket(A·B·C·D), role, plan, due, 시각이 정해진 약속이면 at.'), T('7. 메일을 보내거나 일정을 바꾸지 않는다. 할 일로 넣지 않는다. 내가 고른다.'), T('8. 적을 것이 없으면 아무것도 적지 않는다.')].join('\n');
+  return [T('매일 아침 7시에 아래를 해 줘.'), T('1. 듀얼플래너 커넥터로 내 플래너를 먼저 읽는다(planner_read).'), T('2. 내 메일(최근 3일)과 캘린더(앞으로 7일)를 읽는다.'), T('3. 내가 놓치면 곤란한 것만 찾는다: 준비가 필요한 일정(비자·서류·사전 신청·예약), 장소가 달라 이동 시간이 빠듯한 일정, 겹치는 일정, 기한이 있는 요청, 답장하지 않은 메일.'), T('4. 플래너에 이미 있는 일은 뺀다. 광고·소식지·수백 명에게 간 단체 메일도 뺀다. 자동 발송 안내는 결제·만료·삭제만 남겨 한 줄로 묶는다.'), T('5. 다섯 건 이내로 듀얼플래너에 오늘 메모로 적는다(planner_add, kind=note). 한 건은 할 일 한 줄로 짧게 쓴다(예: "동의대 특강 KTX 예매 · 12/19까지"). 근거·부연설명·제안 말투는 붙이지 않는다.'), T('6. 메모마다 할 일로 옮길 때 쓸 초안을 같이 붙인다: todo(근거와 제안 말투를 뺀 "무엇을 한다" 한 줄), bucket(A·B·C·D), role, plan, due, 시각이 정해진 약속이면 at.'), T('7. 메일을 보내거나 일정을 바꾸지 않는다. 할 일로 넣지 않는다. 내가 고른다.'), T('8. 적을 것이 없으면 아무것도 적지 않는다.')].join('\n');
 }
-function workMailText() { return [T('지금 열린 메일함에서 최근 2주 메일을 읽고 아래를 찾아 줘.'), T('- 내가 해야 할 일과 마감'), T('- 답장하지 않은 메일'), T('- 답장은 했지만 서류를 빠뜨린 메일'), T('광고와 단체 메일은 빼고, 듀얼플래너에 오늘 메모로 적어 줘(planner_add, kind=note). 한 건은 "무엇을 · 언제까지 · 보낸 사람"을 한 줄로 쓰고, 그 뒤에 내가 하면 좋을 일을 비서가 제안하듯 한마디 붙여 줘. 메일을 보내지는 마.'), T('메모마다 할 일로 옮길 때 쓸 초안도 같이 붙여 줘: todo("무엇을 한다" 한 줄), bucket(A·B·C·D), role, due.')].join('\n'); }
+function workMailText() { return [T('지금 열린 메일함에서 최근 2주 메일을 읽고 아래를 찾아 줘.'), T('- 내가 해야 할 일과 마감'), T('- 답장하지 않은 메일'), T('- 답장은 했지만 서류를 빠뜨린 메일'), T('광고와 단체 메일은 빼고, 듀얼플래너에 오늘 메모로 적어 줘(planner_add, kind=note). 한 건은 할 일 한 줄로 짧게 쓰고(예: "강의료 서류 회신 · 12/22까지"), 부연설명과 제안 말투는 붙이지 마. 메일을 보내지는 마.'), T('메모마다 할 일로 옮길 때 쓸 초안도 같이 붙여 줘: todo("무엇을 한다" 한 줄), bucket(A·B·C·D), role, due.')].join('\n'); }
 async function digestOpen() {
   const t = digestText(dgAgent); await copyText(t, T('지시문을 복사했어요'));
   const q = encodeURIComponent(t), app = dgAgent === 'chatgpt' ? '' : 'claude://claude.ai/new?q=' + q, web = dgAgent === 'chatgpt' ? 'https://chatgpt.com/?q=' + q : 'https://claude.ai/new?q=' + q;
@@ -1915,6 +1916,14 @@ function applyGroups() {
 // 비서가 메모에 붙여 둔 할 일 초안을 한 줄로: 제목 · 칸 · 역할 · 계획 · 날짜
 function draftLine(d) { const b = BUCKETS.find(k => k[0] === d.bucket), q = planOf(d.plan); return [esc(d.title), b ? b[1].split(' ')[0] : '', d.role && D.roles.includes(d.role) ? esc(d.role) : '', q ? esc(q.name) : '', d.at ? (d.at.slice(0, 10) === today() ? '' : md(d.at.slice(0, 10)) + ' ') + d.at.slice(11, 16) + (d.end ? '–' + d.end : '') : d.due ? T('{due}까지만', { due: md(d.due) }) : ''].filter(Boolean).join(' · '); }
 // 비서 메모는 한 장씩 넓게 편다: 반쪽 포스트잇에는 한 줄 근거와 제안이 다 안 들어간다. 읽고 「할 일로·메모로·떼기」를 누르면 다음 장이 올라온다
+// 비서 메모는 오늘에서 할 일 한 줄만 보인다. 할 일 초안이 있으면 그 제목이 본문이 되고, 비서가 적은 근거 문장은 「근거 보기」를 눌러야 펼친다. 초안이 없으면 두 줄까지만
+let _why = {};
+function noteBody(x) {
+  const d = x.draft && x.draft.title ? x.draft : null, open = !!_why[x.id], tg = `onclick="_why['${x.id}']=!_why['${x.id}'];renderToday()"`;
+  if (d) { const meta = draftLine(Object.assign({}, d, { title: '' })); return `<div class="tx nt1">${esc(d.title)}</div>${meta ? `<div class="nm">${meta}</div>` : ''}<button class="nwhy" ${tg}>${open ? T('근거 접기') : T('근거 보기')}</button>${open ? `<div class="nwt">${esc(x.text)}</div>` : ''}`; }
+  const long = String(x.text || '').length > 40;
+  return `<div class="tx${long && !open ? ' ncl' : ''}">${esc(x.text)}</div>${long ? `<button class="nwhy" ${tg}>${open ? T('접기') : T('더 보기')}</button>` : ''}`;
+}
 let _np = {}, _npN = {};
 function notePg(k, d) { const n = _npN[k] || 1; _np[k] = ((_np[k] || 0) + d + n) % n; renderToday(); }
 function notePager(list, k) {
@@ -1922,7 +1931,7 @@ function notePager(list, k) {
   const when = (x.ds === td ? '' : md(x.ds) + ' ') + (x.at || ''), hasD = x.draft && x.draft.title;
   const nav = n > 1 ? `<span class="pg"><button aria-label="${T('이전')}" onclick="notePg('${k}',-1)">‹</button><b>${i + 1} / ${n}</b><button aria-label="${T('다음')}" onclick="notePg('${k}',1)">›</button></span>` : '';
   return `<div class="stickies"><div class="sticky wide note1"><div class="who"><span>${T('비서 메모')}${when ? ' · ' + esc(when) : ''}</span>${nav}</div>
-    <div class="tx">${esc(x.text)}</div>${hasD ? `<div class="dr">→ ${draftLine(x.draft)}</div>` : ''}
+    ${noteBody(x)}
     <div class="act act3">${hasD ? `<button onclick="moveToRock('${x.id}')">${T('할 일로')}</button>` : ''}<button onclick="noteToMemo('${x.id}')">${T('메모로')}</button><button onclick="dropInbox('${x.id}')">${T('떼기')}</button><button onclick="waitNote('${x.id}')">${T('잠시 대기')}</button></div></div></div>`;
 }
 // 잠시 대기: 지금 정하지 않고 맨 뒤로 미룬다. 위에 떠 있던 메모는 아래 포스트잇 자리로 내려가고, 거기서는 줄 맨 끝으로 간다
@@ -1937,7 +1946,7 @@ function stickiesHtml(list, gs, bare) {
     const when = (x.ds === td ? '' : md(x.ds) + ' ') + (x.at || '');
     const todo = x.kind !== 'note';
     h += `<div class="sticky"><div class="who"><span>${esc(todo ? agentLabel(x.src || (D.agent||{}).name) : T('비서 메모'))}</span><span>${esc(when)}</span></div>
-      <div class="tx">${esc(x.text)}</div>${!todo && x.draft && x.draft.title ? `<div class="dr">→ ${draftLine(x.draft)}</div>` : ''}
+      ${todo ? `<div class="tx">${esc(x.text)}</div>` : noteBody(x)}
       <div class="act${!todo && x.draft && x.draft.title ? ' act3' : ''}">${todo || (x.draft && x.draft.title) ? `<button onclick="moveToRock('${x.id}')">${T('할 일로')}</button>` : ''}${todo ? '' : `<button onclick="noteToMemo('${x.id}')">${T('메모로')}</button>`}<button onclick="dropInbox('${x.id}')">${T('떼기')}</button></div></div>`;
   });
   return h + `</div>`;
