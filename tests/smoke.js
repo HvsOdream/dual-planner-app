@@ -550,6 +550,11 @@ async function firstRun(browser) {
   C('오늘 칸에 이미 있는 일을 또 적으면 새로 만들지 않고 그 줄을 가져온다', dp[0], dp);
   C('한꺼번에 넣을 때 이미 있는 줄은 건너뛴다', dp[1], dp);
   C('끝낸 일과 같은 제목은 새로 적을 수 있다', dp[2], dp);
+  C('첫 주 안내 알림: 1·2·3·5일 점심에 안 한 단계만, 한 단계는 빠진다', await ev(() => { const g0 = JSON.stringify(D.guide), s0 = JSON.stringify(D.settings), a0 = D.agent;
+    D.guide = { done: {}, off: { cal: true }, newbie: 1, firstDay: today() }; D.settings = Object.assign({}, D.settings, { ai: undefined }); delete D.settings.ai; D.agent = null; D.skipLogin = true;
+    const ns = guideNotifs(Date.now()); const ok = ns.map(n => n.id).join() === '4001,4003' && ns[0].at.getHours() === 12 && ns[0].ds === addDays(today(), 2);
+    guideTap(4003); const f = (helloNext() || {}).id === 'agent'; D.guide = JSON.parse(g0); D.settings = JSON.parse(s0); D.agent = a0; render(); return ok && f; }));
+  C('예전부터 쓰던 사람에게는 안내 알림이 없다', await ev(() => { const g = D.guide.newbie; delete D.guide.newbie; const n = guideNotifs(Date.now()).length; if (g) D.guide.newbie = g; return n === 0; }));
   C('첫 실행에 스크립트 오류가 없다', !errs.length, errs);
   await ctx.close();
 }

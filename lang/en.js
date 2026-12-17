@@ -1090,4 +1090,13 @@ window.DP_DICT = {
   "로그인해 두면 폰을 바꿔도, PC에서도 같은 플래너가 남아요": "Sign in to keep the same planner on a new phone or your PC",
   "AI 비서": "AI assistant",
   "AI 비서를 켜면 적어 둔 일에서 역할을 찾고, 한 주가 끝나면 리뷰를 써 드려요. 할 일 제목만 AI 회사(Anthropic · Cloudflare)로 가요": "Turn on the AI assistant to sort your tasks into roles and get a weekly review. Only task titles go to the AI providers (Anthropic · Cloudflare).",
+  "로그인 한 번 해 둘까요?": "Sign in once?",
+  "폰을 바꿔도, PC에서도 같은 플래너가 남아요": "Keep the same planner on a new phone or your PC",
+  "AI 비서를 켜 볼까요?": "Turn on the AI assistant?",
+  "적어 둔 일을 역할별로 묶고, 주말엔 한 주를 정리해 드려요": "It groups your tasks by role and sums up your week on the weekend",
+  "캘린더도 같이 볼까요?": "See your calendar here too?",
+  "오늘 일정 사이 빈 시간을 찾아 드려요": "Find free time between today's events",
+  "Claude를 쓰고 계세요?": "Using Claude?",
+  "대화하다 생긴 할 일을 Claude가 여기 적어 줘요": "Claude can write tasks from your chats here",
+  "시작 안내": "Getting started",
 };

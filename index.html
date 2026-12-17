@@ -1277,16 +1277,17 @@ const HELLO = [
 function helloNext() {
   D.guide = D.guide || { done: {}, off: {} }; const sk = D.guide.skip || {};
   if (agentOn() && !D.guide.agentDay) { D.guide.agentDay = today(); _save0(); } // 비서가 처음 보인 날
+  if (D.guide.focus) { const f = HELLO.find(x => x.id === D.guide.focus); if (f && guideWanted(f.id)) return f; delete D.guide.focus; } // 안내 알림을 눌러 들어왔다: 그 단계부터
   if (D.guide.firstDay === today() && live().some(r => !r.appt)) return null; // 처음 적은 날에는 더 권하지 않는다(알림은 놓인 결과 포스트잇이 권한다). 로그인·AI·캘린더·연결은 다음에 열 때부터 하루 한 장
   if (Object.values(sk).includes(today())) return null; // 오늘 「나중에」를 눌렀으면 더 권하지 않는다
   return HELLO.find(x => !(x.native && !isNative()) && !(x.when && !x.when()) && !D.guide.off[x.id] && !(sk[x.id] && sk[x.id] > addDays(today(), -3)) && !x.done()) || null;
 }
 function helloSkip(id) {
-  D.guide = D.guide || { done: {}, off: {} }; D.guide.skip = Object.assign({}, D.guide.skip, { [id]: today() });
+  D.guide = D.guide || { done: {}, off: {} }; if (D.guide.focus === id) delete D.guide.focus; D.guide.skip = Object.assign({}, D.guide.skip, { [id]: today() });
   const n = D.guide.skipN = Object.assign({}, D.guide.skipN); n[id] = (n[id] || 0) + 1; if (n[id] >= 3) D.guide.off[id] = true;
   _save0(); render();
 }
-function helloOff(id) { D.guide = D.guide || { done: {}, off: {} }; D.guide.off[id] = true; _save0(); render(); }
+function helloOff(id) { D.guide = D.guide || { done: {}, off: {} }; D.guide.off[id] = true; if (D.guide.focus === id) delete D.guide.focus; _save0(); render(); rescheduleSoon(); }
 // 이번 주(일요일 밤에는 다음 주)에 할 일을 한 번에 쏟아 적는다. 한 줄에 하나. 적힌 날짜대로 그날 칸에 놓고, 날짜 없는 일은 할 일 탭에 모은다
 let _dump = null; // null | 'more' | 'next'
 // ── 종이 찍기: 손으로 적은 메모를 찍으면 비서가 읽어 적는 칸에 채워 준다. 바로 넣지 않고, 고친 뒤 본인이 넣는다 ──
@@ -2273,8 +2274,8 @@ function partNote(r, ds) { const d = Object.keys(D.days).filter(k => k < ds && (
 function partOn(ds) { return ((D.days[ds] || {}).part || []).map(rock).filter(r => r && !r._deleted); }
 function toTomorrow(id) { const ds = today(), day = dayOf(ds), tm = dayOf(addDays(ds, 1)); day.picks = (day.picks || []).filter(x => x !== id); tm.picks = tm.picks || []; if (!tm.picks.includes(id)) tm.picks.push(id); save(); render(); toast(T('내일 칸에 옮겨 적었어요')); }
 // 알림을 누르고 들어오면 그 알림이 말한 곳을 맨 위에 보여 준다
-function notifKind(id) { id = Number(id); return id >= 3000 ? 'appt' : id === 102 || (id >= 2000 && id < 2030 && (id - 2000) % 3 === 1) ? 'evening' : id === 103 || (id >= 2000 && id < 2030 && (id - 2000) % 3 === 2) ? 'sunday' : 'morning'; }
-function onNotifTap(id) { openFromNotif(notifKind(id), true); }
+function notifKind(id) { id = Number(id); return id >= 4000 && id < 4010 ? 'guide' : id >= 3000 ? 'appt' : id === 102 || (id >= 2000 && id < 2030 && (id - 2000) % 3 === 1) ? 'evening' : id === 103 || (id >= 2000 && id < 2030 && (id - 2000) % 3 === 2) ? 'sunday' : 'morning'; }
+function onNotifTap(id) { const k = notifKind(id); if (k === 'guide') return guideTap(id); openFromNotif(k, true); }
 function openFromNotif(k, pop) {
   const ds = today(); sweepNotifs(); nTap = { k, ds, at: Date.now() };
   const off = D.noteOff || {}; // 떼어 둔 것이어도 알림을 눌러 들어오면 다시 붙인다
@@ -2390,10 +2391,22 @@ function notifText(k, ds) {
   }
   return { title: base.title, body: base.body };
 }
+// ── 첫 주 안내 알림: 처음 켜서 적은 사람이 알림을 켰으면, 점심 12:30에 하루 한 단계씩(1일 로그인 · 2일 AI · 3일 캘린더 · 5일 Claude 연결).
+// 이미 한 단계·「다시 보지 않기」한 단계는 빼고, 누르면 오늘 화면에 그 단계 포스트잇이 뜬다. 첫 적기 7일 뒤에는 끝
+const GUIDE_N = [{ d: 1, id: 'login', title: T('로그인 한 번 해 둘까요?'), body: T('폰을 바꿔도, PC에서도 같은 플래너가 남아요') },
+  { d: 2, id: 'ai', title: T('AI 비서를 켜 볼까요?'), body: T('적어 둔 일을 역할별로 묶고, 주말엔 한 주를 정리해 드려요') },
+  { d: 3, id: 'cal', title: T('캘린더도 같이 볼까요?'), body: T('오늘 일정 사이 빈 시간을 찾아 드려요') },
+  { d: 5, id: 'agent', title: T('Claude를 쓰고 계세요?'), body: T('대화하다 생긴 할 일을 Claude가 여기 적어 줘요') }];
+function guideWanted(id) { const x = HELLO.find(h => h.id === id), g = D.guide || {}; return !!x && !(x.native && !isNative()) && !(x.when && !x.when()) && !(g.off || {})[id] && !x.done(); }
+function guideNotifs(now) { const g = D.guide || {}, out = []; if (!g.newbie || !g.firstDay) return out;
+  GUIDE_N.forEach((n, i) => { const ds = addDays(g.firstDay, n.d), at = new Date(ds + 'T12:30:00'); if (at.getTime() <= now || !guideWanted(n.id)) return;
+    out.push({ id: 4000 + i, title: n.title, body: n.body, at, ds }); });
+  return out; }
+function guideTap(id) { const n = GUIDE_N[Number(id) - 4000]; if (!n) return openFromNotif('appt'); D.guide = D.guide || { done: {}, off: {} }; D.guide.focus = n.id; if (D.guide.skip) delete D.guide.skip[n.id]; _save0(); _dump = null; go('today'); window.scrollTo(0, 0); render(); }
 async function scheduleNotifs() {
   const LN = isNative() && capPlugin('LocalNotifications'); if (!LN) return;
   const c = notifyCfg();
-  const ids = NOTIFY.map(n => n.id); for (let i = 2000; i < 2030; i++) ids.push(i); for (let i = 3000; i < 3040; i++) ids.push(i);
+  const ids = NOTIFY.map(n => n.id); for (let i = 2000; i < 2030; i++) ids.push(i); for (let i = 3000; i < 3040; i++) ids.push(i); for (let i = 4000; i < 4010; i++) ids.push(i);
   // 먼저 지우고 다시 거는 사이에 앱이 멈추면 알림이 하나도 안 남는다: 새로 걸 것만 덮어쓰고, 안 쓰는 번호만 지운다
   const drop = async keep => { const k = new Set(keep), d = ids.filter(i => !k.has(i)).map(id => ({ id })); try { if (d.length) await LN.cancel({ notifications: d }); } catch(e) {} };
   const sched = [], keepPast = () => (D._sched || []).filter(x => x.at <= Date.now());
@@ -2422,6 +2435,7 @@ async function scheduleNotifs() {
     live().filter(r => !r.done && r.at).map(r => ({ r, t: new Date(r.at + ':00').getTime() })).filter(x => x.t - lead * 60000 > now && x.t - now < 7 * 86400000).sort((a, b) => a.t - b.t).slice(0, 40)
       .forEach((x, i) => { const tt = `${x.r.at.slice(11, 16)} ${shortT(x.r.title)}`, bd = lead ? T('{lead}분 뒤 약속이에요', { lead }) : T('지금 약속이에요'); list.push({ id: 3000 + i, title: tt, body: bd, schedule: { at: new Date(x.t - lead * 60000), allowWhileIdle: true } }); sched.push({ k: 'appt:' + x.r.at.slice(0, 10) + ':' + tt, label: T('약속'), text: tt + ' · ' + bd, tab: 'today', at: x.t - lead * 60000 }); });
   }
+  if (!c.off.guide) guideNotifs(Date.now()).forEach(n => { list.push({ id: n.id, title: n.title, body: n.body, schedule: { at: n.at, allowWhileIdle: true } }); sched.push({ k: 'guide:' + n.ds, label: T('시작 안내'), text: n.title, tab: 'today', at: n.at.getTime() }); });
   D._sched = keepPast().concat(sched); _save0();
   if (list.length) await LN.schedule({ notifications: list });
   await drop(list.map(n => n.id));
@@ -3418,7 +3432,7 @@ function importData() { const t = prompt(T('JSON 붙여넣기')); if (!t) return
 const INTRO_KEY = 'dpa_intro';
 let introStep = 0, introTimer = null;
 function introSeen() { try { return !!localStorage.getItem(INTRO_KEY); } catch(e) { return true; } }
-function markStarted() { try { localStorage.setItem(INTRO_KEY, '1'); } catch(e) {} track('intro'); }
+function markStarted() { try { localStorage.setItem(INTRO_KEY, '1'); } catch(e) {} track('intro'); const g = D.guide; if (g && g.newbie && !g.firstDay && D.rocks.length) { g.firstDay = today(); rescheduleSoon(); } }
 function introWide() { document.getElementById('intro').classList.toggle('wide', spread()); }
 function volLabel() { const v = curVol(); return v ? `${volName(v)} ${T('속지 ·')} ${v.start.replace('-','.')} ~ ${volEnd(v).replace('-','.')}` : ''; }
 function introTap() { clearTimeout(introTimer); introClose(); }
@@ -3476,7 +3490,7 @@ function tourHtml() {
 }
 function tourAi(v) { setAi(v); tourGo(); }
 function tourDraw() { let el = document.getElementById('tour'); if (!el) { el = document.createElement('div'); el.id = 'tour'; document.body.appendChild(el); } el.className = 'tour' + (_tour ? '' : ' hi'); el.innerHTML = tourHtml(); el.scrollTop = 0; }
-function tourOpen(first) { TOUR_N = first ? 1 : 6; _tour = 0; tourDraw(); } // 처음 켠 사람은 인사 한 장만 보고 바로 적는다. 나머지 장은 메뉴 › 사용법 다시 보기에서
+function tourOpen(first) { if (first) { D.guide = Object.assign({ done: {}, off: {} }, D.guide, { newbie: 1 }); _save0(); } TOUR_N = first ? 1 : 6; _tour = 0; tourDraw(); } // 처음 켠 사람은 인사 한 장만 보고 바로 적는다. 나머지 장은 메뉴 › 사용법 다시 보기에서
 function tourGo() { if (_tour >= TOUR_N - 1) return tourEnd(); _tour++; tourDraw(); }
 function tourEnd(then) { D.guide = D.guide || { done: {}, off: {} }; D.guide.tour = 1; D.guide.off.web = true; _save0(); _tour = -1; const el = document.getElementById('tour'); if (el) el.remove(); if (then) then(); else setupCheck(); }
 async function tourCal() { if (isNative()) { await setCalNative(true); if (_tour === TOUR_N - 1) tourDraw(); } else tourEnd(() => { go('more'); openSec('cal'); }); } // 앱에서는 그 자리에서 권한만 묻고, 웹에서는 캘린더 메뉴로 간다
