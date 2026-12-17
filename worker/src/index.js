@@ -304,7 +304,7 @@ async function adminStats(req, env) {
     accounts.push({ provider: a.provider, email: a.email || '', name: a.name || '', created: a.created || '', lastActive: S._modified || '', items: rocks.length, done: rocks.filter(r => r.done).length, days: Object.keys(S.days || {}).length, agent: S.agent ? { name: S.agent.name || '', at: S.agent.at || '' } : null, vols: (S.vols || []).filter(v => v && !v._deleted).length });
   }
   accounts.sort((x, y) => (y.created || '').localeCompare(x.created || ''));
-  let stats = null; if (env.STATS) { try { stats = await statsCall(env, { op: 'stats', days: Number(body.days) || 30, login: !!body.login, dev: !!body.dev }); } catch (e) { stats = { error: String(e && e.message || e) }; } }
+  let stats = null; if (env.STATS) { try { stats = await statsCall(env, { op: 'stats', days: Number(body.days) || 30, since: String(body.since || ''), cc: ['KR', 'US', 'etc', '?'].includes(body.cc) ? body.cc : '', login: !!body.login, dev: !!body.dev }); } catch (e) { stats = { error: String(e && e.message || e) }; } }
   // 리더보드에 플래너 숫자를 붙이고, 플래너 열쇠는 앞 여섯 글자만 남긴다(내용은 보내지 않는다)
   if (stats && Array.isArray(stats.board)) { for (const x of stats.board) { const k = seen.get(x.id), S = k ? k.S : (JSON.parse(await env.PLANNER.get('u:' + x.id) || 'null') || {}); const rocks = (S.rocks || []).filter(r => r && !r._deleted);
     x.who = (k && k.who) || x.id.slice(0, 6); x.items = rocks.length; x.done = rocks.filter(r => r.done).length; x.agent = S.agent && !S.agent.off ? { name: S.agent.name || '', at: S.agent.at || '' } : null; delete x.id; } }
@@ -1034,6 +1034,7 @@ export class StatsStore {
     if (!d.days.includes(b.day)) { d.days.push(b.day); d.days.sort(); if (d.days.length > 120) d.days = d.days.slice(0, 20).concat(d.days.slice(-100)); }
     if (Number.isFinite(b.lines) && b.day === first) d.lines = Math.max(d.lines || 0, Math.min(999, b.lines));
     const f = b.f || {}; d.f = { n: f.n || d.f.n ? 1 : 0, a: f.a || d.f.a ? 1 : 0, c: f.c || d.f.c ? 1 : 0 };
+    if (!d.cc && b.cc) d.cc = b.cc; // 처음 잡힌 나라(접속 위치). 광고를 나라별로 돌려서 나라로 나눠 본다
     d.ver = b.ver || d.ver || ''; d.plat = b.plat || d.plat || ''; d.lang = b.lang || d.lang || '';
     this.sql.exec('INSERT INTO trace (id, first, last, acct, dev, d) VALUES (?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET last = excluded.last, acct = max(acct, excluded.acct), dev = max(dev, excluded.dev), d = excluded.d',
       b.tok, first, b.day, b.acct ? 1 : 0, b.dev ? 1 : 0, JSON.stringify(d));
@@ -1041,9 +1042,10 @@ export class StatsStore {
     return { ok: true };
   }
   stats(b) {
-    const td = kstDay(), from = dayAdd(td, -(Math.min(365, Math.max(1, b.days || 30)) - 1));
+    const td = kstDay(), from = DAY_RE.test(b.since || '') && b.since <= td ? b.since : dayAdd(td, -(Math.min(365, Math.max(1, b.days || 30)) - 1));
+    const ccOf = t => t.cc === 'KR' || t.cc === 'US' ? t.cc : t.cc ? 'etc' : '?';
     const all = this.sql.exec('SELECT id, first, last, acct, dev, d FROM trace WHERE first >= ?', from).toArray().map(r => Object.assign({ id: r.id, first: r.first, acct: r.acct, dev: r.dev }, JSON.parse(r.d)));
-    const T = all.filter(t => (b.dev || !t.dev) && (!b.login || t.acct));
+    const T0 = all.filter(t => (b.dev || !t.dev) && (!b.login || t.acct)), T = T0.filter(t => !b.cc || ccOf(t) === b.cc);
     const on = (t, n) => t.days.some(x => x >= dayAdd(t.first, n)), can = (t, n) => dayAdd(t.first, n) <= td;
     const step = (key, label, f, base) => { const B = base ? T.filter(base) : T; return { key, label, n: B.filter(f).length, base: B.length }; };
     const funnel = [
@@ -1055,10 +1057,14 @@ export class StatsStore {
       step('d3', '3일째에도 사용', t => on(t, 2), t => can(t, 2)),
       step('d7', '7일째에도 사용', t => on(t, 6), t => can(t, 6)),
       step('d14', '14일째에도 사용', t => on(t, 13), t => can(t, 13)),
+      step('acct', '계정 로그인(가입)', t => t.acct),
       step('subview', '속지 화면 열기', t => t.s.subview),
       step('buytap', '구매 단추 누름', t => t.s.buytap),
       step('buy', '속지 구매', t => t.s.buy),
     ];
+    // 나라별: 광고(한국·미국)를 나눠 보려고, 같은 기간·조건에서 나라만 바꿔 핵심 단계를 센다
+    const rt = (A, f, base) => { const B = base ? A.filter(base) : A; return { n: B.filter(f).length, base: B.length }; };
+    const countries = ['KR', 'US', 'etc', '?'].map(k => { const A = T0.filter(t => ccOf(t) === k); return { cc: k, n: A.length, intro: rt(A, t => t.s.intro), dump: rt(A, t => t.s.dump), acct: rt(A, t => t.acct), d1: rt(A, t => on(t, 1), t => can(t, 1)), d7: rt(A, t => on(t, 6), t => can(t, 6)), buytap: rt(A, t => t.s.buytap), buy: rt(A, t => t.s.buy) }; }).filter(x => x.n);
     // 설치한 주(월요일 시작)별 유지율
     const wk = d => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() - (x.getUTCDay() + 6) % 7); return x.toISOString().slice(0, 10); };
     const cm = new Map(); T.forEach(t => { const k = wk(t.first); if (!cm.has(k)) cm.set(k, []); cm.get(k).push(t); });
@@ -1076,15 +1082,16 @@ export class StatsStore {
     const opinions = this.sql.exec('SELECT at, tok, text, ver, plat, day, email, log FROM opinion ORDER BY n DESC LIMIT 100').toArray().map(o => ({ at: o.at, who: o.email || o.tok.slice(0, 6), text: o.text, ver: o.ver, plat: o.plat, day: o.day, log: o.log }));
     // 모니터링: 최근 14일 날짜별 새로 연 사람·쓴 사람, 지난 7일 쓴 사람의 버전·언어·연결 비율
     const rows = this.sql.exec('SELECT id, first, last, acct, dev, d FROM trace').toArray().filter(r => b.dev || !r.dev).map(r => Object.assign({ id: r.id, first: r.first, last: r.last, acct: r.acct, dev: r.dev }, JSON.parse(r.d)));
-    const series = [...Array(14)].map((_, i) => { const x = dayAdd(td, i - 13); return { day: x, fresh: rows.filter(t => t.first === x).length, active: rows.filter(t => (t.days || []).includes(x)).length }; });
+    const freshBy = (x, k) => rows.filter(t => t.first === x && ccOf(t) === k).length;
+    const series = [...Array(14)].map((_, i) => { const x = dayAdd(td, i - 13); return { day: x, fresh: rows.filter(t => t.first === x).length, kr: freshBy(x, 'KR'), us: freshBy(x, 'US'), active: rows.filter(t => (t.days || []).includes(x)).length }; });
     const w7 = dayAdd(td, -6), w14 = dayAdd(td, -13), A7 = rows.filter(t => (t.days || []).some(x => x >= w7));
     const dist = k => { const m = {}; A7.forEach(t => { const v = t[k] || '?'; m[v] = (m[v] || 0) + 1; }); return Object.entries(m).sort((x, y) => y[1] - x[1]).slice(0, 8); };
-    const monitor = { series, all: rows.length, active7: A7.length, agent7: A7.filter(t => t.f && t.f.a).length, notify7: A7.filter(t => t.f && t.f.n).length, cal7: A7.filter(t => t.f && t.f.c).length, ver: dist('ver'), lang: dist('lang'), plat: dist('plat') };
+    const monitor = { series, all: rows.length, active7: A7.length, agent7: A7.filter(t => t.f && t.f.a).length, notify7: A7.filter(t => t.f && t.f.n).length, cal7: A7.filter(t => t.f && t.f.c).length, ver: dist('ver'), lang: dist('lang'), plat: dist('plat'), cc: dist('cc') };
     // 리더보드: 지난 14일에 쓴 날이 많은 순(같으면 이어 쓴 날, 전체 쓴 날 순)
     const streak = t => { let n = 0, x = t.days.includes(td) ? td : dayAdd(td, -1); while (t.days.includes(x)) { n++; x = dayAdd(x, -1); } return n; };
-    const board = rows.map(t => ({ id: t.id, first: t.first, last: t.last, d14: (t.days || []).filter(x => x >= w14).length, total: (t.days || []).length, streak: streak(t), ver: t.ver || '', plat: t.plat || '', lang: t.lang || '', f: t.f || {}, acct: t.acct, dev: t.dev, buy: !!(t.s && t.s.buy) }))
+    const board = rows.map(t => ({ id: t.id, first: t.first, last: t.last, d14: (t.days || []).filter(x => x >= w14).length, total: (t.days || []).length, streak: streak(t), ver: t.ver || '', plat: t.plat || '', lang: t.lang || '', cc: t.cc || '', f: t.f || {}, acct: t.acct, dev: t.dev, buy: !!(t.s && t.s.buy) }))
       .filter(x => x.d14).sort((x, y) => y.d14 - x.d14 || y.streak - x.streak || y.total - x.total).slice(0, 30);
-    return { today: td, from, total: T.length, hiddenDev: all.filter(t => t.dev).length, funnel, cohorts, diff: { stay: side(S), left: side(L) }, pay: paySum, pays, opinions, monitor, board };
+    return { today: td, from, cc: b.cc || '', total: T.length, countries, hiddenDev: all.filter(t => t.dev).length, funnel, cohorts, diff: { stay: side(S), left: side(L) }, pay: paySum, pays, opinions, monitor, board };
   }
 }
 const statsCall = (env, body) => env.STATS.get(env.STATS.idFromName('v1')).fetch('https://stats/', { method: 'POST', body: JSON.stringify(body) }).then(r => r.json());
@@ -1097,7 +1104,7 @@ async function evIn(req, env, token) {
   if (!b || !DAY_RE.test(b.day || '') || !DAY_RE.test(b.first || '')) return json({ error: 'bad day' }, 400);
   const now = kstDay(); if (b.day > dayAdd(now, 1) || b.day < dayAdd(now, -2) || b.first > b.day) return json({ error: 'bad day' }, 400);
   const email = await acctEmail(env, token);
-  await statsCall(env, { op: 'ev', tok: token, day: b.day, first: b.first, s: b.s, lines: Number(b.lines), f: b.f, ver: String(b.ver || '').slice(0, 12), plat: String(b.plat || '').slice(0, 8), lang: String(b.lang || '').slice(0, 5), dev: b.dev ? 1 : 0, acct: email !== null, email: email || '', pay: Array.isArray(b.pay) ? b.pay : [] });
+  await statsCall(env, { op: 'ev', tok: token, day: b.day, first: b.first, s: b.s, lines: Number(b.lines), f: b.f, ver: String(b.ver || '').slice(0, 12), plat: String(b.plat || '').slice(0, 8), lang: String(b.lang || '').slice(0, 5), cc: String((req.cf && req.cf.country) || '').replace(/[^A-Z]/g, '').slice(0, 2), dev: b.dev ? 1 : 0, acct: email !== null, email: email || '', pay: Array.isArray(b.pay) ? b.pay : [] });
   return json({ ok: true });
 }
 async function opinionIn(req, env, token) {
