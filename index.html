@@ -924,7 +924,7 @@ function toast(m) { const t = document.getElementById('toast'); t.classList.remo
 let tab = 'today', curWeek = weekKey(new Date()), addOpen = false, addRole = null, addRoutine = false;
 // 펼친 화면: 왼쪽 쪽은 늘 오늘, 오른쪽 쪽은 rightTab
 let rightTab = 'week';
-const SPREAD_MQ = window.matchMedia('(min-width: 720px) and (min-aspect-ratio: 5/4), (min-width: 1100px)') // 넓은 PC 창은 세로로 길어도 두 쪽;
+const SPREAD_MQ = window.matchMedia('(min-width: 720px) and (min-aspect-ratio: 5/4), (min-width: 680px) and (min-aspect-ratio: 4/5) and (pointer: coarse), (min-width: 1100px)') // 넓은 PC 창은 세로로 길어도 두 쪽. 갤럭시 폴드처럼 펼치면 거의 정사각형인 터치 화면도 듀오처럼 두 쪽(아이패드 세로는 더 길쭉해서 빠짐);
 function spread() { return SPREAD_MQ.matches; }
 function syncPages() {
   const sp = spread(); document.body.classList.toggle('spread', sp);
