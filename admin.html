@@ -67,7 +67,9 @@ td.c { text-align:center; font-variant-numeric:tabular-nums; }
 <script>
 'use strict';
 const API = 'https://api.contenthibi.com';
-let cred = null, opt = { days: 30, login: false, dev: false };
+let cred = null, opt = { days: 30, since: '', cc: '', login: false, dev: false };
+const AD_START = '2026-12-16'; // 메타 앱 광고(한국·미국) 시작일. 다음 광고 때 바꾼다
+const CC = { KR: '한국', US: '미국', etc: '그 밖', '?': '모름' };
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 const day = iso => iso ? iso.slice(0, 10) : '';
@@ -92,20 +94,24 @@ async function load() {
   if (!r.ok) { $('msg').innerHTML = '<span class="err">불러오지 못했어요</span>'; return; }
   render(await r.json());
 }
-function setOpt(k, v) { opt[k] = v; load(); }
+function setOpt(k, v) { opt[k] = v; if (k === 'days') opt.since = ''; load(); }
 const PAY_R = { ok: '결제 완료', canceled: '닫음', pending: '승인 대기', error: '오류', none: '상품 못 불러옴' };
 function statsHtml(S) {
   if (!S) return '<h2>어디서 끊기나</h2><div class="card muted">사용 기록 저장소가 아직 켜지지 않았어요</div>';
   if (S.error) return `<h2>어디서 끊기나</h2><div class="card err">집계를 불러오지 못했어요 · ${esc(S.error)}</div>`;
   const seg = (k, v, lab) => `<button class="${opt[k] === v ? 'on' : ''}" onclick="setOpt('${k}', ${JSON.stringify(v)})">${lab}</button>`;
-  let h = `<div class="hd"><h2>어디서 끊기나 · ${S.from.slice(5)}부터 설치 ${S.total}</h2><div class="seg">${seg('days', 7, '7일')}${seg('days', 30, '30일')}${seg('days', 90, '90일')}<span style="width:8px"></span>${seg('login', false, '전체')}${seg('login', true, '로그인만')}<span style="width:8px"></span>${seg('dev', false, '개발 기기 빼고')}${seg('dev', true, '넣고')}</div></div>`;
+  let h = `<div class="hd"><h2>어디서 끊기나 · ${S.from.slice(5)}부터 설치 ${S.total}${S.cc ? ' · ' + CC[S.cc] : ''}</h2><div class="seg">${opt.since ? '' : seg('days', 7, '7일') + seg('days', 30, '30일') + seg('days', 90, '90일')}${opt.since ? `<button onclick="setOpt('days', 30)">기간 30일로</button>` : ''}${seg('since', AD_START, '광고 ' + AD_START.slice(5) + '부터')}<span style="width:8px"></span>${seg('cc', '', '모든 나라')}${seg('cc', 'KR', '한국')}${seg('cc', 'US', '미국')}<span style="width:8px"></span>${seg('login', false, '전체')}${seg('login', true, '로그인만')}<span style="width:8px"></span>${seg('dev', false, '개발 기기 빼고')}${seg('dev', true, '넣고')}</div></div>`;
   // 깔때기: 막대는 그 단계까지 갈 수 있었던 사람(base) 가운데 닿은 비율
   const F = S.funnel, rate = f => f.base ? f.n / f.base : 0; let worst = -1, wv = 0;
-  const cut = F.findIndex(f => f.key === 'subview'), before = i => i === cut ? 0 : i - 1; // 속지 화면은 앞 단계가 아니라 전체와 견준다
+  const solo = k => k === 'acct' || k === 'subview', cut = F.findIndex(f => solo(f.key)), before = i => solo(F[i].key) ? 0 : i - 1; // 로그인·속지 화면은 앞 단계가 아니라 전체와 견준다
   F.forEach((f, i) => { if (i && i < cut && f.base >= 5 && F[i - 1].base) { const drop = 1 - rate(f) / (rate(F[i - 1]) || 1); if (rate(F[i - 1]) && drop > wv) { wv = drop; worst = i; } } });
   h += '<div class="card">' + (S.total ? F.map((f, i) => { const r = rate(f), prev = i ? rate(F[before(i)]) : 0, drop = i && prev ? Math.round((1 - r / prev) * 100) : null;
-    return `<div class="fr ${i === worst ? 'worst' : ''} ${f.key === 'subview' ? 'gap' : ''}"><span>${f.label}</span><div><div class="bar" style="width:${Math.round(r * 100)}%"></div></div><span class="dr">${f.n}${f.base !== S.total ? ' / ' + f.base : ''}명${drop === null ? '' : ' · ' + (drop >= 0 ? '−' + drop : '+' + -drop) + '%'}</span></div>`; }).join('')
-    + `<div class="note">빨간 줄이 가장 많이 빠지는 단계예요. %는 바로 앞 단계와 비교한 값이에요(속지 화면 열기는 전체와 비교). 「/」 뒤 숫자는 설치한 지 그만큼 지난 사람 수예요.${S.hiddenDev && !opt.dev ? ` 개발 기기 ${S.hiddenDev}대는 뺐어요.` : ''}</div>` : '<span class="muted">아직 기록이 없어요. 사용 기록은 1.0.1부터 쌓여요</span>') + '</div>';
+    return `<div class="fr ${i === worst ? 'worst' : ''} ${i === cut ? 'gap' : ''}"><span>${f.label}</span><div><div class="bar" style="width:${Math.round(r * 100)}%"></div></div><span class="dr">${f.n}${f.base !== S.total ? ' / ' + f.base : ''}명${drop === null ? '' : ' · ' + (drop >= 0 ? '−' + drop : '+' + -drop) + '%'}</span></div>`; }).join('')
+    + `<div class="note">빨간 줄이 가장 많이 빠지는 단계예요. %는 바로 앞 단계와 비교한 값이에요(계정 로그인과 속지 화면 열기는 전체와 비교). 「/」 뒤 숫자는 설치한 지 그만큼 지난 사람 수예요.${S.hiddenDev && !opt.dev ? ` 개발 기기 ${S.hiddenDev}대는 뺐어요.` : ''}</div>` : '<span class="muted">아직 기록이 없어요. 사용 기록은 1.0.1부터 쌓여요</span>') + '</div>';
+  // 나라별 비교
+  const pc = x => x && x.base ? `${Math.round(x.n / x.base * 100)}% <span class="muted">${x.n}/${x.base}</span>` : '<span class="muted">–</span>';
+  h += `<h2>나라별 · ${S.from.slice(5)}부터 설치</h2><div class="wrap"><table><tr><th>나라</th><th>설치</th><th>첫 소개 끝</th><th>쏟아 적기</th><th>로그인(가입)</th><th>다음 날</th><th>7일째</th><th>구매 단추</th><th>구매</th></tr>${(S.countries || []).map(c => `<tr><td>${CC[c.cc] || esc(c.cc)}</td><td class="n"><b>${c.n}</b></td><td>${pc(c.intro)}</td><td>${pc(c.dump)}</td><td>${pc(c.acct)}</td><td>${pc(c.d1)}</td><td>${pc(c.d7)}</td><td>${pc(c.buytap)}</td><td>${pc(c.buy)}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">아직 기록이 없어요</td></tr>'}</table></div>
+    <div class="note">나라는 앱이 처음 기록을 보낼 때의 접속 위치예요(VPN이면 다르게 잡혀요). 12/16 전에 설치한 사람은 다음에 앱을 열 때 나라가 붙고, 그 전엔 「모름」이에요. 메타 광고 관리자의 설치 수와 이 표의 설치를 견주면 광고로 온 사람이 실제로 얼마나 쓰는지 볼 수 있어요.</div>`;
   // 주별 유지율
   const cell = c => c ? `<td class="c" style="background:rgba(169,80,58,${(c.n / c.base * .5).toFixed(2)})">${Math.round(c.n / c.base * 100)}%</td>` : '<td class="c muted">–</td>';
   h += `<h2>설치한 주별 유지율</h2><div class="wrap"><table><tr><th>설치 주</th><th>인원</th><th>1일</th><th>3일</th><th>7일</th><th>14일</th><th>30일</th></tr>${S.cohorts.map(c => `<tr><td>${c.week.slice(5)} 주</td><td class="n">${c.n}</td>${c.r.map(cell).join('')}</tr>`).join('') || '<tr><td colspan="7" class="muted">아직 기록이 없어요</td></tr>'}</table></div>`;
@@ -143,20 +149,20 @@ function monitorHtml(S) {
     <div class="kpi"><b>${M.active7}</b><span>7일 안에 쓴 사람 · 전체 ${M.all}</span></div><div class="kpi"><b>${pc(M.agent7)}</b><span>그중 AI 비서 연결 · ${M.agent7}명</span></div>
     <div class="kpi"><b>${pc(M.notify7)}</b><span>그중 알림 켬 · ${M.notify7}명</span></div><div class="kpi"><b>${pc(M.cal7)}</b><span>그중 캘린더 연결 · ${M.cal7}명</span></div></div>
   <h2>날마다 쓴 사람 · 14일</h2>
-  <div class="bars">${D.map((x, i) => `<i class="${x.active ? '' : 'z'} ${i === 13 ? 'td' : ''}" style="height:${x.active ? Math.max(6, x.active / max * 100) : 2}%" title="${x.day} · 쓴 사람 ${x.active} · 처음 연 사람 ${x.fresh}"></i>`).join('')}</div>
-  <div class="axis">${D.map((x, i) => `<span style="flex:1;text-align:center">${x.active}${x.fresh ? '<br>+' + x.fresh : '<br>&nbsp;'}</span>`).join('')}</div>
-  <div class="note">막대와 윗줄 숫자는 그날 쓴 사람, 아랫줄 +는 그날 처음 연 사람이에요. ${D[0].day.slice(5)} ~ 오늘.</div>
-  <div class="card" style="margin-top:10px;font-size:13px;line-height:2">7일 안에 쓴 사람의 <b>버전</b> ${chips(M.ver)}<br><b>언어</b> ${chips(M.lang)}<br><b>기기</b> ${chips(M.plat)}</div>`;
+  <div class="bars">${D.map((x, i) => `<i class="${x.active ? '' : 'z'} ${i === 13 ? 'td' : ''}" style="height:${x.active ? Math.max(6, x.active / max * 100) : 2}%" title="${x.day} · 쓴 사람 ${x.active} · 처음 연 사람 ${x.fresh} (한국 ${x.kr || 0} · 미국 ${x.us || 0})"></i>`).join('')}</div>
+  <div class="axis">${D.map((x, i) => `<span style="flex:1;text-align:center">${x.active}${x.fresh ? '<br>+' + x.fresh : '<br>&nbsp;'}${x.kr || x.us ? `<br><small class="muted">${x.kr || 0}/${x.us || 0}</small>` : '<br>&nbsp;'}</span>`).join('')}</div>
+  <div class="note">막대와 윗줄 숫자는 그날 쓴 사람, 가운데 +는 그날 처음 연 사람, 맨 아래는 그중 한국/미국이에요. ${D[0].day.slice(5)} ~ 오늘.</div>
+  <div class="card" style="margin-top:10px;font-size:13px;line-height:2">7일 안에 쓴 사람의 <b>버전</b> ${chips(M.ver)}<br><b>언어</b> ${chips(M.lang)}<br><b>기기</b> ${chips(M.plat)}<br><b>나라</b> ${chips(M.cc || [])}</div>`;
 }
 function boardHtml(S) {
   const B = S && S.board; if (!B) return '';
   const yes = v => v ? '<span class="on">●</span>' : '<span class="muted">·</span>';
   return `<h2>리더보드 · 지난 14일에 많이 쓴 순 ${B.length}</h2><div class="wrap"><table>
-    <tr><th>#</th><th>누구</th><th>14일 중</th><th>이어서</th><th>전체</th><th>처음 연 날</th><th>마지막</th><th>할 일</th><th>끝낸 것</th><th>비서</th><th>알림</th><th>캘린더</th><th>속지</th><th>버전</th><th>언어</th></tr>
+    <tr><th>#</th><th>누구</th><th>14일 중</th><th>이어서</th><th>전체</th><th>처음 연 날</th><th>마지막</th><th>할 일</th><th>끝낸 것</th><th>비서</th><th>알림</th><th>캘린더</th><th>속지</th><th>버전</th><th>언어</th><th>나라</th></tr>
     ${B.map((x, i) => `<tr><td class="n">${i + 1}</td><td>${esc(x.who)}${x.acct ? '' : ' <span class="tag">로그인 안 함</span>'}${x.dev ? ' <span class="tag">개발</span>' : ''}</td>
       <td class="n"><b>${x.d14}</b>일</td><td class="n">${x.streak ? x.streak + '일' : '–'}</td><td class="n">${x.total}일</td><td>${x.first.slice(5)}</td><td>${x.last === S.today ? '<span class="on">오늘</span>' : x.last.slice(5)}</td>
       <td class="n">${x.items}</td><td class="n">${x.done}</td><td>${x.agent ? `<span class="on">${esc(x.agent.name || '연결')}</span> <span class="muted">${ago(x.agent.at)}</span>` : '<span class="muted">-</span>'}</td>
-      <td class="c">${yes(x.f.n)}</td><td class="c">${yes(x.f.c)}</td><td class="c">${yes(x.buy)}</td><td>${esc(x.ver)}</td><td>${esc(x.lang)}</td></tr>`).join('') || '<tr><td colspan="15" class="muted">지난 14일에 쓴 사람이 아직 없어요</td></tr>'}
+      <td class="c">${yes(x.f.n)}</td><td class="c">${yes(x.f.c)}</td><td class="c">${yes(x.buy)}</td><td>${esc(x.ver)}</td><td>${esc(x.lang)}</td><td>${esc(x.cc)}</td></tr>`).join('') || '<tr><td colspan="16" class="muted">지난 14일에 쓴 사람이 아직 없어요</td></tr>'}
   </table></div><div class="note">「이어서」는 오늘(또는 어제)까지 하루도 안 빠지고 쓴 날 수예요. 로그인하지 않은 플래너는 열쇠 앞 여섯 글자로만 보여요. 플래너에 적은 내용은 여기로 오지 않아요.</div>`;
 }
 let auto = false, autoT = 0;
