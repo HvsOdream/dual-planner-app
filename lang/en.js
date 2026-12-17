@@ -144,7 +144,6 @@ window.DP_DICT = {
   "처음 뵙겠습니다": "Hello",
   "다음 주": "Next week",
   "이번 주": "This week",
-  "적어 두면 까먹지 않게 알려 드려요.": "Jot it down and I'll make sure nothing slips.",
   "금요일까지 보고서 제출&#10;수요일 저녁 학원 픽업&#10;목요일 회의 자료 준비&#10;12/5 원고 마감&#10;미뤄 둔 건강검진 예약&#10;세금 신고 서류 챙기기&#10;엄마한테 전화": "Submit report by Friday&#10;School pickup Wednesday evening&#10;Prep slides for Thursday's meeting&#10;Proposal due 5 Dec&#10;Book that overdue check-up&#10;Gather tax documents&#10;Call Mum",
   "정리해 주세요": "Sort these",
   "닫기": "Close",
@@ -1086,10 +1085,7 @@ window.DP_DICT = {
   "생각나는 일 {a} 적어 보세요. 날짜를 같이 적으면 그날 알려 드려요.": "Write {a} thing on your mind. Add a date and I'll remind you that day.",
   "하나만": "just one",
   "금요일까지 보고서 제출&#10;목요일 3시 회의&#10;건강검진 예약": "Submit report by Friday&#10;Meeting Thursday 3pm&#10;Book a checkup",
-  "적기": "Add",
-  "로그인": "Sign in",
   "로그인해 두면 폰을 바꿔도, PC에서도 같은 플래너가 남아요": "Sign in to keep the same planner on a new phone or your PC",
   "AI 비서": "AI assistant",
   "AI 비서를 켜면 적어 둔 일에서 역할을 찾고, 한 주가 끝나면 리뷰를 써 드려요. 할 일 제목만 AI 회사(Anthropic · Cloudflare)로 가요": "Turn on the AI assistant to sort your tasks into roles and get a weekly review. Only task titles go to the AI providers (Anthropic · Cloudflare).",
-  "AI 비서 켜기": "Turn on AI assistant",
 };
