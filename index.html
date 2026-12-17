@@ -1264,17 +1264,20 @@ const GUIDES = [
 // 하나를 하면 다음 것이 이어서 나온다. 「나중에」는 그날은 더 권하지 않고 다음 날 다시 묻는다(세 번 미루면 그만 묻는다). 「다시 보지 않기」는 그 항목을 끝낸다
 const HELLO = [
   { id: 'write', lab: T('처음 뵙겠습니다'), t: '', btn: '', go: '', done: () => live().some(r => !r.appt) },
-  // 이미 쓰던 사람에게 한 번: PC 웹에서도 같은 플래너, 안드로이드는 준비 중(새로 시작한 사람은 소개 장에서 봤다)
-  { id: 'web', native: true, lab: T('PC에서도'), t: T('PC 브라우저에서도 같은 플래너를 쓸 수 있어요. app.contenthibi.com을 열고 앱에서 쓰는 계정으로 로그인하세요. 안드로이드 앱도 준비하고 있어요'), btn: T('주소 복사'), go: "copyText('https://app.contenthibi.com', T('주소를 복사했어요'));helloOff('web')", done: () => false },
   { id: 'notify', native: true, lab: T('아침 브리핑'), t: T('적어 주셨네요. 내일 아침 8시에 오늘 일정과 마감을 알림으로 정리해 드릴까요'), btn: T('알림 켜기'), go: 'enableNotifs()', done: () => !!(D.settings && D.settings.notify && D.settings.notify.on) },
+  { id: 'login', lab: T('로그인'), t: T('로그인해 두면 폰을 바꿔도, PC에서도 같은 플래너가 남아요'), btn: T('로그인'), go: 'openLogin()', when: () => hasProviders() && !isAndroid(), done: () => !!D.account || !!D.skipLogin },
+  { id: 'ai', lab: T('AI 비서'), t: T('AI 비서를 켜면 적어 둔 일에서 역할을 찾고, 한 주가 끝나면 리뷰를 써 드려요. 할 일 제목만 AI 회사(Anthropic · Cloudflare)로 가요'), btn: T('AI 비서 켜기'), go: 'setAi(true)', done: () => aiAsked() },
   { id: 'cal', lab: T('캘린더'), t: T('캘린더를 연결하면 일정 사이 빈 시간을 찾아 드려요'), btn: T('캘린더 연결'), go: "isNative()?setCalNative(true):(go('more'),openSec('cal'))", done: () => calDone() },
   { id: 'agent', lab: T('내 AI 비서'), t: T('Claude 같은 AI를 쓰고 계시면 연결해 보세요. 대화하다 생긴 할 일을 그 AI가 여기에 대신 적어 줘요'), btn: T('연결하기'), go: "go('more');openSec('conn')", done: () => agentOn() },
   // 비서를 연결한 다음 날부터 한 번 권한다(연결한 날에는 연결까지만). 「시작하기」를 누르면 그 화면으로 가고 이 장은 끝난다
   { id: 'digest', lab: T('매일 아침 정리'), t: T('AI 비서를 연결하셨네요. 매일 아침 메일과 캘린더를 읽고 챙길 일을 여기에 적어 두게 할까요'), btn: T('시작하기'), go: "helloOff('digest');go('more');openSec('digest')", when: () => agentOn() && !!D.guide.agentDay && D.guide.agentDay < today(), done: () => false },
+  // 이미 쓰던 사람에게 한 번: PC 웹에서도 같은 플래너, 안드로이드는 준비 중(새로 시작한 사람은 소개 장에서 봤다)
+  { id: 'web', native: true, lab: T('PC에서도'), t: T('PC 브라우저에서도 같은 플래너를 쓸 수 있어요. app.contenthibi.com을 열고 앱에서 쓰는 계정으로 로그인하세요. 안드로이드 앱도 준비하고 있어요'), btn: T('주소 복사'), go: "copyText('https://app.contenthibi.com', T('주소를 복사했어요'));helloOff('web')", done: () => false },
 ];
 function helloNext() {
   D.guide = D.guide || { done: {}, off: {} }; const sk = D.guide.skip || {};
   if (agentOn() && !D.guide.agentDay) { D.guide.agentDay = today(); _save0(); } // 비서가 처음 보인 날
+  if (D.guide.firstDay === today() && live().some(r => !r.appt)) return null; // 처음 적은 날에는 더 권하지 않는다(알림은 놓인 결과 포스트잇이 권한다). 로그인·AI·캘린더·연결은 다음에 열 때부터 하루 한 장
   if (Object.values(sk).includes(today())) return null; // 오늘 「나중에」를 눌렀으면 더 권하지 않는다
   return HELLO.find(x => !(x.native && !isNative()) && !(x.when && !x.when()) && !D.guide.off[x.id] && !(sk[x.id] && sk[x.id] > addDays(today(), -3)) && !x.done()) || null;
 }
@@ -1322,10 +1325,15 @@ async function scanInto(target, file) {
 }
 function dumpHtml(kind) {
   const nx = kind === 'next', first = kind === 'first';
-  return `<div class="stickies" style="padding-top:12px"><div class="sticky wide start"><div class="who"><span>${T('비서')}</span><span>${first ? T('처음 뵙겠습니다') : nx ? T('다음 주') : T('이번 주')}</span></div>
-    <div class="tx">${first ? T('적어 두면 까먹지 않게 알려 드려요.') + ' ' : ''}${nx ? T('다음 주에 해야 할 일을 생각나는 대로 적어 보세요. 미뤄 둔 일, 아직 먼 마감도요. 한 줄에 하나씩') : T('이번 주에 해야 할 일을 생각나는 대로 적어 보세요. 미뤄 둔 일, 아직 먼 마감도요. 한 줄에 하나씩')}</div>
+  // 처음 켠 사람: 한 줄이면 된다(일곱 줄 예시를 보고 손을 놓는 사람이 많았다). 사진 불러오기는 다음부터
+  if (first) return `<div class="stickies" style="padding-top:12px"><div class="sticky wide start"><div class="who"><span>${T('비서')}</span><span>${T('처음 뵙겠습니다')}</span></div>
+    <div class="tx">${T('생각나는 일 {a} 적어 보세요. 날짜를 같이 적으면 그날 알려 드려요.', { a: `<b>${T('하나만')}</b>` })}</div>
+    <textarea id="dumpIn" class="dump" rows="3" placeholder="${T('금요일까지 보고서 제출&#10;목요일 3시 회의&#10;건강검진 예약')}"></textarea>
+    <div class="act"><button class="go" onclick="weekDump()">${T('적기')}</button></div></div></div>`;
+  return `<div class="stickies" style="padding-top:12px"><div class="sticky wide start"><div class="who"><span>${T('비서')}</span><span>${nx ? T('다음 주') : T('이번 주')}</span></div>
+    <div class="tx">${nx ? T('다음 주에 해야 할 일을 생각나는 대로 적어 보세요. 미뤄 둔 일, 아직 먼 마감도요. 한 줄에 하나씩') : T('이번 주에 해야 할 일을 생각나는 대로 적어 보세요. 미뤄 둔 일, 아직 먼 마감도요. 한 줄에 하나씩')}</div>
     <textarea id="dumpIn" class="dump" rows="7" placeholder="${T('금요일까지 보고서 제출&#10;수요일 저녁 학원 픽업&#10;목요일 회의 자료 준비&#10;12/5 원고 마감&#10;미뤄 둔 건강검진 예약&#10;세금 신고 서류 챙기기&#10;엄마한테 전화')}"></textarea>
-    <div class="act"><button class="go" onclick="weekDump()">${T('정리해 주세요')}</button>${scanBtn('dumpIn')}${first ? '' : `<button onclick="_dump=null;render()">${T('닫기')}</button>`}</div></div></div>`;
+    <div class="act"><button class="go" onclick="weekDump()">${T('정리해 주세요')}</button>${scanBtn('dumpIn')}<button onclick="_dump=null;render()">${T('닫기')}</button></div></div></div>`;
 }
 function stripWhen(x) {
   return String(x || '').replace(/(?:^|\s)(?:이번\s*주\s*|다음\s*주\s*)?[월화수목금토일]요일(?:\s*(?:까지|전까지|전))?(?=\s|$)/g, ' ')
@@ -1366,8 +1374,8 @@ function putLine(t) {
 }
 function weekDump() {
   const el = document.getElementById('dumpIn'); if (!el) return; const lines = el.value.split(/\n+/).map(x => x.trim()).filter(Boolean); if (!lines.length) { el.focus(); return; }
-  const firstDump = !_dump && !(D.guide && D.guide.coach); _dupN = 0;
-  const prs = lines.map(putLine).filter(Boolean), ids = prs.map(r => r.id); _dump = null; if (prs.length >= 3) track('dump'); D.guide = Object.assign({ done: {}, off: {} }, D.guide, { sheet: { d: today(), ids: ((D.guide && D.guide.sheet && D.guide.sheet.d === today() ? D.guide.sheet.ids : []) || []).concat(ids) } });
+  const firstDump = !_dump && !(D.guide && D.guide.coach); _dupN = 0; if (firstDump && !(D.guide && D.guide.firstDay)) { D.guide = Object.assign({ done: {}, off: {} }, D.guide, { firstDay: today() }); }
+  const prs = lines.map(putLine).filter(Boolean), ids = prs.map(r => r.id); _dump = null; if (prs.length >= 3 || (firstDump && prs.length)) track('dump'); D.guide = Object.assign({ done: {}, off: {} }, D.guide, { sheet: { d: today(), ids: ((D.guide && D.guide.sheet && D.guide.sheet.d === today() ? D.guide.sheet.ids : []) || []).concat(ids) } });
   markStarted(); save(); render(); if (!firstDump || _dupN) toast(_dupN ? T('{n}개를 놓았어요. 이미 적혀 있던 {k}개는 그대로 뒀어요', { n: ids.length, k: _dupN }) : T('{n}개를 날짜대로 놓았어요', { n: ids.length })); askDues(prs); if (firstDump) coachShow(); // 처음에는 알림 글 대신 짚는 카드가 뜬다(놓인 결과는 포스트잇에 보인다)
 }
 function sheetHtml() {
@@ -3458,7 +3466,7 @@ function tourHtml() {
     [T('연결해 두면{br}일정과 메일까지 챙깁니다', { br: '<br>' }), T('지금 안 해도 됩니다.')],
   ];
   txt.splice(4, 0, [T('폰에서 적고{br}PC에서도 이어 씁니다', { br: '<br>' }), T('PC 브라우저에서 app.contenthibi.com을 열고 같은 계정으로 로그인하세요. 안드로이드 앱도 준비하고 있어요.')]);
-  const last = i === TOUR_N - 1, nav = `<div class="nav">${last ? '' : `<button class="sk" onclick="tourEnd()">${T('건너뛰기')}</button>`}<button class="nx" onclick="tourGo()">${last ? T('플래너 열기') : i ? T('다음') : T('시작하기')}</button></div>`;
+  const last = i === TOUR_N - 1, nav = `<div class="nav">${last ? '' : `<button class="sk" onclick="tourEnd()">${T('건너뛰기')}</button>`}<button class="nx" onclick="tourGo()">${last && i ? T('플래너 열기') : i ? T('다음') : T('시작하기')}</button></div>`;
   if (!i) return `<div class="in">${tourHello()}${nav}</div>`;
   // 둘째 장에서 비서 AI를 켤지 묻는다(답하기 전에는 할 일 제목을 AI로 보내지 않는다). 이미 답했으면 그냥 넘어간다
   const ask = i === 2 && !aiAsked() ? `<div class="aiask"><b>${T('AI 비서를 켤까요?')}</b><span>${T('할 일 제목이 AI 회사(Anthropic · Cloudflare)로 가서 역할 찾기와 주간 리뷰에 쓰여요. 이름·메일·결제 정보는 안 보내요. 메뉴 › AI 비서 설정에서 언제든 꺼요.')}</span></div>
@@ -3468,7 +3476,7 @@ function tourHtml() {
 }
 function tourAi(v) { setAi(v); tourGo(); }
 function tourDraw() { let el = document.getElementById('tour'); if (!el) { el = document.createElement('div'); el.id = 'tour'; document.body.appendChild(el); } el.className = 'tour' + (_tour ? '' : ' hi'); el.innerHTML = tourHtml(); el.scrollTop = 0; }
-function tourOpen() { TOUR_N = setupOn() ? 5 : 6; _tour = 0; tourDraw(); }
+function tourOpen(first) { TOUR_N = first ? 1 : 6; _tour = 0; tourDraw(); } // 처음 켠 사람은 인사 한 장만 보고 바로 적는다. 나머지 장은 메뉴 › 사용법 다시 보기에서
 function tourGo() { if (_tour >= TOUR_N - 1) return tourEnd(); _tour++; tourDraw(); }
 function tourEnd(then) { D.guide = D.guide || { done: {}, off: {} }; D.guide.tour = 1; D.guide.off.web = true; _save0(); _tour = -1; const el = document.getElementById('tour'); if (el) el.remove(); if (then) then(); else setupCheck(); }
 async function tourCal() { if (isNative()) { await setCalNative(true); if (_tour === TOUR_N - 1) tourDraw(); } else tourEnd(() => { go('more'); openSec('cal'); }); } // 앱에서는 그 자리에서 권한만 묻고, 웹에서는 캘린더 메뉴로 간다
@@ -3476,7 +3484,7 @@ function tourAgent() { tourEnd(() => { go('more'); openSec('conn'); }); }
 // ── 시작 준비: 첫 소개 뒤 한 화면에 하나씩(AI 비서 → 캘린더 → Claude 연결 → 매일 아침 정리). 이미 쓰던 사람도 안 한 장이 있으면 앱을 열 때 그 장부터 본다 ──
 let _setup = '';
 const SETUP_K = ['ai', 'cal', 'conn', 'dg', 'nt'];
-function setupOn() { return isNative() || !!window.SETUP_TEST; }
+function setupOn() { return !!window.SETUP_TEST; } // 시작 준비 화면은 쓰지 않는다: 로그인·AI·캘린더·알림·Claude 연결은 적은 뒤 오늘 화면 포스트잇(HELLO)으로 하루 한 장씩 권한다
 function setupNext() { if (!setupOn()) return ''; const s = (D.guide && D.guide.setup) || {};
   if (!aiAsked()) return 'ai';
   if (!s.cal && !calDone()) return 'cal';
@@ -3739,11 +3747,11 @@ notifCatchUp();
 showIntro();
 webGate(!connectRid());
 adsLoad();
-if (tourDue() && !webShut() && !(connectRid() && !isNative())) tourOpen(); // 비서 연결을 허용하러 브라우저로 온 사람에게는 첫 소개를 띄우지 않는다(랜딩만 보인다)
+if (tourDue() && !webShut() && !(connectRid() && !isNative())) tourOpen(true); // 비서 연결을 허용하러 브라우저로 온 사람에게는 첫 소개를 띄우지 않는다(랜딩만 보인다)
 setTimeout(() => { loadCal(false); takePending(); scheduleNotifs(); subSync(); }, 400);
 setTimeout(setupCheck, 1200); // 이미 쓰던 사람: 안 한 시작 준비가 있으면 그 장부터
 connectCheck(); // 비서에서 「연결」을 눌러 온 경우(?connect=…)
-loadAuthConf().then(() => { if (!D.account && !D.skipLogin && hasProviders() && !isAndroid()) setTimeout(openLogin, 950); }); // 안드로이드 앱은 로그인을 아직 붙이지 않아 처음에 묻지 않는다
+loadAuthConf().then(() => { if (!D.account && !D.skipLogin && hasProviders() && !isAndroid() && D.rocks.length) setTimeout(openLogin, 950); render(); }); // 안드로이드 앱은 로그인을 아직 붙이지 않아 처음에 묻지 않는다. 처음 켠 사람(아직 적은 게 없는 사람)에게도 묻지 않는다: 적은 뒤 포스트잇으로 권한다
 pullState(false).then(() => { ensureVol(); render(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { connWatch(); track('');edgeCheck(); edgeSoon(); notifCatchUp(); pullState(false); loadCal(false); takePending(); rescheduleSoon(); subSync(); } });
 // 같은 기기의 다른 창(미리보기의 접은/펼친 화면 등)에서 바뀌면 바로 반영

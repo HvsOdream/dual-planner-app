@@ -99,7 +99,7 @@ async function ui(browser, label, ctxOpts) {
   C('알림 뒤 10분 안에 열면 팝업 없이 맨 위에 붙는다', await ev(() => !!nTap && nTap.k === 'evening' && !!document.querySelector('#today #eveNote') && !document.getElementById('npop')), await ev(() => ({ nTap, last: D.nLast, log: (D.nlog || []).filter(x => /^eve/.test(x.k)), sched: D._sched, tab, eve: !!document.getElementById('eveNote') })));
   await ev(() => { nTap = null; });
   // 3. 하면 좋은 일
-  await ev(() => { D.guide = D.guide || { done: {}, off: {} }; D.guide.off = Object.assign({}, D.guide.off, { write: true, notify: true, cal: true, agent: true }); render(); }); // 첫인사는 다 넘긴 사람
+  await ev(() => { D.guide = D.guide || { done: {}, off: {} }; D.guide.off = Object.assign({}, D.guide.off, { write: true, notify: true, login: true, ai: true, cal: true, agent: true }); render(); }); // 첫인사는 다 넘긴 사람
   C('사흘 안 마감이 있으면 하면 좋은 일을 묻지 않는다', await ev(() => openItems().some(r => r.due && r.due <= addDays(today(), 3) && !r.routine) ? ![...document.querySelectorAll('#today .sticky')].some(e => /하면 좋은 일/.test(e.textContent)) : true));
   await ev(() => { window._due0 = openItems().filter(r => r.due && r.due <= addDays(today(), 3) && !r.routine).map(r => [r, r.due]); window._due0.forEach(([r]) => { r.due = addDays(today(), 10); }); render(); });
   C('하면 좋은 일 포스트잇이 붙는다(어제 A 1개)', await ev(() => [...document.querySelectorAll('#today .sticky')].some(e => /하면 좋은 일/.test(e.textContent) && /HvsO/.test(e.textContent))));
@@ -403,8 +403,8 @@ async function ui(browser, label, ctxOpts) {
   C('계획 초안: 받으면 계획 한 장과 B 칸 할 일·루틴이 생기고 오늘 칸에는 안 올린다', await ev(() => { const p = D.plans[D.plans.length - 1], rs = D.rocks.filter(r => r.plan === p.id); return D.plans.length === window._pl0[0] + 1 && p.name === '영어 회화' && p.goal === '3월 발표를 영어로' && rs.length === 2 && rs[0].title === '원고 영어로 옮기기 (고침)' && rs[0].bucket === 'important' && rs[0].due === addDays(today(), 20) && rs[1].routine === 3 && (dayOf(today()).picks || []).length === window._pl0[2] && planView === p.id; }));
   await ev(() => { const p = D.plans.pop(); D.rocks = D.rocks.filter(r => r.plan !== p.id); planView = 'new'; go('today'); });
   // 첫날: 비서 인사 한 장, 하나씩 권하기
-  await ev(() => { window._D0 = JSON.stringify(D); D.rocks = []; D.days = {}; D.plans = []; D.guide = { done: {}, off: {} }; D.nlog = []; D.settings = Object.assign({}, D.settings, { calUrl: '', calNative: false }); D.agent = null; D.preview = ''; go('today'); });
-  C('첫날: 맨 위에 비서 인사 한 장만 있고 하면 좋은 일은 없다', await ev(() => { const st = [...document.querySelectorAll('#today .sticky')]; const hs = st.filter(e => e.classList.contains('start')); return hs.length === 1 && /이번 주에 해야 할 일/.test(hs[0].textContent) && !!document.getElementById('dumpIn') && !st.some(e => /하면 좋은 일/.test(e.textContent)) && !(D.nlog || []).some(x => /하면 좋은/.test(x.label)); }));
+  await ev(() => { window._D0 = JSON.stringify(D); D.rocks = []; D.days = {}; D.plans = []; D.guide = { done: {}, off: {} }; D.nlog = []; D.settings = Object.assign({}, D.settings, { calUrl: '', calNative: false, ai: true }); D.skipLogin = true; D.agent = null; D.preview = ''; go('today'); });
+  C('첫날: 맨 위에 비서 인사 한 장만 있고 하면 좋은 일은 없다', await ev(() => { const st = [...document.querySelectorAll('#today .sticky')]; const hs = st.filter(e => e.classList.contains('start')); return hs.length === 1 && /하나만/.test(hs[0].textContent) && !!document.getElementById('dumpIn') && !st.some(e => /하면 좋은 일/.test(e.textContent)) && !(D.nlog || []).some(x => /하면 좋은/.test(x.label)); }));
   await ev(() => { go('today'); go('week'); });
   C('첫날: 할 일 탭에는 다섯 개 안내만 있고 계획 배너·A·B·C 고르기는 아직 없다', await ev(() => { const a = document.querySelector('#week .pbanner'), b = document.querySelector('#week .stickies'), q = document.querySelector('#today .qb > span'); return !a && !!b && !!q && q.style.display === 'none' && /한꺼번에 추가하기/.test(document.querySelector('#today .qb').textContent); })); // A·B·C는 숨기되 「한꺼번에 추가하기」는 첫날부터 보인다
   await ev(() => { go('today'); D.rocks.push({ id: 'f1', week: weekKey(new Date()), bucket: 'light', role: '', title: '첫 할 일', done: false, carry: 0, checks: {} }); dayOf(today()).picks.push('f1'); render(); });
@@ -527,11 +527,13 @@ async function firstRun(browser) {
   await pg.clock.install({ time: new Date(new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10) + 'T12:00:00+09:00') }); // 밤 9시 반 뒤에 돌려도 첫날 낮 화면으로 본다(밤에는 「오늘 닫기」가 먼저 떠서 쏟아 적기 칸이 가려진다)
   await pg.goto(PAGE); await pg.waitForTimeout(1500);
   const C = (name, ok, detail) => check('[첫 실행] ' + name, ok, detail), ev = fn => pg.evaluate(fn);
-  C('소개가 인사 장부터 뜬다', await ev(() => !!document.querySelector('#tour.hi .hw svg') && !!document.querySelector('#tour .sk')));
-  let fit = true; for (let i = 0; i < 6; i++) { fit = fit && await ev(() => { const t = document.getElementById('tour'); return !!t && t.scrollHeight - t.clientHeight <= 2; }); await pg.click('#tour .nx'); await pg.waitForTimeout(100); }
-  C('인사와 다섯 장을 넘기면 닫히고, 장마다 한 화면에 들어온다', fit && await ev(() => !document.getElementById('tour') && D.guide.tour === 1), fit);
+  C('처음에는 인사 한 장만 뜬다(건너뛰기 없이 시작하기 하나)', await ev(() => !!document.querySelector('#tour.hi .hw svg') && !document.querySelector('#tour .sk') && document.querySelector('#tour .nx').textContent === '시작하기'));
+  await pg.click('#tour .nx'); await pg.waitForTimeout(100);
+  C('시작하기를 누르면 바로 적기 칸(시작 준비·로그인 화면 없이)', await ev(() => !document.getElementById('tour') && D.guide.tour === 1 && !!document.getElementById('dumpIn') && document.getElementById('dumpIn').rows === 3 && !document.getElementById('setup') && !document.querySelector('.login.on')));
   await ev(() => document.querySelectorAll('.intro,.login').forEach(e => e.remove()));
-  await pg.fill('#dumpIn', '금요일까지 보고서 제출\n건강검진 예약'); await pg.click('#today .sticky .go'); await pg.waitForTimeout(300);
+  await pg.fill('#dumpIn', '금요일까지 보고서 제출'); await pg.click('#today .sticky .go'); await pg.waitForTimeout(300);
+  C('한 줄만 적어도 첫 적기로 센다', await ev(() => (evGet().s || {}).dump || JSON.stringify(evGet()).includes('dump')));
+  C('처음 적은 날에는 로그인·AI·캘린더 포스트잇을 더 띄우지 않는다', await ev(() => helloNext() === null));
   C('처음 쏟아 적으면 오늘 할 것을 짚는다', await ev(() => !!document.getElementById('coach') && document.body.classList.contains('coaching')));
   await ev(() => document.querySelectorAll('.dpick').forEach(e => e.remove())); await pg.click('#coach button');
   C('「알겠어요」를 누르면 다시 뜨지 않는다', await ev(() => { _dump = 'more'; render(); document.getElementById('dumpIn').value = '세금 서류'; weekDump(); return !document.getElementById('coach') && D.guide.coach === 1; }));
@@ -539,7 +541,7 @@ async function firstRun(browser) {
   C('다시 켜면 소개가 안 뜬다', await ev(() => !document.getElementById('tour')));
   await ev(() => { document.querySelectorAll('.intro,.login,.dpick').forEach(e => e.remove()); moreSec = ''; go('more'); }); await pg.click('#moreIdx .mrow:has-text("사용법 다시 보기")');
   C('메뉴 › 사용법 다시 보기로 다시 연다', await ev(() => !!document.getElementById('tour')));
-  C('비서를 연결한 다음 날에만 매일 아침 정리를 권한다', await ev(() => { tourEnd(); D.agent = { at: new Date().toISOString() }; D.settings = Object.assign({}, D.settings, { calUrl: 'x' }); D.guide.skip = {}; const a = helloNext(); D.guide.agentDay = addDays(today(), -1); const b = helloNext(); return !a && !!b && b.id === 'digest'; }));
+  C('비서를 연결한 다음 날에만 매일 아침 정리를 권한다', await ev(() => { tourEnd(); D.agent = { at: new Date().toISOString() }; D.settings = Object.assign({}, D.settings, { calUrl: 'x', ai: true }); D.guide.skip = {}; D.guide.firstDay = ''; const a = helloNext(); D.guide.agentDay = addDays(today(), -1); const b = helloNext(); return !a && !!b && b.id === 'digest'; }));
   // 같은 일을 두 번 적지 않는다
   const dp = await ev(() => { const n0 = D.rocks.length, td = today(); D.rocks.push({ id: 'dp1', week: td, bucket: 'urgent', role: '', title: '게임학회 논문 심사', due: td, done: false, carry: 0, checks: {} }); dayOf(td).picks = dayOf(td).picks.filter(x => x !== 'dp1'); go('today');
     const q = document.getElementById('quickIn'); quickB = 'urgent'; q.value = '게임학회  논문 심사'; addToday(); const a = D.rocks.length === n0 + 1 && dayOf(td).picks.includes('dp1');
