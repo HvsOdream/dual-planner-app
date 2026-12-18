@@ -408,15 +408,15 @@ async function ui(browser, label, ctxOpts) {
   await ev(() => { go('today'); go('week'); });
   C('첫날: 할 일 탭에는 다섯 개 안내만 있고 계획 배너·A·B·C 고르기는 아직 없다', await ev(() => { const a = document.querySelector('#week .pbanner'), b = document.querySelector('#week .stickies'), q = document.querySelector('#today .qb > span'); return !a && !!b && !!q && q.style.display === 'none' && /한꺼번에 추가하기/.test(document.querySelector('#today .qb').textContent); })); // A·B·C는 숨기되 「한꺼번에 추가하기」는 첫날부터 보인다
   await ev(() => { go('today'); D.rocks.push({ id: 'f1', week: weekKey(new Date()), bucket: 'light', role: '', title: '첫 할 일', done: false, carry: 0, checks: {} }); dayOf(today()).picks.push('f1'); render(); });
-  C('하나 적으면 다음 것(캘린더) 하나만 권한다', await ev(() => { const st = [...document.querySelectorAll('#today .sticky.start')]; return st.length === 1 && /캘린더/.test(st[0].textContent); }));
+  C('하나 적으면 다음 것(Claude 맛보기) 하나만 권한다', await ev(() => { const st = [...document.querySelectorAll('#today .sticky.start')]; return st.length === 1 && /Claude/.test(st[0].textContent) && st[0].querySelectorAll('.tipq').length === 3; }));
   await pg.locator('#today .sticky.start button', { hasText: '나중에' }).click();
   C('나중에를 누르면 그날은 더 권하지 않는다', await ev(() => !document.querySelector('#today .sticky.start')));
-  await ev(() => { D.guide.skip.cal = addDays(today(), -1); render(); });
-  C('나중에: 다음 날에는 그 항목 말고 다음 항목을 권한다', await ev(() => { const e = document.querySelector('#today .sticky.start'); return !!e && !/캘린더/.test(e.textContent); }));
-  await ev(() => { D.guide.skip.cal = addDays(today(), -3); render(); });
-  C('나중에: 사흘 뒤 같은 것을 다시 묻는다', await ev(() => { const e = document.querySelector('#today .sticky.start'); return !!e && /캘린더/.test(e.textContent); }));
+  await ev(() => { D.guide.skip.agent = addDays(today(), -1); render(); });
+  C('나중에: 다음 날에는 그 항목 말고 다음 항목(캘린더)을 권한다', await ev(() => { const e = document.querySelector('#today .sticky.start'); return !!e && /캘린더/.test(e.textContent); }));
+  await ev(() => { D.guide.skip = { agent: addDays(today(), -3) }; render(); });
+  C('나중에: 사흘 뒤 같은 것을 다시 묻는다', await ev(() => { const e = document.querySelector('#today .sticky.start'); return !!e && e.querySelectorAll('.tipq').length === 3; }));
   await pg.locator('#today .sticky.start button', { hasText: '다시 보지 않기' }).click();
-  C('다시 보지 않기: 그 항목은 끝나고 다음 항목을 권한다', await ev(() => { const e = document.querySelector('#today .sticky.start'); return D.guide.off.cal === true && !!e && !/캘린더/.test(e.textContent) && /AI/.test(e.textContent); }));
+  C('다시 보지 않기: 그 항목은 끝나고 다음 항목을 권한다', await ev(() => { const e = document.querySelector('#today .sticky.start'); return D.guide.off.agent === true && !!e && /캘린더/.test(e.textContent); }));
   { const o = await overflow(); C('첫인사 한 장에 넘치는 줄이 없다', !o.length, o.slice(0, 4)); }
   await ev(() => { _moreNotes = false; renderToday(); });
   C('맨 위 포스트잇은 한 장만 펴 있고 나머지는 접힌다', await ev(() => { const vis = [...document.querySelectorAll('#today > .stickies')].filter(e => e.offsetParent && !e.closest('#moreNotes')); const more = document.getElementById('moreNotes'); return vis.length <= 2 && (!more || getComputedStyle(more).display === 'none'); }));
@@ -527,8 +527,9 @@ async function firstRun(browser) {
   await pg.clock.install({ time: new Date(new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10) + 'T12:00:00+09:00') }); // 밤 9시 반 뒤에 돌려도 첫날 낮 화면으로 본다(밤에는 「오늘 닫기」가 먼저 떠서 쏟아 적기 칸이 가려진다)
   await pg.goto(PAGE); await pg.waitForTimeout(1500);
   const C = (name, ok, detail) => check('[첫 실행] ' + name, ok, detail), ev = fn => pg.evaluate(fn);
-  C('처음에는 인사 한 장만 뜬다(건너뛰기 없이 시작하기 하나)', await ev(() => !!document.querySelector('#tour.hi .hw svg') && !document.querySelector('#tour .sk') && document.querySelector('#tour .nx').textContent === '시작하기'));
-  await pg.click('#tour .nx'); await pg.waitForTimeout(100);
+  C('처음에는 인사 한 장에 두 갈래(Claude 연결 · 직접 적기)', await ev(() => !!document.querySelector('#tour.hi .hw svg') && !document.querySelector('#tour .sk') && document.querySelectorAll('#tour .nav2 .nx').length === 2 && /Claude/.test(document.querySelector('#tour .nav2 .nx').textContent)));
+  { const o = await ev(() => { const t = document.getElementById('tour'); return t.scrollHeight - t.clientHeight; }); C('인사 장이 한 화면에 들어온다', o <= 2, o); }
+  await pg.click('#tour .nav2 .nx.ghost'); await pg.waitForTimeout(100);
   C('시작하기를 누르면 바로 적기 칸(시작 준비·로그인 화면 없이)', await ev(() => !document.getElementById('tour') && D.guide.tour === 1 && !!document.getElementById('dumpIn') && document.getElementById('dumpIn').rows === 3 && !document.getElementById('setup') && !document.querySelector('.login.on')));
   await ev(() => document.querySelectorAll('.intro,.login').forEach(e => e.remove()));
   await pg.fill('#dumpIn', '금요일까지 보고서 제출'); await pg.click('#today .sticky .go'); await pg.waitForTimeout(300);
@@ -539,9 +540,10 @@ async function firstRun(browser) {
   C('「알겠어요」를 누르면 다시 뜨지 않는다', await ev(() => { _dump = 'more'; render(); document.getElementById('dumpIn').value = '세금 서류'; weekDump(); return !document.getElementById('coach') && D.guide.coach === 1; }));
   await pg.reload(); await pg.waitForTimeout(1300);
   C('다시 켜면 소개가 안 뜬다', await ev(() => !document.getElementById('tour')));
-  await ev(() => { document.querySelectorAll('.intro,.login,.dpick').forEach(e => e.remove()); moreSec = ''; go('more'); }); await pg.click('#moreIdx .mrow:has-text("사용법 다시 보기")');
-  C('메뉴 › 사용법 다시 보기로 다시 연다', await ev(() => !!document.getElementById('tour')));
-  C('비서를 연결한 다음 날에만 매일 아침 정리를 권한다', await ev(() => { tourEnd(); D.agent = { at: new Date().toISOString() }; D.settings = Object.assign({}, D.settings, { calUrl: 'x', ai: true }); D.guide.skip = {}; D.guide.firstDay = ''; const a = helloNext(); D.guide.agentDay = addDays(today(), -1); const b = helloNext(); return !a && !!b && b.id === 'digest'; }));
+  await ev(() => { document.querySelectorAll('.intro,.login,.dpick').forEach(e => e.remove()); moreSec = ''; go('more'); }); await pg.click('#moreIdx .mrow:has-text("Claude와 잘 쓰는 법")');
+  C('메뉴 › Claude와 잘 쓰는 법: 상황별 문장 세 개가 오늘 맨 위에', await ev(() => document.querySelectorAll('#today .sticky.start .tipq').length === 3));
+  await ev(() => { _tipsShow = false; render(); });
+  C('비서를 연결한 다음 날에만 매일 아침 정리를 권한다', await ev(() => { tourEnd(); D.agent = { at: new Date().toISOString(), w: 1 }; D.settings = Object.assign({}, D.settings, { calUrl: 'x', ai: true }); D.guide.skip = {}; D.guide.firstDay = ''; const a = helloNext(); D.guide.agentDay = addDays(today(), -1); const b = helloNext(); return !a && !!b && b.id === 'digest'; }));
   // 같은 일을 두 번 적지 않는다
   const dp = await ev(() => { const n0 = D.rocks.length, td = today(); D.rocks.push({ id: 'dp1', week: td, bucket: 'urgent', role: '', title: '게임학회 논문 심사', due: td, done: false, carry: 0, checks: {} }); dayOf(td).picks = dayOf(td).picks.filter(x => x !== 'dp1'); go('today');
     const q = document.getElementById('quickIn'); quickB = 'urgent'; q.value = '게임학회  논문 심사'; addToday(); const a = D.rocks.length === n0 + 1 && dayOf(td).picks.includes('dp1');
@@ -550,10 +552,13 @@ async function firstRun(browser) {
   C('오늘 칸에 이미 있는 일을 또 적으면 새로 만들지 않고 그 줄을 가져온다', dp[0], dp);
   C('한꺼번에 넣을 때 이미 있는 줄은 건너뛴다', dp[1], dp);
   C('끝낸 일과 같은 제목은 새로 적을 수 있다', dp[2], dp);
-  C('첫 주 안내 알림: 1·2·3·5일 점심에 안 한 단계만, 한 단계는 빠진다', await ev(() => { const g0 = JSON.stringify(D.guide), s0 = JSON.stringify(D.settings), a0 = D.agent;
-    D.guide = { done: {}, off: { cal: true }, newbie: 1, firstDay: today() }; D.settings = Object.assign({}, D.settings, { ai: undefined }); delete D.settings.ai; D.agent = null; D.skipLogin = true;
-    const ns = guideNotifs(Date.now()); const ok = ns.map(n => n.id).join() === '4001,4003' && ns[0].at.getHours() === 12 && ns[0].ds === addDays(today(), 2);
-    guideTap(4003); const f = (helloNext() || {}).id === 'agent'; D.guide = JSON.parse(g0); D.settings = JSON.parse(s0); D.agent = a0; render(); return ok && f; }));
+  C('첫 주 안내 알림: 연결 안 했으면 1일 연결 권하기 하나, 연결했으면 아침·회의 뒤·금요일 세 문장', await ev(() => { const g0 = JSON.stringify(D.guide), a0 = D.agent;
+    D.guide = { done: {}, off: {}, newbie: today() }; D.agent = null; const a = guideNotifs(Date.now()); const a1 = a.length === 1 && /연결/.test(a[0].title) && a[0].at.getHours() === 8;
+    D.agent = { at: new Date().toISOString(), name: 'claude' }; const b = guideNotifs(Date.now()); const fri = b.find(n => n.id === 4002); const b1 = b.length === 3 && !!fri && fri.at.getDay() === 5 && fri.at.getHours() === 17;
+    guideTap(4001); const t = document.querySelectorAll('#today .sticky.start .tipq').length === 3; _tipsShow = false;
+    D.guide = JSON.parse(g0); D.agent = a0; render(); return a1 && b1 && t; }));
+  C('Claude를 고르면 연결 화면이 뜨고, 「나중에」면 닫힌다', await ev(() => { tourOpen(true); tourClaude(); const on = !!document.getElementById('setup') && /Claude/.test(document.getElementById('setup').textContent); setupNoClaude(); return on; }));
+  await pg.waitForTimeout(400);
   C('예전부터 쓰던 사람에게는 안내 알림이 없다', await ev(() => { const g = D.guide.newbie; delete D.guide.newbie; const n = guideNotifs(Date.now()).length; if (g) D.guide.newbie = g; return n === 0; }));
   C('첫 실행에 스크립트 오류가 없다', !errs.length, errs);
   await ctx.close();

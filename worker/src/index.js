@@ -39,6 +39,13 @@ function merge(a, b) {
 // ── 비서가 쓰는 항목 추가/수정 ──
 // 계획을 id나 이름으로 찾는다
 function planRef(S, v) { v = String(v || '').trim(); if (!v) return ''; const ps = (S.plans || []).filter(p => p && !p._deleted); const p = ps.find(x => x.id === v) || ps.find(x => String(x.name).trim().toLowerCase() === v.toLowerCase()); return p ? p.id : ''; }
+// 할 일 제목은 한 줄: 비서가 괄호·쌍점 뒤에 세부를 길게 붙이면 앞부분만 제목으로 두고, 원문은 「비서 메모」(why)로 옮긴다
+function shortTitle(text, why) { const t = String(text || '').replace(/\s+/g, ' ').trim(), w = String(why || '').trim();
+  if (w) return { title: t, why: w.slice(0, 600) };
+  if (t.length <= 30) return { title: t, why: '' };
+  const cuts = [' (', '(', ': ', ' — ', ' - ', ' → ', ', '].map(c => t.indexOf(c)).filter(i => i >= 4 && i <= 30);
+  if (!cuts.length) return { title: t, why: '' };
+  return { title: t.slice(0, Math.min(...cuts)).trim(), why: t.slice(0, 600) }; }
 function applyItems(S, items, src) {
   const now = new Date().toISOString(), td = today(), wk = weekKey(nowKST());
   const added = [], updated = [], dups = [];
@@ -51,6 +58,7 @@ function applyItems(S, items, src) {
       const r = S.rocks.find(x => x.id === it.id); if (!r) return;
       if ('plan' in it) { const q = planRef(S, it.plan); if (q) r.plan = q; else delete r.plan; }
       ['title', 'role', 'due', 'routine', 'done', 'tomb'].forEach(k => { if (k in it) r[k] = it[k]; });
+      if ('title' in it || 'why' in it) { const st = shortTitle(r.title, it.why); r.title = st.title; if (st.why) r.why = st.why; }
       if ('at' in it) { const a = String(it.at || '').replace(' ', 'T').slice(0, 16); if (/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(a)) { r.at = a; r.due = r.due || a.slice(0, 10); } else { delete r.at; delete r.atEnd; } }
       if ('end' in it) { const e = String(it.end || '').slice(-5); if (/^\d\d:\d\d$/.test(e) && r.at && e > r.at.slice(11, 16)) r.atEnd = e; else delete r.atEnd; }
       if ('bucket' in it) r.bucket = BUCKETS[String(it.bucket).toLowerCase()] || r.bucket;
@@ -66,7 +74,7 @@ function applyItems(S, items, src) {
       const o = { id, text, kind, src, at: nowKST().toISOString().slice(11, 16), role: it.role || '' };
       // 메모에 딸린 할 일 초안: 사용자가 「할 일로」를 누르면 메모 문장 대신 이 모양으로 옮겨진다
       const tt = kind === 'note' ? String(it.todo || '').trim().slice(0, 80) : '';
-      if (tt) { const d = { title: tt }, b = BUCKETS[String(it.bucket || '').toLowerCase()], q = planRef(S, it.plan), a = String(it.at || '').replace(' ', 'T').slice(0, 16), e = String(it.end || '').slice(-5);
+      if (tt) { const d = { title: shortTitle(tt).title }, b = BUCKETS[String(it.bucket || '').toLowerCase()], q = planRef(S, it.plan), a = String(it.at || '').replace(' ', 'T').slice(0, 16), e = String(it.end || '').slice(-5);
         if (b) d.bucket = b; if (it.role) d.role = String(it.role); if (q) d.plan = q; if (/^\d{4}-\d\d-\d\d$/.test(String(it.due || ''))) d.due = it.due;
         if (/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(a)) { d.at = a; if (/^\d\d:\d\d$/.test(e) && e > a.slice(11, 16)) d.end = e; }
         o.draft = d; }
@@ -82,18 +90,18 @@ function applyItems(S, items, src) {
       const rv = S.reviews[wk] || (S.reviews[wk] = { candidates: [] }); rv.summary = text; rv.summaryBy = src; rv.u = now; added.push('review');
     } else if (kind === 'candidate') {
       const rv = S.reviews[wk] || (S.reviews[wk] = { candidates: [] }); rv.candidates = rv.candidates || [];
-      const id = it.id || uid('c_'); const c = { id, role: it.role || '', title: text, state: null, src };
+      const id = it.id || uid('c_'); const c = { id, role: it.role || '', title: shortTitle(text).title, state: null, src };
       if (it.routine) c.routine = Number(it.routine); else c.due = it.due || '';
       rv.candidates.unshift(c); rv.u = now; added.push(id);
     } else { // item → 할 일 목록에 직접 적기
       const bucket = BUCKETS[String(it.bucket || 'nice').toLowerCase()] || 'nice';
       const id = it.id || uid();
-      const r = { id, week: wk, bucket, role: it.role || '', title: text, done: false, carry: 0, checks: {}, src, u: now };
+      const st = shortTitle(text, it.why), r = { id, week: wk, bucket, role: it.role || '', title: st.title, done: false, carry: 0, checks: {}, src, u: now, added: now }; if (st.why) r.why = st.why;
       if (it.routine) r.routine = Number(it.routine); if (it.due) r.due = it.due;
       { const q = planRef(S, it.plan); if (q) r.plan = q; }
       const at = String(it.at || '').replace(' ', 'T').slice(0, 16); if (/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(at)) { r.at = at; r.due = r.due || at.slice(0, 10); const e = String(it.end || '').slice(-5); if (/^\d\d:\d\d$/.test(e) && e > at.slice(11, 16)) r.atEnd = e; }
       // 같은 일을 두 번 적지 않는다: 안 끝난 할 일 가운데 제목이 같은 것이 있으면 건너뛴다(둘 다 마감이 있고 날짜가 다르면 다른 일). 루틴·시각이 잡힌 약속은 그대로 적는다
-      const dup = !r.routine && !r.at && S.rocks.find(x => x && !x._deleted && !x.tomb && !x.done && !x.appt && !x.routine && dk(x.title) === dk(text) && !(r.due && x.due && r.due !== x.due));
+      const dup = !r.routine && !r.at && S.rocks.find(x => x && !x._deleted && !x.tomb && !x.done && !x.appt && !x.routine && dk(x.title) === dk(r.title) && !(r.due && x.due && r.due !== x.due));
       if (dup) { dups.push({ id: dup.id, title: dup.title }); return; }
       S.rocks.push(r); added.push(id);
     }
@@ -143,38 +151,38 @@ function summary(S, lang) {
 const INSTR = {
   ko: `DUAL Planner — 사용자의 노트형 플래너. 앱은 사용자의 정리 양식이고, 정리는 비서(너)가 한다.
 1) 플래너 관련 대화나 일을 시작하면 planner_read로 먼저 읽는다(역할, A/B/C/D 할 일, 오늘, 이번 주 일별 기록, 방치 항목).
-2) 대화 중 생긴 할 일·결정은 대화 끝에 한 번에 planner_add로 적는다. 분류해서 적어라: kind=item + bucket A(급함·중요) | B(중요한 장기 일, due 필수) | C(급함, 가벼운 일) | D(나중에). role은 사용자 역할 중 하나, 루틴은 routine=주당 횟수. 시각이 정해진 업무 약속(통화·미팅 등)은 at=YYYY-MM-DDTHH:MM을 넣는다(끝 시각을 알면 end=HH:MM도) — 앱이 그 시각 전에 알림을 보낸다. 그날의 결정·메모는 kind=note(오늘 포스트잇). 메모 text는 짧은 한 줄로 쓴다. 근거·부연설명·제안 말투는 붙이지 않는다(사용자는 오늘 화면에서 할 일만 보고 싶어 한다). 메모가 사용자가 할 만한 일을 알리는 것이면 text도 할 일 한 줄로 쓰고(날짜만 짧게, 예: "동의대 특강 KTX 예매 · 12/19까지"), todo에 같은 "무엇을 한다" 한 줄(예: "동의대 특강 KTX 예매")과 bucket·role·plan·due·at을 알면 같이 붙인다. 오늘 화면에는 todo 제목만 보이고, 사용자가 「할 일로」를 누르면 그 모양으로 옮겨진다. 날짜와 상관없이 두고 볼 생각·자료·아이디어는 kind=memo(메모장). 사용자가 새 목표나 장기 계획을 말하면 kind=plan(text=이름, goal, how, due)으로 계획 한 장을 적고, 거기서 나온 루틴·할 일은 plan=그 계획 id로 묶어 적는다. 계획 자체는 planner_update에 계획 id로 title·goal·how·due를 고친다.
+2) 대화 중 생긴 할 일·결정은 대화 끝에 한 번에 planner_add로 적는다. 모든 글은 짧게: 할 일 제목(text)은 20자 안팎 한 줄("사자가온다 견적 요청"). 괄호 부연·쉼표 나열·담당자·금액은 제목에 넣지 말고 why에 한두 줄로. 마감·시각은 제목 대신 due·at에. 분류해서 적어라: kind=item + bucket A(급함·중요) | B(중요한 장기 일, due 필수) | C(급함, 가벼운 일) | D(나중에). role은 사용자 역할 중 하나, 루틴은 routine=주당 횟수. 시각이 정해진 업무 약속(통화·미팅 등)은 at=YYYY-MM-DDTHH:MM을 넣는다(끝 시각을 알면 end=HH:MM도) — 앱이 그 시각 전에 알림을 보낸다. 그날의 결정·메모는 kind=note(오늘 포스트잇). 메모 text는 짧은 한 줄로 쓴다. 근거·부연설명·제안 말투는 붙이지 않는다(사용자는 오늘 화면에서 할 일만 보고 싶어 한다). 메모가 사용자가 할 만한 일을 알리는 것이면 text도 할 일 한 줄로 쓰고(날짜만 짧게, 예: "동의대 특강 KTX 예매 · 12/19까지"), todo에 같은 "무엇을 한다" 한 줄(예: "동의대 특강 KTX 예매")과 bucket·role·plan·due·at을 알면 같이 붙인다. 오늘 화면에는 todo 제목만 보이고, 사용자가 「할 일로」를 누르면 그 모양으로 옮겨진다. 날짜와 상관없이 두고 볼 생각·자료·아이디어는 kind=memo(메모장). 사용자가 새 목표나 장기 계획을 말하면 kind=plan(text=이름, goal·how는 각 한 문장, due)으로 계획 한 장을 적고, 거기서 나온 루틴·할 일은 plan=그 계획 id로 묶어 적는다. 계획 자체는 planner_update에 계획 id로 title·goal·how·due를 고친다.
 3) 끝난 일은 planner_update로 done=true. 2주 넘게 방치된 것은 분할·묘비를 제안만 하고, 사용자 허락 없이 tomb 하지 않는다.
-4) "속지 1년 리뷰" 요청: 속지 기간의 기록을 읽고(필요하면 사용자에게 달력 요약을 물어) 5~8문장 1년 리뷰를 kind=yearreview로 적는다.
-5) "주간 리뷰" 요청이나 일요일: planner_read의 일별 기록을 근거로 3~5문장 리뷰를 kind=review로 적고, 다음 주 B 후보를 kind=candidate(due 필수)로 최대 4개 적는다. 채택은 사용자가 앱에서 한다.
+4) "속지 1년 리뷰" 요청: 속지 기간의 기록을 읽고(필요하면 사용자에게 달력 요약을 물어) 3~4문장 1년 리뷰를 kind=yearreview로 적는다.
+5) "주간 리뷰" 요청이나 일요일: planner_read의 일별 기록을 근거로 2문장 리뷰를 kind=review로 적고, 다음 주 B 후보를 kind=candidate(due 필수)로 최대 4개 적는다. 채택은 사용자가 앱에서 한다.
 6) 적은 뒤엔 무엇을 어느 칸에 적었는지 한 줄로 알려 준다.`,
   en: `DUAL Planner — the user's notebook-style planner. The app is the user's own layout; the tidying is done by the assistant (you). Write every entry in the language the user writes in.
 1) When a conversation or task touches the planner, call planner_read first (roles, A/B/C/D to-dos, today, this week's daily log, neglected items).
-2) Write down to-dos and decisions that came up in one planner_add call at the end of the conversation. Sort them: kind=item + bucket A (urgent and important) | B (important, long-term; due required) | C (urgent, light) | D (later). role is one of the user's roles; a routine takes routine=<times per week>. A work appointment with a set time (call, meeting) takes at=YYYY-MM-DDTHH:MM (and end=HH:MM if known) — the app reminds the user beforehand. A decision or note for the day is kind=note (a sticky note on today). Keep the note text to one short line, with no reasoning, extra explanation or suggesting tone (the user wants to see only to-dos on today). When a note points at something the user may want to do, write the text as that to-do line too (dates kept short, e.g. "Book train for Busan talk · by 12/19") and add todo with the same plain "do what" line (e.g. "Book train for Busan talk"), plus bucket, role, plan, due, at when known. Today shows only the todo title; if the user taps "Make it a to-do" it moves in that shape. Thoughts, references and ideas to keep regardless of date are kind=memo (memo pad). When the user states a new goal or long-term plan, write one plan card with kind=plan (text=name, goal, how, due) and tie the routines and to-dos that come from it with plan=<that plan's id>. Change a plan itself through planner_update with the plan id (title, goal, how, due).
+2) Write down to-dos and decisions that came up in one planner_add call at the end of the conversation. Keep everything short: a to-do title (text) is one short line of about five words; put parenthetical details, lists, names and amounts in why (one or two lines), never in the title. Put deadlines and times in due/at, not in the title. Sort them: kind=item + bucket A (urgent and important) | B (important, long-term; due required) | C (urgent, light) | D (later). role is one of the user's roles; a routine takes routine=<times per week>. A work appointment with a set time (call, meeting) takes at=YYYY-MM-DDTHH:MM (and end=HH:MM if known) — the app reminds the user beforehand. A decision or note for the day is kind=note (a sticky note on today). Keep the note text to one short line, with no reasoning, extra explanation or suggesting tone (the user wants to see only to-dos on today). When a note points at something the user may want to do, write the text as that to-do line too (dates kept short, e.g. "Book train for Busan talk · by 12/19") and add todo with the same plain "do what" line (e.g. "Book train for Busan talk"), plus bucket, role, plan, due, at when known. Today shows only the todo title; if the user taps "Make it a to-do" it moves in that shape. Thoughts, references and ideas to keep regardless of date are kind=memo (memo pad). When the user states a new goal or long-term plan, write one plan card with kind=plan (text=name, goal, how, due) and tie the routines and to-dos that come from it with plan=<that plan's id>. Change a plan itself through planner_update with the plan id (title, goal, how, due).
 3) Mark finished work with planner_update done=true. For items neglected over two weeks, only suggest splitting or archiving; never set tomb without the user's consent.
-4) "Yearly review of this volume": read the records of the volume's period (ask the user for a calendar summary if needed) and write a 5–8 sentence review as kind=yearreview.
-5) "Weekly review", or on Sundays: write a 3–5 sentence review as kind=review based on the daily log from planner_read, and up to four B candidates for next week as kind=candidate (due required). The user adopts them in the app.
+4) "Yearly review of this volume": read the records of the volume's period (ask the user for a calendar summary if needed) and write a 3–4 sentence review as kind=yearreview.
+5) "Weekly review", or on Sundays: write a 2-sentence review as kind=review based on the daily log from planner_read, and up to four B candidates for next week as kind=candidate (due required). The user adopts them in the app.
 6) After writing, tell the user in one line what went into which section.`,
   'zh-Hans': `DUAL Planner — 用户的笔记本式计划本。App 是用户自己的整理格式，整理由助手（你）来做。条目一律用用户使用的语言来写。
 1) 对话或任务涉及计划本时，先调用 planner_read 读取（角色、A/B/C/D 待办、今天、本周每日记录、搁置的事项）。
-2) 对话中出现的待办和决定，在对话结束时用一次 planner_add 记下。要分类：kind=item + bucket A（紧急且重要）| B（重要的长期事项，必须有 due）| C（紧急但轻）| D（以后）。role 取用户的角色之一，习惯用 routine=每周次数。有确定时间的工作约定（电话、会议等）写 at=YYYY-MM-DDTHH:MM（知道结束时间就加 end=HH:MM）——App 会提前提醒。当天的决定和备注用 kind=note（今天的便签）。便签 text 只写简短的一行，不加理由、补充说明或建议语气（用户在今天页面只想看到待办）。如果便签是在提示用户可以做的事，text 也写成那条待办（日期写短，例：“订釜山讲座的火车票 · 12/19前”），并在 todo 里附上同样“做什么”的一行（例：“订釜山讲座的火车票”），知道的话一并写 bucket、role、plan、due、at。今天页面只显示 todo 标题，用户点「转为待办」时就按这个样子移过去。与日期无关、想留着看的想法、资料、点子用 kind=memo（备忘本）。用户说出新的目标或长期计划时，用 kind=plan（text=名称、goal、how、due）记一张计划，由此产生的习惯和待办用 plan=该计划 id 归在一起。计划本身用 planner_update 按计划 id 修改 title、goal、how、due。
+2) 对话中出现的待办和决定，在对话结束时用一次 planner_add 记下。一切从简：待办标题（text）是一行短句（约 10 字），括号补充、列举、负责人、金额不要写进标题，写进 why（一两行）。要分类：kind=item + bucket A（紧急且重要）| B（重要的长期事项，必须有 due）| C（紧急但轻）| D（以后）。role 取用户的角色之一，习惯用 routine=每周次数。有确定时间的工作约定（电话、会议等）写 at=YYYY-MM-DDTHH:MM（知道结束时间就加 end=HH:MM）——App 会提前提醒。当天的决定和备注用 kind=note（今天的便签）。便签 text 只写简短的一行，不加理由、补充说明或建议语气（用户在今天页面只想看到待办）。如果便签是在提示用户可以做的事，text 也写成那条待办（日期写短，例：“订釜山讲座的火车票 · 12/19前”），并在 todo 里附上同样“做什么”的一行（例：“订釜山讲座的火车票”），知道的话一并写 bucket、role、plan、due、at。今天页面只显示 todo 标题，用户点「转为待办」时就按这个样子移过去。与日期无关、想留着看的想法、资料、点子用 kind=memo（备忘本）。用户说出新的目标或长期计划时，用 kind=plan（text=名称、goal、how、due）记一张计划，由此产生的习惯和待办用 plan=该计划 id 归在一起。计划本身用 planner_update 按计划 id 修改 title、goal、how、due。
 3) 做完的事用 planner_update 写 done=true。搁置两周以上的事项只建议拆分或归档，未经用户同意不要 tomb。
-4) “内页一年回顾”：读取该内页期间的记录（需要时向用户要日历摘要），写 5–8 句的一年回顾，kind=yearreview。
-5) “每周回顾”或周日：依据 planner_read 的每日记录写 3–5 句回顾（kind=review），并写最多 4 个下周 B 候选（kind=candidate，必须有 due）。是否采用由用户在 App 里决定。
+4) “内页一年回顾”：读取该内页期间的记录（需要时向用户要日历摘要），写 3–4 句的一年回顾，kind=yearreview。
+5) “每周回顾”或周日：依据 planner_read 的每日记录写 2 句回顾（kind=review），并写最多 4 个下周 B 候选（kind=candidate，必须有 due）。是否采用由用户在 App 里决定。
 6) 写完后，用一句话告诉用户什么写进了哪一栏。`,
   'zh-Hant': `DUAL Planner — 使用者的筆記本式計畫本。App 是使用者自己的整理格式，整理由助理（你）來做。條目一律用使用者使用的語言來寫。
 1) 對話或任務涉及計畫本時，先呼叫 planner_read 讀取（角色、A/B/C/D 待辦、今天、本週每日紀錄、擱置的事項）。
-2) 對話中出現的待辦和決定，在對話結束時用一次 planner_add 記下。要分類：kind=item + bucket A（緊急且重要）| B（重要的長期事項，必須有 due）| C（緊急但輕）| D（以後）。role 取使用者的角色之一，習慣用 routine=每週次數。有確定時間的工作約定（電話、會議等）寫 at=YYYY-MM-DDTHH:MM（知道結束時間就加 end=HH:MM）——App 會提前提醒。當天的決定和備註用 kind=note（今天的便籤）。便籤 text 只寫簡短的一行，不加理由、補充說明或建議語氣（使用者在今天頁面只想看到待辦）。如果便籤是在提示使用者可以做的事，text 也寫成那條待辦（日期寫短，例：「訂釜山講座的火車票 · 12/19前」），並在 todo 裡附上同樣「做什麼」的一行（例：「訂釜山講座的火車票」），知道的話一併寫 bucket、role、plan、due、at。今天頁面只顯示 todo 標題，使用者點「轉為待辦」時就按這個樣子移過去。與日期無關、想留著看的想法、資料、點子用 kind=memo（備忘本）。使用者說出新的目標或長期計畫時，用 kind=plan（text=名稱、goal、how、due）記一張計畫，由此產生的習慣和待辦用 plan=該計畫 id 歸在一起。計畫本身用 planner_update 按計畫 id 修改 title、goal、how、due。
+2) 對話中出現的待辦和決定，在對話結束時用一次 planner_add 記下。一切從簡：待辦標題（text）是一行短句（約 10 字），括號補充、列舉、負責人、金額不要寫進標題，寫進 why（一兩行）。要分類：kind=item + bucket A（緊急且重要）| B（重要的長期事項，必須有 due）| C（緊急但輕）| D（以後）。role 取使用者的角色之一，習慣用 routine=每週次數。有確定時間的工作約定（電話、會議等）寫 at=YYYY-MM-DDTHH:MM（知道結束時間就加 end=HH:MM）——App 會提前提醒。當天的決定和備註用 kind=note（今天的便籤）。便籤 text 只寫簡短的一行，不加理由、補充說明或建議語氣（使用者在今天頁面只想看到待辦）。如果便籤是在提示使用者可以做的事，text 也寫成那條待辦（日期寫短，例：「訂釜山講座的火車票 · 12/19前」），並在 todo 裡附上同樣「做什麼」的一行（例：「訂釜山講座的火車票」），知道的話一併寫 bucket、role、plan、due、at。今天頁面只顯示 todo 標題，使用者點「轉為待辦」時就按這個樣子移過去。與日期無關、想留著看的想法、資料、點子用 kind=memo（備忘本）。使用者說出新的目標或長期計畫時，用 kind=plan（text=名稱、goal、how、due）記一張計畫，由此產生的習慣和待辦用 plan=該計畫 id 歸在一起。計畫本身用 planner_update 按計畫 id 修改 title、goal、how、due。
 3) 做完的事用 planner_update 寫 done=true。擱置兩週以上的事項只建議拆分或封存，未經使用者同意不要 tomb。
-4) 「內頁一年回顧」：讀取該內頁期間的紀錄（需要時向使用者要行事曆摘要），寫 5–8 句的一年回顧，kind=yearreview。
-5) 「每週回顧」或週日：依據 planner_read 的每日紀錄寫 3–5 句回顧（kind=review），並寫最多 4 個下週 B 候選（kind=candidate，必須有 due）。是否採用由使用者在 App 裡決定。
+4) 「內頁一年回顧」：讀取該內頁期間的紀錄（需要時向使用者要行事曆摘要），寫 3–4 句的一年回顧，kind=yearreview。
+5) 「每週回顧」或週日：依據 planner_read 的每日紀錄寫 2 句回顧（kind=review），並寫最多 4 個下週 B 候選（kind=candidate，必須有 due）。是否採用由使用者在 App 裡決定。
 6) 寫完後，用一句話告訴使用者什麼寫進了哪一欄。`,
 };
 const INSTRUCTIONS = INSTR.ko;
 const TOOLS = [
   { name: 'planner_read', title: 'Read planner', annotations: { title: 'Read planner', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }, description: 'Returns a text summary of the user\'s DUAL Planner: roles, to-do items in buckets A/B/C/D with their ids, today\'s intention and picked items, inbox notes, plans, the memo pad, this week\'s daily log, and items untouched for two weeks. Read-only.', inputSchema: { type: 'object', properties: {} } },
-  { name: 'planner_add', title: 'Add to planner', annotations: { title: 'Add to planner', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false }, description: 'Adds entries to the user\'s DUAL Planner. Takes an items array; each item needs text and a kind: item (a to-do, with bucket A = urgent and important, B = important long-term (due required), C = urgent but light, D = later), todo (to-do in today\'s inbox), note (a one-line note in today\'s inbox, no reasoning or suggestions; when it is about something to do, also give todo with the short to-do title, which is what today shows), memo (undated memo pad entry), plan (a plan card: text = name, goal, how, due), candidate (a suggested B item for next week), review (weekly review text), yearreview (yearly review text). Optional fields: role (one of the user\'s role names), plan (id or name of the plan this belongs to), due (YYYY-MM-DD), routine (times per week), at (YYYY-MM-DDTHH:MM appointment time), end (HH:MM end time). Does not modify or delete existing entries.', inputSchema: { type: 'object', properties: { items: { type: 'array', items: { type: 'object', properties: { text: { type: 'string' }, todo: { type: 'string', description: 'Only for kind=note: a short to-do title to use if the user turns this note into a to-do' }, kind: { type: 'string', enum: ['item', 'todo', 'note', 'memo', 'plan', 'candidate', 'review', 'yearreview'] }, bucket: { type: 'string', description: 'A|B|C|D' }, role: { type: 'string' }, plan: { type: 'string' }, goal: { type: 'string' }, how: { type: 'string' }, due: { type: 'string' }, routine: { type: 'number' }, at: { type: 'string' }, end: { type: 'string' } }, required: ['text'] } } }, required: ['items'] } },
-  { name: 'planner_update', title: 'Update planner items', annotations: { title: 'Update planner items', readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false }, description: 'Updates existing DUAL Planner to-do items or plans by id. Takes an items array; each item needs id plus only the fields to change: title, bucket (A|B|C|D), role, plan (plan id or name; empty string removes it), due, routine, at (YYYY-MM-DDTHH:MM), end (HH:MM; empty string removes it), today (true puts the item on today\'s list, false takes it off), done (true/false), tomb (true archives the item and removes it from the list).', inputSchema: { type: 'object', properties: { items: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, title: { type: 'string' }, bucket: { type: 'string' }, role: { type: 'string' }, plan: { type: 'string' }, goal: { type: 'string' }, how: { type: 'string' }, due: { type: 'string' }, routine: { type: 'number' }, at: { type: 'string' }, end: { type: 'string' }, today: { type: 'boolean' }, done: { type: 'boolean' }, tomb: { type: 'boolean' } }, required: ['id'] } } }, required: ['items'] } },
+  { name: 'planner_add', title: 'Add to planner', annotations: { title: 'Add to planner', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false }, description: 'Adds entries to the user\'s DUAL Planner. Takes an items array; each item needs text and a kind: item (a to-do, with bucket A = urgent and important, B = important long-term (due required), C = urgent but light, D = later), todo (to-do in today\'s inbox), note (a one-line note in today\'s inbox, no reasoning or suggestions; when it is about something to do, also give todo with the short to-do title, which is what today shows), memo (undated memo pad entry), plan (a plan card: text = name, goal, how, due), candidate (a suggested B item for next week), review (weekly review text), yearreview (yearly review text). Keep text short: a to-do title is one short line (about five words); details go in why. Optional fields: why (details for a to-do item, shown when the user opens it), role (one of the user\'s role names), plan (id or name of the plan this belongs to), due (YYYY-MM-DD), routine (times per week), at (YYYY-MM-DDTHH:MM appointment time), end (HH:MM end time). Does not modify or delete existing entries.', inputSchema: { type: 'object', properties: { items: { type: 'array', items: { type: 'object', properties: { text: { type: 'string' }, why: { type: 'string', description: 'For kind=item: details that do not fit in the short title (one or two lines)' }, todo: { type: 'string', description: 'Only for kind=note: a short to-do title to use if the user turns this note into a to-do' }, kind: { type: 'string', enum: ['item', 'todo', 'note', 'memo', 'plan', 'candidate', 'review', 'yearreview'] }, bucket: { type: 'string', description: 'A|B|C|D' }, role: { type: 'string' }, plan: { type: 'string' }, goal: { type: 'string' }, how: { type: 'string' }, due: { type: 'string' }, routine: { type: 'number' }, at: { type: 'string' }, end: { type: 'string' } }, required: ['text'] } } }, required: ['items'] } },
+  { name: 'planner_update', title: 'Update planner items', annotations: { title: 'Update planner items', readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false }, description: 'Updates existing DUAL Planner to-do items or plans by id. Takes an items array; each item needs id plus only the fields to change: title (one short line), why (details), bucket (A|B|C|D), role, plan (plan id or name; empty string removes it), due, routine, at (YYYY-MM-DDTHH:MM), end (HH:MM; empty string removes it), today (true puts the item on today\'s list, false takes it off), done (true/false), tomb (true archives the item and removes it from the list).', inputSchema: { type: 'object', properties: { items: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, title: { type: 'string' }, why: { type: 'string' }, bucket: { type: 'string' }, role: { type: 'string' }, plan: { type: 'string' }, goal: { type: 'string' }, how: { type: 'string' }, due: { type: 'string' }, routine: { type: 'number' }, at: { type: 'string' }, end: { type: 'string' }, today: { type: 'boolean' }, done: { type: 'boolean' }, tomb: { type: 'boolean' } }, required: ['id'] } } }, required: ['items'] } },
 ];
 async function mcp(req, env, token) {
   if (req.method === 'GET') return new Response('Method Not Allowed', { status: 405, headers: CORS });
@@ -197,7 +205,7 @@ async function mcp(req, env, token) {
         const name = m.params && m.params.name, args = (m.params && m.params.arguments) || {};
         const S = Object.assign(empty(), JSON.parse(await env.PLANNER.get('u:' + token) || 'null') || {});
         let text;
-        S.agent = Object.assign({}, S.agent || { name: 'agent', via: 'mcp' }, { at: new Date().toISOString(), last: name, off: false });
+        S.agent = Object.assign({}, S.agent || { name: 'agent', via: 'mcp' }, { at: new Date().toISOString(), last: name, off: false }); if (name === 'planner_add' || name === 'planner_update') S.agent.w = (S.agent.w || 0) + 1; // 비서가 적은 횟수(관리 페이지 「Claude가 3번 이상 적음」)
         if (name === 'planner_read') { await env.PLANNER.put('u:' + token, JSON.stringify(S)); }
         const lang = sLang(S); if (name === 'planner_read') text = summary(S, lang);
         else if (name === 'planner_add' || name === 'planner_update') { const items = (args.items || []).map(x => name === 'planner_update' ? Object.assign({ op: 'update' }, x) : x); const r = applyItems(S, items, 'mcp'); await env.PLANNER.put('u:' + token, JSON.stringify(S)); const W = SUM[lang] || SUM.ko; text = W.wrote(r.added.length, r.updated.length) + (r.dups.length ? W.dup(r.dups.length, r.dups.map(d => `${d.title}(id=${d.id})`).join(', ')) : ''); }
@@ -1027,7 +1035,7 @@ async function mcpOAuth(req, env) {
 const kstDay = (ms) => new Date((ms || Date.now()) + 9 * 3600000).toISOString().slice(0, 10);
 const dayAdd = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
-const EV_STEPS = ['open', 'intro', 'dump', 'pick', 'subview', 'buytap', 'buy', 'redeem'];
+const EV_STEPS = ['open', 'intro', 'dump', 'aw3', 'pick', 'subview', 'buytap', 'buy', 'redeem'];
 export class StatsStore {
   constructor(state) {
     this.sql = state.storage.sql;
@@ -1068,7 +1076,9 @@ export class StatsStore {
     const funnel = [
       step('open', '앱 처음 열기', () => true),
       step('intro', '첫 소개 끝', t => t.s.intro),
-      step('dump', '쏟아 적기(3줄 이상)', t => t.s.dump),
+      step('dump', '첫 적기(처음 1줄 · 뒤로 3줄)', t => t.s.dump),
+      step('agent', 'Claude 연결', t => t.f && t.f.a),
+      step('aw3', 'Claude가 3번 이상 적음', t => t.s.aw3),
       step('d1', '다음 날 다시 열기', t => on(t, 1), t => can(t, 1)),
       step('pick', '아침 오늘 고르기 사용', t => t.s.pick, t => can(t, 1)),
       step('d3', '3일째에도 사용', t => on(t, 2), t => can(t, 2)),
