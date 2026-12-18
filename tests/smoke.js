@@ -476,6 +476,14 @@ async function server() {
   { const n0 = ((await call('state', 'GET')).rocks || []).length; await call('items', 'POST', { src: 'mcp', items: [{ text: '중복 점검용 심사', kind: 'item', bucket: 'A' }] });
     const d2 = JSON.parse(await mcp('tools/call', { name: 'planner_add', arguments: { items: [{ text: '중복  점검용 심사', kind: 'item', bucket: 'A', due: '2026-12-01' }, { text: '중복 아닌 일', kind: 'item', bucket: 'C' }] } })), n1 = ((await call('state', 'GET')).rocks || []).length;
     C('비서가 이미 있는 일을 또 적으면 건너뛰고 알려 준다', n1 === n0 + 2 && /건너뜀 1/.test(d2.result.content[0].text), [n0, n1, JSON.stringify(d2).slice(0, 200)]); }
+  { const n0 = ((await call('state', 'GET')).rocks || []).length;
+    await call('items', 'POST', { src: 'mcp', items: [{ text: '학회 26-6호 게재료 납부', kind: 'item', bucket: 'C', due: '2030-01-10' }] });
+    const d = JSON.parse(await mcp('tools/call', { name: 'planner_add', arguments: { items: [{ text: '학회 26-6호 게재료 680,000원 납부 (계좌이체)', kind: 'item', bucket: 'C', due: '2030-01-12' }] } })), n1 = ((await call('state', 'GET')).rocks || []).length;
+    C('금액·괄호만 다른 같은 일은 새로 적지 않는다', n1 === n0 + 1 && /건너뜀 1/.test(d.result.content[0].text), [n0, n1]);
+    const fin = (await call('state', 'GET')).rocks.find(r => r.title === '학회 26-6호 게재료 납부'); await call('items', 'POST', { items: [{ id: fin.id, op: 'update', done: true }] });
+    const d3 = JSON.parse(await mcp('tools/call', { name: 'planner_add', arguments: { items: [{ text: '학회 26-6호 게재료 납부', kind: 'item', bucket: 'C' }] } }));
+    C('2주 안에 끝낸 일은 다시 적지 않는다', /건너뜀 1/.test(d3.result.content[0].text) && /done/.test(d3.result.content[0].text));
+  }
   await call('items', 'POST', { src: 'mcp', items: [{ text: '영어 회화', kind: 'plan', goal: '질의응답을 영어로', how: '리얼클래스', due: '2026-12-31' }] });
   S = await call('state', 'GET'); const sp = (S.plans || [])[0];
   C('비서가 계획을 적는다(kind=plan)', !!sp && sp.name === '영어 회화' && sp.goal === '질의응답을 영어로' && sp.due === '2026-12-31', S.plans);
@@ -493,6 +501,12 @@ async function server() {
   C('비서 도구 설명에 memo와 end가 있다', /memo/.test(tl) && /end/.test(tl));
   const rd = await mcp('tools/call', { name: 'planner_read', arguments: {} });
   C('planner_read에 메모장이 나온다', /메모장/.test(rd), rd.slice(0, 80));
+  {
+    const pid = JSON.parse(await mcp('tools/call', { name: 'planner_add', arguments: { items: [{ kind: 'plan', text: '단계 점검 계획', goal: 'g', how: '1월 설계', due: '2099-12-31' }] } })) && (await call('state', 'GET')).plans.find(p => p.name === '단계 점검 계획').id;
+    const far = new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10), near = new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10);
+    const d4 = JSON.parse(await mcp('tools/call', { name: 'planner_add', arguments: { items: [{ text: '단계 점검 M2 설계', kind: 'item', bucket: 'B', due: near, plan: pid }, { text: '단계 점검 M5 출시', kind: 'item', bucket: 'B', due: far, plan: pid }] } }));
+    const S4 = await call('state', 'GET'), pl = S4.plans.find(p => p.id === pid);
+    C('계획의 먼 단계는 할 일이 아니라 계획 카드 단계 줄로, 가까운 단계만 할 일로', S4.rocks.some(r => r.title === '단계 점검 M2 설계') && !S4.rocks.some(r => r.title === '단계 점검 M5 출시') && /단계 점검 M5 출시/.test(pl.how) && /계획 카드/.test(d4.result.content[0].text), pl.how); }
 }
 
 // 언어: 한국어는 그대로, ?lang= 으로 고르면 사전에 있는 문구만 바뀌고 없는 문구는 한국어로 남는다
