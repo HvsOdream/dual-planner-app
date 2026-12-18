@@ -1114,4 +1114,6 @@ window.DP_DICT = {
   "달력에 한 주 리뷰 두 문장, 다음 주 후보는 내가 골라요": "A two-sentence weekly review on the calendar; you pick next week's candidates",
   "오늘 할 것에 세 줄이 채워져요": "Three lines fill in Today",
   "정한 일은 마감과 함께 할 일에, 정한 내용은 오늘 메모 한 줄로": "Decisions become to-dos with deadlines, plus a one-line note for today",
+  "다음 · {a}": "Next · {a}",
+  "외 {n}개": "+{n} more"
 };
