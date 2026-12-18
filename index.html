@@ -1201,7 +1201,7 @@ function addToday(blur) {
 let _noteOpen = false, _noteTop = {}; // 새 비서 메모는 오늘 맨 위 한 줄로 알린다. 펴서 읽으면 읽은 것으로 적고, 접으면 아래 포스트잇 자리로 내려간다
 function noteBar() { _noteOpen = !_noteOpen; if (_noteOpen) stuckNotes().forEach(x => { if (x.kind === 'note' && !x.seen) { const n = findNote(x.id); if (n) { n.seen = true; _noteTop[x.id] = 1; } } }); else _noteTop = {}; save(); renderToday(); }
 let _moreNotes = false, _retro = null; // 접어 둔 포스트잇 / 오늘의 회고(null이면 저녁 알림 시각 뒤에 펼친다)
-let _moreGet = false, _qbo = false;
+let _moreGet = false, _qbo = false, _pkOpen = false; // _pkOpen: 접어 둔 「오늘 고르기」를 펼쳤는지
 function renderToday() {
   if (dayLocked(today())) { document.getElementById('today').innerHTML = lockHtml(); return; }
   markAOpen();
@@ -1218,16 +1218,17 @@ function renderToday() {
   const back = ds === today() && backMode(), tp = tapped('morning');
   // 맨 위 포스트잇은 한 장만 펴 둔다(저녁엔 오늘 닫기, 아침엔 브리핑이 먼저). 나머지는 '몇 장 더'로 접는다
   const pkOn = ds === today() && !back && pickShow();
-  const tops = [trialHtml(ds), ds === today() && _dump ? helloHtml() : '', tp && !back ? briefHtml(ds) : '', notifStickies(ds), pkOn ? pickHtml() : '', ds === today() && !_dump ? sheetHtml() : '', back ? `<div class="stickies">${backHtml()}</div>` : '', back || tp || pkOn ? '' : briefHtml(ds), ds === today() && !_dump ? helloHtml() : '', back ? '' : niceHtml(ds)].filter(Boolean);
+  const tops = [trialHtml(ds), ds === today() && _dump ? helloHtml() : '', tp && !back ? briefHtml(ds) : '', notifStickies(ds), ds === today() && !_dump ? sheetHtml() : '', back ? `<div class="stickies">${backHtml()}</div>` : '', back || tp || pkOn ? '' : briefHtml(ds), ds === today() && !_dump ? helloHtml() : '', back ? '' : niceHtml(ds)].filter(Boolean);
   const eveIds = tops.length && tops[0] === notifStickies(ds) && eveHtml(ds) ? eveRest(ds).map(r => r.id) : [];
-  let h = `<div class="sp"></div>${fresh.length ? `<button class="notebar" aria-expanded="${_noteOpen}" onclick="noteBar()"><b>${T('비서 메모 {n}건', { n: fresh.length })}</b><span>${_noteOpen ? T('접기') : T('펼치기')}</span></button>${_noteOpen ? notePager(fresh, 'top') : ''}` : ''}${tops[0] || ''}${tops.length > 1 ? `<button class="morenotes" onclick="_moreNotes=!_moreNotes;renderToday()">${T('포스트잇 {a}장 더', { a: tops.length - 1 })} ${_moreNotes ? T('접기') : T('보기')}</button><div id="moreNotes" style="display:${_moreNotes ? 'block' : 'none'}">${tops.slice(1).join('')}</div>` : ''}
-  ${calHtml(ds)}
-  <div class="sp"></div>
+  // 포스트잇은 「오늘 할 것」과 일정 아래에 둔다. 처음 적는 날·알림을 누르고 온 때·저녁 오늘 닫기·돌아온 날만 맨 위에 편다
+  const topFirst = (ds === today() && _dump) || back || tp || eveIds.length > 0;
+  const topsH = `${tops[0] || ''}${tops.length > 1 ? `<button class="morenotes" onclick="_moreNotes=!_moreNotes;renderToday()">${T('포스트잇 {a}장 더', { a: tops.length - 1 })} ${_moreNotes ? T('접기') : T('보기')}</button><div id="moreNotes" style="display:${_moreNotes ? 'block' : 'none'}">${tops.slice(1).join('')}</div>` : ''}`;
+  let h = `<div class="sp"></div>${fresh.length ? `<button class="notebar" aria-expanded="${_noteOpen}" onclick="noteBar()"><b>${T('비서 메모 {n}건', { n: fresh.length })}</b><span>${_noteOpen ? T('접기') : T('펼치기')}</span></button>${_noteOpen ? notePager(fresh, 'top') : ''}` : ''}${topFirst ? topsH : ''}
+
   <div class="lbl" id="pickLbl"><span>${T('오늘 할 것')} <span style="font-weight:400;color:var(--muted)">${picks.length ? doneN+'/'+picks.length : ''}</span></span><button onclick="const e=document.getElementById('quickIn');if(e){e.scrollIntoView({block:'center'});e.focus()}">${T('+ 추가')}</button></div>`;
   picks.sort((x, y) => (atOn(x, ds) || '99') < (atOn(y, ds) || '99') ? -1 : 1).filter(r => !eveIds.includes(r.id)).forEach(r => { const tm = atOn(r, ds); h += itemHtml(r, ds, { out: `<button onclick="${tm ? `clearAt('${r.id}')` : `unpick('${r.id}')`}">${tm ? T('시각 빼기') : T('오늘에서 빼기')}</button>`, big: true, ed: true }); });
   if (eveIds.length) h += `<div class="row ruled" style="padding-left:52px;font-size:13px;color:var(--muted)">${T('남은 {n}개는 위 「오늘 닫기」에서 정리해요', { n: eveIds.length })}</div>`;
   if (D.carriedN && D.carried === ds && !eveIds.length && !pkOn && (D.days[ds] || {}).pickAt !== 'done') h += `<div class="row ruled" style="padding-left:52px;font-size:12px;color:var(--muted)">${T('어제 남은 일 {carriedN}개를 오늘 칸으로 넘겨 뒀어요', { carriedN: D.carriedN })}</div>`;
-  else if (picks.length && !(D.guide && D.guide.rowTap)) h += `<div class="row ruled" style="padding-left:52px;font-size:12px;color:var(--faint)">${T('줄을 누르면 칸·마감을 고칠 수 있어요')}</div>`;
   h += firstLine(ds);
   // 새로 적는 줄은 위의 일에 딸린 칸처럼 보이지 않게: 한 칸 띄우고, 빈 점선 체크칸으로 '새 줄'임을 보인다
   h += `<div class="item${_qbo ? ' qbo' : ''}" style="margin-top:${picks.length ? 18 : 0}px"><div class="mg"><span aria-hidden="true" style="width:22px;height:22px;border:1.5px dashed var(--faint);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;color:var(--faint)">+</span></div><div class="bd"><input class="wr" id="quickIn" style="padding-left:0;font-size:16px" placeholder="${QB_PH[quickB]}" aria-label="${T('오늘 할 것')}" enterkeyhint="done" onfocus="_qbo=true;this.closest('.item').classList.add('qbo')" onkeydown="if(event.key==='Enter'){if(this.value.trim())addToday();else this.blur()}" onblur="if(this.value.trim()&&!_qbTap)addToday(true)"><div class="qb" role="group" aria-label="${T('어느 칸에 적을지')}"><span style="${live().filter(r => !r.appt).length >= 5 || quickB !== 'urgent' ? 'display:contents' : 'display:none'}">${[['urgent', 'A'], ['important', 'B'], ['light', 'C']].map(([k, n]) => `<button type="button" data-b="${k}" class="${quickB === k ? 'on' : ''}" aria-label="${T('{n} 칸', { n })}" onpointerdown="_qbTap=true;setTimeout(()=>{_qbTap=false},600)" onclick="setQuickB('${k}')">${n}</button>`).join('')}<span id="qbName">${QB_NAME[quickB]}</span></span><span style="flex:1"></span><button onclick="openWrite()" style="font-size:13px;font-weight:500;color:var(--ink-2);text-decoration:underline;white-space:nowrap;border:none;background:none;width:auto;height:auto;padding:0;border-radius:0">${T('한꺼번에 추가하기')}</button></div></div></div>`;
@@ -1236,10 +1237,14 @@ function renderToday() {
   const full = picks.filter(r => !(r.checks && r.checks[ds])).length >= 3; // 오늘 할 것이 세 줄 차 있으면 지난 일만 남긴다
   const getRows = soonRows(pkOn || full ? dueSoon.filter(r => dleft(r.due) < 0) : dueSoon).map(({ r, more }) => { const dl = dleft(r.due); return srow(r, `${more ? `<span style="font-size:12px;font-weight:400;white-space:nowrap;color:var(--muted)">${T('외 {n}', { n: more })}</span>` : ''}<span style="font-size:13px;font-weight:400;white-space:nowrap;color:var(--ink-2)">${dl < 0 ? '' : md(r.due) + (r.dueT ? ' ' + r.dueT : '')}</span><b class="dd" style="font-size:13px">${dl < 0 ? T('지남') : dl === 0 ? T('오늘') : dTag(dl)}</b>${dl < 0 ? `<button class="pill" onclick="finishRock('${r.id}')">${T('끝냄')}</button>` : ''}`, true); })
     .concat((pkOn || full ? [] : sugg.slice(0, 5)).map(r => srow(r, r.due && !r.routine ? `<span style="font-size:12px;white-space:nowrap;color:var(--muted)">${md(r.due)}${r.dueT ? ' ' + r.dueT : ''}</span>` : !r.routine ? `<button class="pill" onclick="parkDay('${r.id}')">${T('날 잡기')}</button>` : '')));
+  // 오늘 화면은 「오늘 할 것」부터: 고르기 포스트잇은 목록 아래 한 줄(더 가져올 것 N)로 접어 두고 누르면 편다. 오늘 할 것이 비어 있으면 펴 둔다
+  if (pkOn) { const c = pickCands(), n = c.soon.length + c.plan.length + c.rout.length + c.park.length + c.fix.filter(r => r.due < ds).length, open = _pkOpen || !picks.length;
+    h += `<div class="sp"></div><div class="lbl" id="pkFold"><span>${T('더 가져올 것')} <span class="mono" style="letter-spacing:0">${n}</span></span>${picks.length ? `<button onclick="_pkOpen=!_pkOpen;renderToday()">${open ? T('접기') : T('펼치기')}</button>` : ''}</div>` + (open ? pickHtml() : ''); }
   if (getRows.length) {
-    h += `<div class="sp"></div><div class="lbl"><span>${T('더 가져올 것')}</span><button onclick="go('week')">${T('할 일 ›')}</button></div>` + (_moreGet ? getRows : getRows.slice(0, 3)).join('');
+    h += (pkOn ? '' : `<div class="sp"></div><div class="lbl"><span>${T('더 가져올 것')}</span><button onclick="go('week')">${T('할 일 ›')}</button></div>`) + (_moreGet ? getRows : getRows.slice(0, 3)).join('');
     if (getRows.length > 3) h += `<div class="row ruled" style="padding-left:52px"><button onclick="_moreGet=!_moreGet;renderToday()" style="font-size:13px;color:var(--ink-2);text-decoration:underline">${_moreGet ? T('접기') : T('{n}개 더 보기', { n: getRows.length - 3 })}</button></div>`;
   }
+  h += `<div class="sp"></div>${calHtml(ds)}${topFirst ? '' : topsH}`;
   const gs = live().length < 5 ? guidesNow() : [], eveOn = !!eveHtml(ds), tmd = addDays(ds, 1), tfirst = (D.days[tmd] || {}).first || '';
   const retro = _retro === null ? nowHM() >= eveTime() : _retro, marks = [day.note ? T('일기 ✓') : '', photoUrl(ds) ? T('사진 ✓') : '', tfirst ? T('내일 첫 줄 ✓') : ''].filter(Boolean).join(' · ');
   h += `${restN.length || gs.length || groupHtml() ? '<div class="sp"></div>' : ''}
@@ -2769,7 +2774,7 @@ function plansHtml() {
   const ps = openPlans(), closed = livePlans().filter(p => p.closedAt);
   const row = p => `<button class="prow ${p.closedAt ? 'closed' : ''}" onclick="openPlan('${p.id}')"><span class="pn"><b>${esc(p.name)}</b><i>${esc(p.closedAt ? T('{closedAt} 닫음', { closedAt: md(p.closedAt) }) : planNext(p))}</i></span><span class="ch">›</span></button>`;
   let h = '';
-  if (ps.length) h += `<div class="lbl"><span>${T('계획')} <span class="mono" style="letter-spacing:0">${ps.length}</span></span></div>` + ps.map(row).join('');
+  if (ps.length) h += `<div class="lbl"><span>${T('계획')} <span class="mono" style="letter-spacing:0">${ps.length}</span></span><button onclick="openPlan('new')">${T('+ 계획')}</button></div>` + ps.map(row).join('');
   if (closed.length) h += `<div class="lbl"><span></span><button onclick="showClosed=!showClosed;renderWeek()">${T('닫은 계획')} ${closed.length} ${showClosed ? T('접기') : T('보기')}</button></div>` + (showClosed ? closed.map(row).join('') : '');
   return h ? h + `<div class="sp"></div>` : '';
 }
@@ -3025,18 +3030,18 @@ function itemRow(r, n, inGrp) {
   const td = today(), picked = (dayOf(td).picks||[]).includes(r.id);
   const dl = (!r.done && r.due && !r.routine) ? dleft(r.due) : null;
   const pl = planOf(r.plan);
-  const meta = [fmtDue(r), picked && !r.done ? `<span style="color:var(--check)">${T('오늘 할 것')}</span>` : ''].filter(Boolean).join(' · '), ddb = dl !== null && dl <= 3 ? `<b class="dd">${dl < 0 ? T('지남') : dl ? dTag(dl) : T('오늘까지')}</b>` : '';
+  const meta = [dl === 0 && !r.dueT && !r.at ? '' : fmtDue(r), picked && !r.done ? `<span style="color:var(--check)">${T('오늘 할 것')}</span>` : ''].filter(Boolean).join(' · '), ddb = dl !== null && dl <= 3 ? `<b class="dd">${dl < 0 ? T('지남') : dl ? dTag(dl) : T('오늘까지')}</b>` : '';
   const prog = r.routine ? `<span class="dots">${Array.from({length:r.routine},(_,i)=>`<i class="${i<checkedCount(r)?'on':''}"></i>`).join('')}</span>` : '';
   return `<div class="item ${r.done?'done':''}">
     <div class="mg">${r.routine?`<span class="num">${n}</span>`:`<button class="chk ${r.done?'on':''}" aria-label="${T('완료')}" onclick="finishRock('${r.id}')">${CHECK}</button>`}</div>
     <div class="bd"><div class="t">${rowOpen === r.id && !r.done ? titleEd(r) : `<span class="tx" data-ed onclick="rowOpen=rowOpen==='${r.id}'?null:'${r.id}';render()">${esc(tHead(r.title))}</span>`}${r.carry && r.due && !r.plan ?`<span class="mono" style="color:var(--check);font-size:12px">⟳${r.carry}</span>`:''}</div>
-    <div class="m"><span class="mt">${meta}</span>${ddb}${prog}<span class="sp1"></span>${r.done ? `<span style="color:var(--check)">${T('완료')}</span>` : (r.routine && r.checks && r.checks[td]) ? `<span style="color:var(--check)">${T('오늘 했음 ✓')}</span>` : ''}</div>${rowOpen === r.id && !r.done ? rowEdit(r, `${picked ? `<button onclick="unpick('${r.id}')">${T('오늘에서 빼기')}</button>` : `<button onclick="pick('${r.id}')">${T('오늘로')}</button>`}<button onclick="delRock('${r.id}')">${T('묘비')}</button>`) : ''}</div></div>`;
+    <div class="m"><span class="mt">${meta}</span>${ddb}${prog}<span class="sp1"></span>${r.done ? '' : (r.routine && r.checks && r.checks[td]) ? `<span style="color:var(--check)">${T('오늘 했음 ✓')}</span>` : ''}</div>${rowOpen === r.id && !r.done ? rowEdit(r, `${picked ? `<button onclick="unpick('${r.id}')">${T('오늘에서 빼기')}</button>` : `<button onclick="pick('${r.id}')">${T('오늘로')}</button>`}<button onclick="delRock('${r.id}')">${T('묘비')}</button>`) : ''}</div></div>`;
 }
 let grpOpen = {}; function grpTog(k) { grpOpen[k] = !grpOpen[k]; if (!grpOpen[k]) rowOpen = null; renderWeek(); }
 function renderWeek() {
   const items = openItems();
   // 목록이 먼저 보이게: 맨 위에는 비서 포스트잇 한 장만, 나머지와 사용법 한 장은 목록 아래로
-  const parts = [weekNotes(), groupHtml(), bundleHtml(), roleFinder()].filter(Boolean), gd = live().length < 5 ? guidesNow('week').slice(0, 1).map(guideHtml).join('') : '';
+  const parts = [weekNotes(), groupHtml(), bundleHtml(), D.roles.length && openItems().length >= 5 ? '' : roleFinder()].filter(Boolean), gd = live().length < 5 ? guidesNow('week').slice(0, 1).map(guideHtml).join('') : '';
   const ghLow = parts.join('') + gd;
   const early = live().length < 5 && !livePlans().length; // 처음에는 '할 일부터 적기'만: 계획 배너는 다섯 개쯤 쌓인 뒤에
   let h = `<div style="padding:14px 16px 0 52px"><button onclick="openWrite()" style="width:100%;height:48px;border:1.5px solid var(--ink);border-radius:12px;background:none;font-size:16px;font-weight:700;color:var(--ink)">${T('＋ 할 일 추가')}</button></div>` + `<div class="sp"></div>` + plansHtml(); // 계획을 맨 위에(계획에 든 할 일은 계획 안에서만), 그 아래 칸 목록. 계획 배너·비서 포스트잇은 목록 아래로
@@ -3062,7 +3067,7 @@ function renderWeek() {
     h += `<div class="sp"></div>`;
   });
   if (ghLow) h += `<div class="stickies" style="padding-top:4px">${ghLow}</div>`;
-  h += early ? '' : planBanner();
+  h += early || openPlans().length ? '' : planBanner(); // 계획이 있으면 맨 위 「계획」 줄의 「+ 계획」으로 충분하다
   document.getElementById('week').innerHTML = h;
 }
 let addKeepV = {};
@@ -3236,7 +3241,7 @@ async function maybeReview(wk) {
 function reviewSection(wk, nwk, rv, stale) {
   const P = paid(), cands = rv.candidates || [];
   let h = '';
-  const gd = guidesNow('review').map(guideHtml).join('');
+  const gd = live().length < 5 ? guidesNow('review').map(guideHtml).join('') : ''; // 사용법 포스트잇은 처음 쓰는 동안만
   const rn = recordNotes(wk); const anyNote = (featOn('review') && rv.summary) || (featOn('cands') && cands.length) || gd || rn;
   if (!anyNote) return '<div class="sp"></div>';
   h += `<div class="stickies">` + gd;

@@ -107,6 +107,7 @@ window.DP_DICT = {
   "보기": "Show",
   "오늘 할 것": "Today's list",
   "+ 추가": "+ Add",
+  "+ 계획": "+ Plan",
   "시각 빼기": "Remove time",
   "오늘에서 빼기": "Remove from Today",
   "남은 {n}개는 위 「오늘 닫기」에서 정리해요": "Sort the remaining {n} in “Close the day” above",
