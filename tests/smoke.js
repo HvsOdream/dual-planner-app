@@ -57,6 +57,11 @@ async function ui(browser, label, ctxOpts) {
     C('사용 기록: 단계는 처음 닿은 날로 적힌다', r.step); C('사용 기록: 시행일 전에는 보내지 않는다(뒤에는 /ev로 보낸다)', r.gated); }
   { const t = await ev(() => { openOpinion(); const el = document.getElementById('opinionBox'); return el ? el.innerText : ''; });
     C('의견 보내기 장이 열린다', /보내기/.test(t) && /할 일과 메모는 보내지 않아요/.test(t), t.slice(0, 80)); await ev(() => { moreSec = ''; go('today'); }); }
+  // 만든 사람의 부탁 포스트잇: 사흘째부터 한 번, 닫으면 다시 안 뜬다. 이틀째에는 안 뜬다
+  { const r = await ev(() => { const g0 = JSON.stringify(D.guide || null), e0 = localStorage.getItem('dpa_ev'), has = () => /helloOff\('opinion'\)/.test(helloHtml()), set = n => { const v = evGet(); v.first = addDays(today(), -n); evPut(v); };
+      D.guide = { done: {}, off: {} }; set(1); const d2 = has(); set(2); const d3 = has(); helloOff('opinion'); const closed = !has();
+      D.guide = JSON.parse(g0) || undefined; if (e0 === null) localStorage.removeItem('dpa_ev'); else localStorage.setItem('dpa_ev', e0); _save0(); render(); return { d2, d3, closed }; });
+    C('의견 부탁 포스트잇: 이틀째엔 없고 사흘째에 뜨고 닫으면 안 뜬다', !r.d2 && r.d3 && r.closed, r); }
   C('버전 표시가 VERSION 파일과 같다', (await ev(() => APP_VER)) === fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim(), await ev(() => APP_VER));
 
   // 1. 탭마다 열린다, 겹치는 줄이 없다
