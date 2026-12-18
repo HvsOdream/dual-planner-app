@@ -40,13 +40,13 @@ function merge(a, b) {
 // 계획을 id나 이름으로 찾는다
 function planRef(S, v) { v = String(v || '').trim(); if (!v) return ''; const ps = (S.plans || []).filter(p => p && !p._deleted); const p = ps.find(x => x.id === v) || ps.find(x => String(x.name).trim().toLowerCase() === v.toLowerCase()); return p ? p.id : ''; }
 // 할 일 제목은 한 줄: 비서가 괄호·쌍점 뒤에 세부를 길게 붙이면 앞부분만 제목으로 두고, 원문은 「비서 메모」(why)로 옮긴다
+// 할 일 제목은 "무엇을 한다" 한 줄(24자 안). 괄호 속·쌍점 뒤·나열은 비서 메모(why)로 보낸다 — 뮤즈·Todoist처럼 제목은 짧게, 세부는 따로
 function shortTitle(text, why) { const t = String(text || '').replace(/\s+/g, ' ').trim(), w = String(why || '').trim();
-  if (w) return { title: t, why: w.slice(0, 600) };
-  if (t.length <= 30) return { title: t, why: '' };
-  const cuts = [' (', '(', ': ', ' — ', ' - ', ' → ', ', '].map(c => t.indexOf(c)).filter(i => i >= 4 && i <= 30);
-  if (!cuts.length) return { title: t, why: '' };
-  return { title: t.slice(0, Math.min(...cuts)).trim(), why: t.slice(0, 600) }; }
-// 비서 메모 첫 줄(앱 index.html의 noteHead와 같게): 읽을 때도 첫 줄만 넘겨 긴 메모 말투를 따라 하지 않게 한다
+  let s = t.replace(/\s?\([^)]*\)/g, '').replace(/\s?\[[^\]]*\]/g, '').trim() || t;
+  if (s.length > 24) { const c = ['. ', ': ', ' — ', ' - ', ' → ', ', ', ' / ', ' · '].map(k => s.indexOf(k)).filter(i => i >= 4 && i <= 28); if (c.length) s = s.slice(0, Math.min(...c)).trim(); }
+  s = s.replace(/[.。]$/, '');
+  if (w) return { title: s, why: (s === t ? w : t + '\n' + w).slice(0, 600) };
+  return { title: s, why: s === t ? '' : t.slice(0, 600) }; }
 function noteHead(t) {
   let s = String(t || '').replace(/\s+/g, ' ').trim(); const full = s;
   const g = s.search(/\s*·\s*(근거|Reason|理由|依据|依據)/i); if (g > 0) s = s.slice(0, g);
