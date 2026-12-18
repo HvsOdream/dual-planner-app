@@ -88,10 +88,10 @@ async function start() {
   }; document.head.appendChild(s);
 }
 async function load() {
-  const r = await fetch(API + '/admin/stats', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign(session ? { session } : { credential: cred }, opt)) });
+  let r; try { r = await fetch(API + '/admin/stats', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign(session ? { session } : { credential: cred }, opt)) }); } catch (e) { $('msg').innerHTML = '<span class="err">서버에 닿지 못했어요. 새로고침해 보세요</span>'; return; }
   if (r.status === 403) { $('msg').innerHTML = '<span class="err">관리자 계정이 아니에요</span>'; return; }
   if (r.status === 401) { const had = !!session; cred = null; session = null; keep(null); $('main').innerHTML = `<div class="gate"><div id="gbtn"></div><div id="msg" class="muted">${had ? '출입증이 끝났어요. 다시 로그인하세요' : '로그인하지 못했어요. 다시 눌러 주세요'}</div></div>`; start(); return; }
-  if (!r.ok) { $('msg').innerHTML = '<span class="err">불러오지 못했어요</span>'; return; }
+  if (!r.ok) { const e = await r.json().catch(() => ({})); $('msg').innerHTML = '<span class="err">불러오지 못했어요</span> <span class="muted">' + esc(e.error || r.status) + '</span>'; return; }
   const d = await r.json(); if (d.session) { session = d.session; cred = null; keep(session); }
   render(d);
 }

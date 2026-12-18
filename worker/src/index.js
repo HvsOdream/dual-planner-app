@@ -343,13 +343,14 @@ async function adminStats(req, env) {
   // 관리자 출입증: 구글 로그인 표(1시간)는 처음 한 번만 확인하고, 30일짜리 출입증을 내준다. 다음부터는 출입증만 보여 주면 된다
   let claims, session = '';
   if (body.session && TOKEN_RE.test(String(body.session))) {
-    const em = await env.PLANNER.get('adm:' + body.session);
+    let em = null; try { em = await env.PLANNER.get('adm:' + body.session); } catch (e) {}
     if (!em || !admins.includes(em)) return json({ error: 'login failed' }, 401);
     claims = { email: em };
   } else {
     try { claims = await verifyJwt(body.credential, conf.jwks, conf.iss, conf.aud); } catch (e) { return json({ error: 'login failed' }, 401); }
     if (!claims.email || !claims.email_verified || !admins.includes(String(claims.email).toLowerCase())) return json({ error: 'not admin' }, 403);
-    session = newToken(); await env.PLANNER.put('adm:' + session, String(claims.email).toLowerCase(), { expirationTtl: 86400 * 30 });
+    // 출입증 저장이 실패해도(KV 쓰기 한도 등) 이번 화면은 연다. 출입증만 못 줄 뿐
+    try { const t = newToken(); await env.PLANNER.put('adm:' + t, String(claims.email).toLowerCase(), { expirationTtl: 86400 * 30 }); session = t; } catch (e) {}
   }
   const acctKeys = await kvKeys(env, 'a:', 2000), userKeys = await kvKeys(env, 'u:', 5000), fbKeys = await kvKeys(env, 'f:', 5000);
   const bound = new Set(), accounts = [], seen = new Map();
@@ -1233,7 +1234,7 @@ export default {
     if (pm) return photo(req, env, pm[1], pm[2]);
     const am = url.pathname.match(/^\/auth\/(config|google|apple|account|apple\/return)\/?$/);
     if (am) return auth(req, env, am[1]);
-    if (url.pathname.replace(/\/$/, '') === '/admin/stats') return adminStats(req, env);
+    if (url.pathname.replace(/\/$/, '') === '/admin/stats') { try { return await adminStats(req, env); } catch (e) { return json({ error: String(e && e.message || e) }, 500); } }
     const m = url.pathname.match(/^\/u\/([A-Za-z0-9_-]{16,64})\/(state|items|mcp|group|cal|gcal|feedback|review|plan|scan|bundle|ev|opinion|handoff)\/?$/);
     if (!m) return json({ ok: true, name: 'dual-planner-api', usage: '/u/:token/state | /u/:token/items | /u/:token/mcp | /auth/config | /auth/google | /auth/apple | /auth/account' });
     const token = m[1], kind = m[2], key = 'u:' + token;
