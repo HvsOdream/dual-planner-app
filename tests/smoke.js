@@ -527,9 +527,8 @@ async function firstRun(browser) {
   await pg.clock.install({ time: new Date(new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10) + 'T12:00:00+09:00') }); // 밤 9시 반 뒤에 돌려도 첫날 낮 화면으로 본다(밤에는 「오늘 닫기」가 먼저 떠서 쏟아 적기 칸이 가려진다)
   await pg.goto(PAGE); await pg.waitForTimeout(1500);
   const C = (name, ok, detail) => check('[첫 실행] ' + name, ok, detail), ev = fn => pg.evaluate(fn);
-  C('처음에는 인사 한 장에 두 갈래(Claude 연결 · 직접 적기)', await ev(() => !!document.querySelector('#tour.hi .hw svg') && !document.querySelector('#tour .sk') && document.querySelectorAll('#tour .nav2 .nx').length === 2 && /Claude/.test(document.querySelector('#tour .nav2 .nx').textContent)));
-  { const o = await ev(() => { const t = document.getElementById('tour'); return t.scrollHeight - t.clientHeight; }); C('인사 장이 한 화면에 들어온다', o <= 2, o); }
-  await pg.click('#tour .nav2 .nx.ghost'); await pg.waitForTimeout(100);
+  C('처음에는 인사 한 장만 뜬다(건너뛰기 없이 시작하기 하나)', await ev(() => !!document.querySelector('#tour.hi .hw svg') && !document.querySelector('#tour .sk') && document.querySelector('#tour .nx').textContent === '시작하기'));
+  await pg.click('#tour .nx'); await pg.waitForTimeout(100);
   C('시작하기를 누르면 바로 적기 칸(시작 준비·로그인 화면 없이)', await ev(() => !document.getElementById('tour') && D.guide.tour === 1 && !!document.getElementById('dumpIn') && document.getElementById('dumpIn').rows === 3 && !document.getElementById('setup') && !document.querySelector('.login.on')));
   await ev(() => document.querySelectorAll('.intro,.login').forEach(e => e.remove()));
   await pg.fill('#dumpIn', '금요일까지 보고서 제출'); await pg.click('#today .sticky .go'); await pg.waitForTimeout(300);
@@ -557,7 +556,7 @@ async function firstRun(browser) {
     D.agent = { at: new Date().toISOString(), name: 'claude' }; const b = guideNotifs(Date.now()); const fri = b.find(n => n.id === 4002); const b1 = b.length === 3 && !!fri && fri.at.getDay() === 5 && fri.at.getHours() === 17;
     guideTap(4001); const t = document.querySelectorAll('#today .sticky.start .tipq').length === 3; _tipsShow = false;
     D.guide = JSON.parse(g0); D.agent = a0; render(); return a1 && b1 && t; }));
-  C('Claude를 고르면 연결 화면이 뜨고, 「나중에」면 닫힌다', await ev(() => { tourOpen(true); tourClaude(); const on = !!document.getElementById('setup') && /Claude/.test(document.getElementById('setup').textContent); setupNoClaude(); return on; }));
+  C('연결 화면을 열고 「나중에」면 닫힌다', await ev(() => { claudeConnect(); const on = !!document.getElementById('setup') && /Claude/.test(document.getElementById('setup').textContent); setupNoClaude(); return on; }));
   await pg.waitForTimeout(400);
   C('예전부터 쓰던 사람에게는 안내 알림이 없다', await ev(() => { const g = D.guide.newbie; delete D.guide.newbie; const n = guideNotifs(Date.now()).length; if (g) D.guide.newbie = g; return n === 0; }));
   C('첫 실행에 스크립트 오류가 없다', !errs.length, errs);
