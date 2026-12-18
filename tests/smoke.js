@@ -18,7 +18,7 @@ function seed(LONG) {
     const day = n => f(new Date(Date.now() + n * 864e5)), td = day(0), yd = day(-1), tm = day(1), old = day(-22);
     localStorage.setItem('dpa_dev', '1');
     const days = {};
-    days[td] = { intent: '긴 의도 문장: ' + LONG.slice(0, 70), note: '', picks: ['a1', 'a2', 'a3'], inbox: [{ id: 'i_note', text: LONG, kind: 'note', src: 'mcp', at: '06:40' }, { id: 'i_todo', text: '발표자료 PDF 받기', kind: 'todo', src: 'mcp', at: '06:45' }] };
+    days[td] = { intent: '긴 의도 문장: ' + LONG.slice(0, 70), note: '', picks: ['a1', 'a2', 'a3'], inbox: [{ id: 'i_note', text: LONG, kind: 'note', src: 'mcp', at: '06:40', draft: { title: '신진 설명회 자료 확인' } }, { id: 'i_todo', text: '발표자료 PDF 받기', kind: 'todo', src: 'mcp', at: '06:45' }] };
     days[yd] = { intent: '', note: '어제의 한 줄 일기. ' + LONG.slice(0, 80), picks: [], aOpen: 1, inbox: [{ id: 'i_old', text: LONG, kind: 'note', src: 'mcp', at: '17:15', moved: true, dropped: true }] };
     const R = (id, bucket, title, x) => Object.assign({ id, week: td, bucket, role: '연구자', title, done: false, carry: 0, checks: {} }, x || {});
     localStorage.setItem('dpa_v1', JSON.stringify({
@@ -217,11 +217,11 @@ async function ui(browser, label, ctxOpts) {
   await pg.locator('#today .notebar').click();
   C('한 줄을 누르면 메모가 펴지고 읽은 것으로 적힌다', await ev(() => findNote('i_note').seen === true && !!document.querySelector('#today .notebar + .stickies .sticky')));
   await pg.locator('#today .notebar').click();
-  C('접으면 한 줄은 사라지고 메모는 아래 포스트잇 자리에 남는다', await ev(() => !document.querySelector('#today .notebar') && [...document.querySelectorAll('#today .sticky .tx')].some(e => e.textContent === noteHead(findNote('i_note').text).head)));
+  C('접으면 한 줄은 사라지고 메모는 아래 포스트잇 자리에 남는다', await ev(() => !document.querySelector('#today .notebar') && [...document.querySelectorAll('#today .sticky .tx')].some(e => e.textContent === findNote('i_note').draft.title)));
   await ev(() => { dayOf(today()).inbox.unshift({ id: 'i_dr', text: '동의대 특강이 모레입니다. KTX를 미리 예매해 두시면 좋겠어요.', kind: 'note', src: 'mcp', at: '07:00', draft: { title: '동의대 특강 KTX 예매', bucket: 'light', due: addDays(today(), 1), at: addDays(today(), 1) + 'T16:00', end: '17:00' } }); save(); render(); });
   C('초안이 붙은 메모는 할 일 한 줄만 보이고 「할 일로」가 있다(근거는 「근거 보기」를 눌러야)', await ev(() => { noteBar(); const s = document.querySelector('#today .notebar + .stickies .sticky'); return !!s && (s.querySelector('.nt1') || {}).textContent === '동의대 특강 KTX 예매' && /^C/.test((s.querySelector('.nm') || {}).textContent || '') && !s.querySelector('.nwt') && /moveToRock/.test(s.querySelector('.act').innerHTML); }));
   C('「근거 보기」를 누르면 비서가 적은 문장이 펼쳐진다', await ev(() => { document.querySelector('#today .notebar + .stickies .sticky .nwhy').click(); const w = document.querySelector('#today .notebar + .stickies .sticky .nwt'); return !!w && w.textContent.length > 0; }));
-  C('긴 비서 메모는 첫 줄만 보이고 「더 보기」로 편다(근거·괄호는 숨김)', await ev(() => { _np = {}; dayOf(today()).inbox.unshift({ id: 'i_long', text: '12/22(화)에 학지사 촬영(종일), 종강, 동아리 회식(16시)이 겹칩니다 · 근거: 캘린더. 촬영이 몇 시에 끝나는지 확인해 두시면 좋겠어요.', kind: 'note', src: 'mcp', at: '06:48', seen: true }); save(); render(); const s = [...document.querySelectorAll('#today .sticky')].find(e => /학지사/.test(e.textContent)); if (!s) return false; const ok = s.querySelector('.tx').textContent === '12/22에 학지사 촬영, 종강, 동아리 회식이 겹칩니다' && !/근거/.test(s.textContent); s.querySelector('.nwhy').click(); const s2 = [...document.querySelectorAll('#today .sticky')].find(e => /학지사/.test(e.textContent)); return ok && /근거: 캘린더/.test(s2.querySelector('.nwt').textContent); }));
+  C('할 일 초안 없는 비서 메모(결정·기록)는 오늘에 안 뜬다', await ev(() => { _np = {}; dayOf(today()).inbox.unshift({ id: 'i_long', text: '12/22(화)에 학지사 촬영(종일), 종강, 동아리 회식(16시)이 겹칩니다 · 근거: 캘린더. 촬영이 몇 시에 끝나는지 확인해 두시면 좋겠어요.', kind: 'note', src: 'mcp', at: '06:48', log: 1 }); save(); render(); return ![...document.querySelectorAll('#today .sticky')].some(e => /학지사/.test(e.textContent)); }));
   C('달력 그날 상세에도 비서 메모는 첫 줄만, 누르면 전체', await ev(() => { go('review'); selDay(today()); const l = [...document.querySelectorAll('.cnote')].find(e => /학지사/.test(e.textContent)); if (!l || /근거/.test(l.textContent)) return false; l.click(); const ok = [...document.querySelectorAll('.cnote')].some(e => /근거: 캘린더/.test(e.textContent)); const n = findNote('i_long'); dayOf(today()).inbox = dayOf(today()).inbox.filter(x => x !== n); save(); go('today'); return ok; }));
   await ev(() => moveToRock('i_dr'));
   C('할 일로: 제목은 초안, 메모 문장은 근거로', await ev(() => { const r = D.rocks.find(x => x.title === '동의대 특강 KTX 예매'); return !!r && r.bucket === 'light' && /KTX를 미리/.test(r.why) && r.at === addDays(today(), 1) + 'T16:00' && r.atEnd === '17:00' && r.due === addDays(today(), 1) && findNote('i_dr').moved; }));
@@ -441,7 +441,9 @@ async function server() {
   S = await call('state', 'GET');
   const ap = S.rocks.find(r => r.title === '통화');
   await call('items', 'POST', { src: 'mcp', items: [{ text: '학지사 Zoom 회의가 오늘 4시입니다. 회의 ID는 메일에 있어요.', kind: 'note', todo: '학지사 Zoom 회의', bucket: 'A', role: '교수', at: '2030-01-02 16:00' }] });
-  { const S2 = await call('state', 'GET'), n = Object.values(S2.days).flatMap(d => d.inbox || []).find(x => /학지사/.test(x.text)); C('메모에 할 일 초안이 붙는다(kind=note + todo)', !!n && n.draft && n.draft.title === '학지사 Zoom 회의' && n.draft.bucket === 'urgent' && n.draft.at === '2030-01-02T16:00' && n.draft.role === '교수', n); }
+  { const S2 = await call('state', 'GET'), r = S2.rocks.find(x => x.title === '학지사 Zoom 회의'), n = Object.values(S2.days).flatMap(d => d.inbox || []).find(x => /학지사/.test(x.text)); C('할 만한 일은 메모가 아니라 할 일로 바로 적힌다(kind=note + todo)', !!r && !n && r.bucket === 'urgent' && r.at === '2030-01-02T16:00' && r.role === '교수' && /회의 ID/.test(r.why || ''), r); }
+  await call('items', 'POST', { src: 'mcp', items: [{ text: '발표자료 PDF 받기 (메일 첨부)', kind: 'todo' }] });
+  { const S2 = await call('state', 'GET'), r = S2.rocks.find(x => x.title === '발표자료 PDF 받기'); C('kind=todo도 할 일(C)로 바로, 괄호 속은 비서 메모로', !!r && r.bucket === 'light' && /메일 첨부/.test(r.why || ''), r); }
   { // Google 캘린더: 가짜 Google로 연결 → 일정 읽기 → 끊기
     Object.assign(env, { GOOGLE_CLIENT_ID: 'cid', GOOGLE_CLIENT_SECRET: 'sec', GCAL_REDIRECTS: 'https://app.contenthibi.com/' });
     const realFetch = globalThis.fetch, seen = [];
@@ -463,7 +465,7 @@ async function server() {
     } finally { globalThis.fetch = realFetch; }
   }
   C('비서가 메모장에 적는다(kind=memo)', S.memos.some(m => m.text === '비서가 적은 메모' && m.by));
-  C('그날 메모는 그날 포스트잇으로(kind=note)', Object.values(S.days).some(d => (d.inbox || []).some(x => x.text === '그날 메모' && x.kind === 'note')));
+  C('그날 결정·기록은 달력 기록 한 줄로(kind=note, log)', Object.values(S.days).some(d => (d.inbox || []).some(x => x.text === '그날 메모' && x.kind === 'note' && x.log)));
   C('약속 끝 시각(end)', !!ap && ap.at === '2030-01-02T10:00' && ap.atEnd === '11:00', ap);
   await call('items', 'POST', { items: [{ id: ap.id, op: 'update', at: '' }] }); S = await call('state', 'GET');
   C('약속 시각을 빼면 끝 시각도 빠진다', !S.rocks.find(r => r.id === ap.id).at && !S.rocks.find(r => r.id === ap.id).atEnd);
