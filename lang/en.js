@@ -959,7 +959,7 @@ window.DP_DICT = {
   "끝낸 일 {a} · 지킨 마감 {b} · 쓴 날 {c}": "Done {a} · Deadlines kept {b} · Days used {c}",
   "적어 둔 것은 모두 그대로 남아요. 지난 기록과 책장, 할 일과 메모, 내 AI 비서 연결과 기기 간 동기화도 계속 써요. 새 날짜의 장만 다음 속지를 끼우면 이어집니다. 마감 날짜는 속지 끝 뒤로도 적을 수 있어요": "Everything you wrote stays. Past records and the bookshelf, tasks and memos, your AI assistant connection and sync across devices all keep working. Only new dated pages continue with the next refill. Deadlines can still be set past the end of the refill.",
   "의견 보내기": "Send feedback",
-  "전 세계에 존재하는 나와 같은 사람들을 위해 만들었습니다. 개선을 위한 어떤 의견이든 언제든 남겨주세요.": "I made this for people like me, wherever in the world you are. Tell me anything that would make it better, anytime.",
+  "저 같은 사람을 위해 만든 플래너입니다. 어떤 의견이든 남겨 주시면 하나씩 고쳐 가겠습니다.": "I made this planner for people like me. Tell me anything, and I'll fix things one by one.",
   "만든 사람": "From the maker",
   "안 되는 것 알리기": "Report a problem",
   "코드 입력": "Redeem code",
