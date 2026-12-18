@@ -339,9 +339,18 @@ async function adminStats(req, env) {
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
   const conf = PROVIDERS.google(env); if (!conf) return json({ error: 'google not configured' }, 503);
   let body; try { body = await req.json(); } catch { return json({ error: 'bad json' }, 400); }
-  let claims; try { claims = await verifyJwt(body.credential, conf.jwks, conf.iss, conf.aud); } catch (e) { return json({ error: 'login failed' }, 401); }
   const admins = String(env.ADMIN_EMAILS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
-  if (!claims.email || !claims.email_verified || !admins.includes(String(claims.email).toLowerCase())) return json({ error: 'not admin' }, 403);
+  // 관리자 출입증: 구글 로그인 표(1시간)는 처음 한 번만 확인하고, 30일짜리 출입증을 내준다. 다음부터는 출입증만 보여 주면 된다
+  let claims, session = '';
+  if (body.session && TOKEN_RE.test(String(body.session))) {
+    const em = await env.PLANNER.get('adm:' + body.session);
+    if (!em || !admins.includes(em)) return json({ error: 'login failed' }, 401);
+    claims = { email: em };
+  } else {
+    try { claims = await verifyJwt(body.credential, conf.jwks, conf.iss, conf.aud); } catch (e) { return json({ error: 'login failed' }, 401); }
+    if (!claims.email || !claims.email_verified || !admins.includes(String(claims.email).toLowerCase())) return json({ error: 'not admin' }, 403);
+    session = newToken(); await env.PLANNER.put('adm:' + session, String(claims.email).toLowerCase(), { expirationTtl: 86400 * 30 });
+  }
   const acctKeys = await kvKeys(env, 'a:', 2000), userKeys = await kvKeys(env, 'u:', 5000), fbKeys = await kvKeys(env, 'f:', 5000);
   const bound = new Set(), accounts = [], seen = new Map();
   for (const k of acctKeys) {
@@ -356,7 +365,7 @@ async function adminStats(req, env) {
   // 리더보드에 플래너 숫자를 붙이고, 플래너 열쇠는 앞 여섯 글자만 남긴다(내용은 보내지 않는다)
   if (stats && Array.isArray(stats.board)) { for (const x of stats.board) { const k = seen.get(x.id), S = k ? k.S : (JSON.parse(await env.PLANNER.get('u:' + x.id) || 'null') || {}); const rocks = (S.rocks || []).filter(r => r && !r._deleted);
     x.who = (k && k.who) || x.id.slice(0, 6); x.items = rocks.length; x.done = rocks.filter(r => r.done).length; x.agent = S.agent && !S.agent.off ? { name: S.agent.name || '', at: S.agent.at || '' } : null; delete x.id; } }
-  return json({ now: new Date().toISOString(), accounts, planners: userKeys.length, anonymous: userKeys.filter(k => !bound.has(k.slice(2))).length, feedback: fbKeys.length, admin: claims.email, stats });
+  return json({ now: new Date().toISOString(), accounts, planners: userKeys.length, anonymous: userKeys.filter(k => !bound.has(k.slice(2))).length, feedback: fbKeys.length, admin: claims.email, session, stats });
 }
 
 async function feedback(req, env, token) {
