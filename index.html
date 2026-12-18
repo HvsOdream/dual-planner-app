@@ -316,7 +316,7 @@ mark.hl { background: linear-gradient(transparent 52%, var(--postit) 52%); color
 .mrow b { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; } .mrow .v { flex: 0 1 auto; max-width: 58%; font-size: 14px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mrow .ch { flex: none; font-size: 18px; color: var(--muted); }
 .mpage .lbl.mg { margin-top: 14px; } #moreSecs .msec:not([data-sec="notify"]) > div > .lbl:first-child { display: none; } #moreSecs .msec { padding-top: 8px; }
 .mgrp { background: var(--white); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
-.mgrp .mrow { border-bottom: 0; gap: 12px; padding-left: 12px; min-height: 50px; } .mgrp .mrow .in { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: 8px; padding-right: 12px; border-bottom: 1px solid var(--rule); } .mgrp .mrow:last-child .in { border-bottom: 0; }
+.mgrp .mrow { border-bottom: 0; gap: 12px; padding-left: 12px; min-height: 50px; } .mgrp .mrow .in > b { flex: 0 0 auto; white-space: nowrap; } .mgrp .mrow .in > .v { flex: 1 1 0; min-width: 0; max-width: none; text-align: right; } /* 메뉴 줄 이름은 줄바꿈 없이: 자리가 모자라면 오른쪽 값이 먼저 줄어든다 */ .mgrp .mrow .in { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: 8px; padding-right: 12px; border-bottom: 1px solid var(--rule); } .mgrp .mrow:last-child .in { border-bottom: 0; }
 .mic { flex: none; width: 30px; height: 30px; border-radius: 8px; background: var(--paper-2); color: var(--ink); display: flex; align-items: center; justify-content: center; }
 .mgrp .macct { min-height: 72px; } .mav { flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--accent); color: var(--paper); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; }
 .macct .nm { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .macct .nm b { flex: none; font-size: 17px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .macct .nm i { font-style: normal; font-size: 13px; color: var(--ink-2); }
@@ -1048,7 +1048,7 @@ function renderMoreIdx() {
   let top = '';
   if (a || hasProviders()) { const pv = a ? (a.provider === 'apple' ? 'Apple' : 'Google') : '', nm = a ? (a.name || a.email || T('{p} 계정', { p: pv })) : T('로그인 안 함');
     top += `<button class="mrow macct" onclick="openSec('acct')"><span class="mav">${esc(a ? [...String(a.name || a.email || 'D')][0].toUpperCase() : 'D')}</span><span class="in"><span class="nm"><b>${esc(nm)}</b><i>${a ? T('{p}로 로그인됨', { p: pv }) : T('로그인하면 다른 기기에서도 이어 써요')}</i></span><span class="ch">›</span></span></button>`; }
-  if (isNative()) top += row('web', T('PC에서 쓰기'), 'app.contenthibi.com', "openSec('web')");
+  if (isNative()) top += row('web', T('PC에서 쓰기'), '', "openSec('web')");
   if (SELL) top += row('sub', T('속지'), subShort(), 'openSub()');
   let h = `<div style="height:8px"></div>` + (top ? grp('', top) : '');
   h += grp(T('비서'), row('conn', T('비서 연결'), agentOn() ? T('연결됨') : T('연결 안 됨'), "openSec('conn')") + row('digest', T('매일 아침 정리'), '', "openSec('digest')") + row('roles', T('내 역할'), D.roles.length ? T('{n}개', { n: D.roles.length }) : T('정하지 않음'), "openSec('roles')") + row('feats', T('비서 포스트잇'), T('{n}종 켜짐', { n: FEATS.filter(f => featOn(f[0])).length }), "openSec('feats')"));
