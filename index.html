@@ -2777,7 +2777,7 @@ function openPlan(v) { if (v === 'new' && lockStop()) return; planView = v; plRo
 function planKeep() { const g = id => (document.getElementById(id) || {}).value, has = id => !!document.getElementById(id); if (has('plName')) planDraft.name = g('plName') || ''; if (has('plGoal')) planDraft.goal = g('plGoal') || ''; if (has('plHow')) planDraft.how = g('plHow') || ''; if (has('plState')) planDraft.state = g('plState') || ''; }
 function editPlan(id) { const p = planOf(id); if (!p) return; planDraft = { name: p.name, goal: p.goal || '', due: p.due || '', how: p.how || '' }; planView = 'edit:' + id; render(); }
 // ── 계획 초안: 한 줄 적으면 비서가 단계·루틴 초안을 낸다. 고치고 빼서 받으면 할 일 목록에만 놓인다(오늘 칸은 본인이 고른다) ──
-let plMode = 'ask', plAI = null, plBusy = false;
+let plMode = 'ask', plAI = null, plBusy = false, _plGoal = false;
 async function planAsk(more) {
   planKeep(); const want = (planDraft.name || '').trim(); if (!want) { toast(T('잘하고 싶은 것을 한 줄 적어 주세요')); const e = document.getElementById('plName'); if (e) e.focus(); return; }
   if (aiOff()) { toast(T('비서 AI가 꺼져 있어요. 메뉴 › AI 비서 설정에서 켜 주세요')); return; }
@@ -2879,13 +2879,15 @@ function renderPlan() {
   const p = planOf(planView); if (!p) { el.innerHTML = `<div class="mpage"><div class="plt none">${T('없는 계획이에요')}</div></div>`; return; }
   const it = planItems(p.id), ro = it.filter(r => r.routine), todo = it.filter(r => !r.routine).sort((x, y) => (x.due || '9999') < (y.due || '9999') ? -1 : 1), B = { urgent: 'A', important: 'B', light: 'C', nice: 'D' };
   const toRow = r => `rowOpen='${r.id}';showD=true;go('week')`;
-  let h = `<div class="mpage">${lbl(T('목표'))}<div class="plt ${p.goal ? '' : 'none'}">${esc(p.goal || T('목표를 적어 두면 비서가 읽어요'))}</div>`;
-  if (p.how) h += lbl(T('어떻게')) + `<div class="plt how">${esc(p.how)}</div>`;
-  h += planPathHtml(p);
-  h += lbl(T('이번 주 루틴')) + (ro.length ? ro.map(r => `<button class="mrow tap" onclick="${toRow(r)}"><b>${esc(tHead(r.title))}</b><span class="v">${T('주 {routine}회', { routine: r.routine })}</span><span class="v" style="font-weight:700;color:var(--ink)">${Math.min(checkedCount(r), r.routine)}/${r.routine}</span></button>`).join('') : `<div class="plt none">${T('아직 루틴이 없어요')}</div>`);
+  // 계획 한 장도 할 일부터: 맨 위에 이 계획의 할 일(바로 체크), 그 아래 가는 길·루틴, 목표·어떻게는 한 줄로 접어 두고 누르면 편다
+  let h = `<div class="mpage">`;
   // 계획에 든 할 일은 할 일 탭 칸 목록에 없으니, 여기서 바로 체크하고 펼쳐 고친다
   h += lbl(`${T('이 계획의 할 일')} <span class="mono" style="letter-spacing:0">${todo.length}</span>`) + (todo.length ? `<div class="plrows">${todo.map(r => itemRow(r, 0, true) + (r.due ? '' : `<div class="row" style="padding-left:52px;margin-top:-6px"><button class="bnd ask" onclick="planDue('${r.id}')">${r.guess ? T('{guess}쯤?', { guess: md(r.guess) }) : T('언제까지?')}</button></div>`)).join('')}</div>` : `<div class="plt none">${T('아직 할 일이 없어요')}</div>`);
   if (!p.closedAt) h += `<div class="pladd"><input id="plAdd" placeholder="${plRoutine ? T('이 계획의 루틴') : T('이 계획의 할 일')}" enterkeyhint="done" onkeydown="if(event.key==='Enter')planAddItem('${p.id}')"><button class="${plRoutine ? 'on' : ''}" onclick="plRoutine=!plRoutine;renderPlan()">${T('루틴')}</button>${plRoutine ? `<select id="plN" aria-label="${T('주 몇 회')}"><option value="2">${T('주 2회')}</option><option value="3" selected>${T('주 3회')}</option><option value="4">${T('주 4회')}</option><option value="5">${T('주 5회')}</option><option value="7">${T('매일')}</option></select>` : ''}<button class="go" onclick="planAddItem('${p.id}')">${T('적기')}</button></div>`;
+  h += planPathHtml(p);
+  if (ro.length) h += lbl(T('이번 주 루틴')) + (ro.length ? ro.map(r => `<button class="mrow tap" onclick="${toRow(r)}"><b>${esc(tHead(r.title))}</b><span class="v">${T('주 {routine}회', { routine: r.routine })}</span><span class="v" style="font-weight:700;color:var(--ink)">${Math.min(checkedCount(r), r.routine)}/${r.routine}</span></button>`).join('') : `<div class="plt none">${T('아직 루틴이 없어요')}</div>`);
+  h += `<button class="mrow tap plgh" onclick="_plGoal=!_plGoal;renderPlan()"><b>${T('목표')}</b><span class="v" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left">${esc(p.goal || T('목표를 적어 두면 비서가 읽어요'))}</span><span class="v">${_plGoal ? T('접기') : '›'}</span></button>`;
+  if (_plGoal) { h += `<div class="plt ${p.goal ? '' : 'none'}">${esc(p.goal || T('목표를 적어 두면 비서가 읽어요'))}</div>`; if (p.how) h += lbl(T('어떻게')) + `<div class="plt how">${esc(p.how)}</div>`; }
   h += `<div class="pbtns"><button onclick="editPlan('${p.id}')">${T('고치기')}</button><span class="sp1"></span><button onclick="closePlan('${p.id}')">${p.closedAt ? T('다시 열기') : T('계획 닫기')}</button></div></div>`;
   el.innerHTML = h;
 }
