@@ -3012,27 +3012,26 @@ function rowBucket(id, b) {
 function rowDueT(id, v) { const r = rock(id); if (!r) return; if (v) r.dueT = v; else delete r.dueT; r.u = new Date().toISOString(); save(); render(); }
 function planDue(id) { const r = rock(id); if (!r) return; openDate(r.due || r.guess || '', { allowNone: true, title: T('언제까지') }, v => { if (!v) return; r.due = v; delete r.guess; r.u = new Date().toISOString(); save(); render(); }); }
 function rowDue(id, v) { const r = rock(id); if (!r) return; if (!v && r.bucket === 'important') { toast(T('B는 끝 날짜가 있어야 해요')); render(); return; } r.due = v || null; if (v) delete r.guess; if (v && r.tb && v > today()) delete r.tb; save(); render(); } // 오늘 칸의 B에 뒷날 마감을 주면 할 일 탭의 B가 된다
+// 할 일 목록은 제목과 마감만: 역할·묶음·메모·오늘로·묘비는 줄을 펼치면
 function itemRow(r, n, inGrp) {
   const td = today(), picked = (dayOf(td).picks||[]).includes(r.id);
   const dl = (!r.done && r.due && !r.routine) ? dleft(r.due) : null;
   const pl = planOf(r.plan);
-  const meta = [pl && !inGrp ? esc(pl.name) : '', esc(r.role), fmtDue(r), hasMore(r) && rowOpen !== r.id ? `<span class="whyb">${T('메모')}</span>` : ''].filter(Boolean).join(' · '), ddb = dl !== null && dl <= 3 ? `<b class="dd">${dl < 0 ? T('지남') : dl ? dTag(dl) : T('오늘까지')}</b>` : '';
+  const meta = [fmtDue(r), picked && !r.done ? `<span style="color:var(--check)">${T('오늘 할 것')}</span>` : ''].filter(Boolean).join(' · '), ddb = dl !== null && dl <= 3 ? `<b class="dd">${dl < 0 ? T('지남') : dl ? dTag(dl) : T('오늘까지')}</b>` : '';
   const prog = r.routine ? `<span class="dots">${Array.from({length:r.routine},(_,i)=>`<i class="${i<checkedCount(r)?'on':''}"></i>`).join('')}</span>` : '';
   return `<div class="item ${r.done?'done':''}">
     <div class="mg">${r.routine?`<span class="num">${n}</span>`:`<button class="chk ${r.done?'on':''}" aria-label="${T('완료')}" onclick="finishRock('${r.id}')">${CHECK}</button>`}</div>
-    <div class="bd"><div class="t">${rowOpen === r.id && !r.done ? titleEd(r) : `<span class="tx" data-ed onclick="rowOpen=rowOpen==='${r.id}'?null:'${r.id}';renderWeek()">${esc(tHead(r.title))}</span>${byClaude(r)}`}${r.carry && r.due && !r.plan ?`<span class="mono" style="color:var(--check);font-size:12px">⟳${r.carry}</span>`:''}</div>
-    <div class="m"><span class="mt">${meta}</span>${ddb}${prog}<span class="sp1"></span>
-      ${r.done?`<span style="color:var(--check)">${T('완료')}</span>`:(r.routine && r.checks && r.checks[td])?`<span style="color:var(--check)">${T('오늘 했음 ✓')}</span>`:(picked?`<span style="color:var(--check)">${T('오늘 칸 ✓')}</span>`:`<button onclick="pick('${r.id}')">${T('오늘로')}</button>`)}
-      <button onclick="delRock('${r.id}')">✕</button></div>${rowOpen === r.id && !r.done ? rowEdit(r) : ''}</div></div>`;
+    <div class="bd"><div class="t">${rowOpen === r.id && !r.done ? titleEd(r) : `<span class="tx" data-ed onclick="rowOpen=rowOpen==='${r.id}'?null:'${r.id}';renderWeek()">${esc(tHead(r.title))}</span>`}${r.carry && r.due && !r.plan ?`<span class="mono" style="color:var(--check);font-size:12px">⟳${r.carry}</span>`:''}</div>
+    <div class="m"><span class="mt">${meta}</span>${ddb}${prog}<span class="sp1"></span>${r.done ? `<span style="color:var(--check)">${T('완료')}</span>` : (r.routine && r.checks && r.checks[td]) ? `<span style="color:var(--check)">${T('오늘 했음 ✓')}</span>` : ''}</div>${rowOpen === r.id && !r.done ? rowEdit(r, `${picked ? `<button onclick="unpick('${r.id}')">${T('오늘에서 빼기')}</button>` : `<button onclick="pick('${r.id}')">${T('오늘로')}</button>`}<button onclick="delRock('${r.id}')">${T('묘비')}</button>`) : ''}</div></div>`;
 }
 let grpOpen = {}; function grpTog(k) { grpOpen[k] = !grpOpen[k]; if (!grpOpen[k]) rowOpen = null; renderWeek(); }
 function renderWeek() {
   const items = openItems();
   // 목록이 먼저 보이게: 맨 위에는 비서 포스트잇 한 장만, 나머지와 사용법 한 장은 목록 아래로
   const parts = [weekNotes(), groupHtml(), bundleHtml(), roleFinder()].filter(Boolean), gd = guidesNow('week').slice(0, 1).map(guideHtml).join('');
-  const gh = parts[0] || '', ghLow = parts.slice(1).join('') + gd;
+  const ghLow = parts.join('') + gd;
   const early = live().length < 5 && !livePlans().length; // 처음에는 '할 일부터 적기'만: 계획 배너는 다섯 개쯤 쌓인 뒤에
-  let h = `<div style="padding:14px 16px 0 52px"><button onclick="openWrite()" style="width:100%;height:48px;border:1.5px solid var(--ink);border-radius:12px;background:none;font-size:16px;font-weight:700;color:var(--ink)">${T('＋ 할 일 추가')}</button></div>` + (early ? '' : planBanner()) + (gh ? `<div class="stickies" style="padding-top:12px">${gh}</div>` : `<div class="sp"></div>`);
+  let h = `<div style="padding:14px 16px 0 52px"><button onclick="openWrite()" style="width:100%;height:48px;border:1.5px solid var(--ink);border-radius:12px;background:none;font-size:16px;font-weight:700;color:var(--ink)">${T('＋ 할 일 추가')}</button></div>` + `<div class="sp"></div>`; // 목록만 먼저: 계획 배너·비서 포스트잇은 목록 아래로
   let n = 0;
   BUCKETS.forEach(([b, name]) => {
     const doneToday = live().filter(r => r.done && r.doneAt === today() && (r.bucket||'nice') === b);
@@ -3044,8 +3043,8 @@ function renderWeek() {
     if (!list.length) h += `<div class="line faint ruled">${b==='important'?T('언제까지만?'):''}</div>`;
     // 같은 계획에 딸린 일이 둘 이상이면 계획 이름 아래로 묶는다. 접혀 있으면 가장 가까운 한 줄만 보인다
     const cnt = {}; list.forEach(r => { if (!r.done && planOf(r.plan)) cnt[r.plan] = (cnt[r.plan] || 0) + 1; }); const seen = {};
-    const grouped = Object.values(cnt).some(c => c >= 2), loose = [];
-    list.forEach(r => { const g = !r.done && cnt[r.plan] >= 2 ? r.plan : '';
+    const grouped = false, loose = []; // 계획으로 묶지 않고 마감 순 한 줄씩(묶음 이름은 줄을 펼치면)
+    list.forEach(r => { const g = '';
       if (!g) { if (grouped) loose.push(r); else { n++; h += itemRow(r, n); } return; } if (seen[g]) return; seen[g] = 1;
       const rs = list.filter(x => !x.done && x.plan === g), op = !!grpOpen[b + g] || rs.some(x => x.id === rowOpen), nx = rs.find(x => x.due);
       h += `<div class="grph" onclick="grpTog('${b + g}')"><span class="grpn">${esc(planOf(g).name)}</span><span class="grpm">${T('{n}개', { n: rs.length })}${nx ? ' ' + T('· 다음 {due}', { due: md(nx.due) }) : ''}</span><span class="grpa">${op ? T('접기') : T('펼치기 ›')}</span></div>`;
@@ -3055,7 +3054,7 @@ function renderWeek() {
     h += `<div class="sp"></div>`;
   });
   if (ghLow) h += `<div class="stickies" style="padding-top:4px">${ghLow}</div>`;
-  h += plansHtml();
+  h += (early ? '' : planBanner()) + plansHtml();
   document.getElementById('week').innerHTML = h;
 }
 let addKeepV = {};

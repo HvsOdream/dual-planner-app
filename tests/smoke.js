@@ -131,7 +131,7 @@ async function ui(browser, label, ctxOpts) {
 
   // 4-1. 계획: 배너 → 적기 → 한 장 → 딸린 할 일·루틴 → 할 일 탭에 계획 이름
   await ev(() => go('week'));
-  C('할 일 맨 위에 계획 배너가 있다', await ev(() => { const b = document.querySelector('#week .pbanner'); return !!b && /새로운 계획이 있으신가요/.test(b.textContent); }));
+  C('할 일 목록 아래에 계획 배너가 있다', await ev(() => { const b = document.querySelector('#week .pbanner'); return !!b && /새로운 계획이 있으신가요/.test(b.textContent); }));
   await pg.locator('#week .pbanner').click(); await pg.waitForTimeout(150);
   await pg.fill('#plName', '영어 회화'); await pg.getByText('내가 직접 적기', { exact: true }).click(); await pg.waitForTimeout(100); await pg.fill('#plGoal', '국제 학회에서 질의응답을 영어로 받아낸다'); await pg.fill('#plHow', '평일 아침 리얼클래스 20분\n주 2회 영어 채팅');
   await pg.locator('#plan .dbtn').click(); await pg.locator('#dpick .dpq button', { hasText: '내일' }).click();
@@ -146,8 +146,8 @@ async function ui(browser, label, ctxOpts) {
   C('계획 한 장에 가는 길 그림이 나오고, 누르면 달력으로 바뀐다(펼친 화면은 둘 다)', await ev(() => { const a = !!document.querySelector('#plan .pvb svg') && /D-|오늘/.test(document.querySelector('#plan .pvh b').textContent); if (spread()) return a && document.querySelectorAll('#plan .pvb svg').length === 2; const m0 = pathMode(); pathFlip(); const b = pathMode() !== m0 && !!document.querySelector('#plan .pvb svg'); pathFlip(); return a && b && pathMode() === m0; }));
   await ev(() => go('week'));
   C('할 일 탭에 계획 줄과 진행이 보인다', await ev(() => { const r = document.querySelector('#week .prow'); return !!r && /영어 회화/.test(r.textContent) && /이번 주 루틴 0\/5/.test(r.textContent) && /할 일 1/.test(r.textContent); }));
-  C('할 일 아래에 계획 이름이 붙는다', await ev(() => [...document.querySelectorAll('#week .item')].some(e => { if (!/모의 질의응답/.test(e.textContent)) return false; const g = e.closest('.grpi'); let hd = g; while (hd && !hd.classList.contains('grph')) hd = hd.previousElementSibling; return /영어 회화/.test(e.querySelector('.m').textContent) || !!(hd && /영어 회화/.test(hd.textContent)); }))); // 묶음 안에서는 계획 이름이 묶음 머리에 한 번만 나온다(0.7.102)
-  await ev(id => rowPlan('a1', id), pid); C('있던 할 일을 계획에 묶으면 계획과 역할이 같이 나온다', await ev(() => { const e = [...document.querySelectorAll('#week .item')].find(x => /고친 제목/.test(x.textContent)); if (!e) return false; const m = e.querySelector('.m').textContent, g = e.closest('.grpi'); let hd = g; while (hd && !hd.classList.contains('grph')) hd = hd.previousElementSibling; return /영어 회화 · 연구자/.test(m) || (/연구자/.test(m) && !!(hd && /영어 회화/.test(hd.textContent))); }));
+  C('할 일 줄은 제목과 마감만 보이고, 펼치면 계획 이름이 나온다', await ev(() => { const e = [...document.querySelectorAll('#week .item')].find(x => /모의 질의응답/.test(x.textContent)); if (!e || /영어 회화/.test(e.querySelector('.m').textContent)) return false; const r = D.rocks.find(x => /모의 질의응답/.test(x.title)); rowOpen = r.id; renderWeek(); const ok = /영어 회화/.test((document.querySelector('#week .rowmore') || {}).textContent || ''); rowOpen = null; renderWeek(); return ok; }));
+  await ev(id => rowPlan('a1', id), pid); C('있던 할 일을 계획에 묶으면 펼친 줄에 역할과 계획이 같이 나온다', await ev(id => { rowOpen = 'a1'; _rowMore = {}; renderWeek(); const t = (document.querySelector('#week .rowmore') || {}).textContent || ''; rowOpen = null; renderWeek(); return rock('a1').plan === id && /연구자 · 영어 회화/.test(t); }, pid));
   await ev(id => { rowPlan('a1', id); closePlan(id); }, pid);
   C('닫은 계획은 목록에서 빠지고 따로 모인다', await ev(() => !document.querySelector('#week .prow') && [...document.querySelectorAll('#week .lbl button')].some(b => /닫은 계획 1/.test(b.textContent))));
   await ev(id => closePlan(id), pid);
@@ -384,11 +384,10 @@ async function ui(browser, label, ctxOpts) {
     const ok = a.bucket === 'urgent' && a.title === '점검가 하나' && b.bucket === 'important' && !!b.due && !Object.values(D.days).some(d => (d.picks || []).includes(b.id)) && c.bucket === 'light' && c.title === '점검다 셋' && n.bucket === 'important';
     askDues([a, b, b2]); const asked = !!document.getElementById('dpick'); closeDate(true); const fell = b2.bucket === 'light';
     [a, b, c, n, b2].forEach(r => { r._deleted = true; }); return ok && asked && fell; }));
-  C('같은 계획의 할 일은 계획 이름 아래로 묶이고, 접으면 한 줄만 보인다', await ev(() => { const now = new Date().toISOString(), pid = 'pl_grp'; D.plans = D.plans || []; D.plans.push({ id: pid, at: now, name: '묶음 점검 계획', goal: '', due: '', how: '', u: now });
+  C('할 일 목록은 계획으로 묶지 않고 마감 순 한 줄씩 다 보인다', await ev(() => { const now = new Date().toISOString(), pid = 'pl_grp'; D.plans = D.plans || []; D.plans.push({ id: pid, at: now, name: '묶음 점검 계획', goal: '', due: '', how: '', u: now });
     const mk = (t, d) => { const r = { id: uid(), week: weekKey(new Date()), bucket: 'important', role: '', title: t, due: addDays(today(), d), done: false, carry: 0, checks: {}, c: today(), plan: pid }; D.rocks.push(r); return r; }; const rs = [mk('묶음하나', 20), mk('묶음둘', 21), mk('묶음셋', 22)]; const lo = mk('묶음낱개', 19); delete lo.plan; rs.push(lo);
-    grpOpen = {}; renderWeek(); const hd = [...document.querySelectorAll('#week .grph')].find(x => /묶음 점검 계획/.test(x.textContent)), tx = () => document.getElementById('week').textContent;
-    const etc = [...document.querySelectorAll('#week .grph')].some(x => /^그 밖/.test(x.textContent)); const folded = etc && !!hd && /3개/.test(hd.textContent) && /묶음하나/.test(tx()) && !/묶음둘/.test(tx()); hd && hd.click(); const opened = /묶음둘/.test(tx()) && /묶음셋/.test(tx());
-    rs.forEach(r => { r._deleted = true; }); D.plans.find(p => p.id === pid)._deleted = true; grpOpen = {}; renderWeek(); return folded && opened; }));
+    renderWeek(); const tx = document.getElementById('week').textContent, ok = !document.querySelector('#week .grph') && /묶음하나/.test(tx) && /묶음둘/.test(tx) && /묶음셋/.test(tx) && tx.indexOf('묶음낱개') < tx.indexOf('묶음하나');
+    rs.forEach(r => { r._deleted = true; }); D.plans.find(p => p.id === pid)._deleted = true; renderWeek(); return ok; }));
   C('줄에서 [＋ 새 묶음]으로 이름만 있는 계획을 만들어 묶는다', await ev(() => { const r = putLine('새묶음 점검 줄'); rowOpen = r.id; _rowMore[r.id] = 1; go('week'); grpNew(r.id); const e = document.getElementById('grpNm'); if (!e) return false; e.value = '새묶음점검'; grpMake(r.id);
     const q = livePlans().find(x => x.name === '새묶음점검'), ok = !!q && r.plan === q.id && q.goal === ''; r._deleted = true; if (q) q._deleted = true; rowOpen = null; renderWeek(); return ok; }));
   C('적는 칸과 줄에 [비서에게 쪼개 달라고]가 있다', await ev(() => { openWrite(); const a = [...document.querySelectorAll('#wrBox button')].some(b => /쪼개 달라고/.test(b.textContent)); closeWrite(); const r = putLine('쪼개기 점검 줄'); rowOpen = r.id; _rowMore[r.id] = 1; go('week'); const b = [...document.querySelectorAll('#week button')].some(x => /쪼개 달라고/.test(x.textContent)); r._deleted = true; rowOpen = null; renderWeek(); return a && b; }));
