@@ -46,7 +46,10 @@ function shortTitle(text, why) { const t = String(text || '').replace(/\s+/g, ' 
   if (s.length > 24) { const c = ['. ', ': ', ' — ', ' - ', ' → ', ', ', ' / ', ' · '].map(k => s.indexOf(k)).filter(i => i >= 4 && i <= 28); if (c.length) s = s.slice(0, Math.min(...c)).trim(); }
   s = s.replace(/[.。]$/, '');
   if (w) return { title: s, why: (s === t ? w : t + '\n' + w).slice(0, 600) };
-  return { title: s, why: s === t ? '' : t.slice(0, 600) }; }
+  return { title: s, why: s === t ? '' : restOf(t, s).slice(0, 600) }; }
+// 제목에서 잘린 부분만 비서 메모로(제목을 되풀이하지 않는다): 괄호 속 + 잘린 뒤쪽
+function restOf(t, s) { let w; if (t.startsWith(s)) w = t.slice(s.length); else { const ps = []; const b = t.replace(/\s?[(\[]([^)\]]*)[)\]]/g, (_, x) => { ps.push(x); return ''; }).trim(); const tl = b.startsWith(s) ? b.slice(s.length).replace(/^[\s.:,—\-→·]+/, '') : ''; w = [ps.join(' · '), tl].filter(Boolean).join(' · '); }
+  w = w.trim().replace(/^[\s:,—\-→·]+/, ''); const m = w.match(/^\(([^)]*)\)[\s,·]*(.*)$/s); if (m) w = [m[1], m[2].replace(/^[\s.:,—\-→·]+/, '')].filter(Boolean).join(' · '); return w.trim() || t; }
 function noteHead(t) {
   let s = String(t || '').replace(/\s+/g, ' ').trim(); const full = s;
   const g = s.search(/\s*·\s*(근거|Reason|理由|依据|依據)/i); if (g > 0) s = s.slice(0, g);

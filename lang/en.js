@@ -240,7 +240,7 @@ window.DP_DICT = {
   "예: 영업 과장, 프리랜서 디자이너": "e.g. sales manager, freelance designer",
   "고친 내용을 비서 학습에 쓰기": "Use my corrections to improve the assistant",
   "할 일 제목과 고친 역할이 이름 없이 저장돼요": "To-do titles and corrected roles are stored without your name",
-  "오늘 칸 ✓": "In Today ✓",
+  "묘비": "Archive",
   "마감 임박": "Due soon",
   "쪼개기": "Split",
   "일주일 뒤로": "Push a week",
@@ -526,7 +526,8 @@ window.DP_DICT = {
   "마감 {a}": "Due {a}",
   "마감 정하기": "Set due date",
   "마감 시각": "Due time",
-  "A 급함·중요 · B 중요(할 일 탭, 날짜 필요) · C 급함·가벼움 · D 나중에": "A urgent and important · B important, not urgent (needs a date) · C urgent but quick · D later",
+  "역할 없음": "No role",
+  "묶음 없음": "No group",
   "역할": "Role",
   "묶음": "Group",
   "묶음 이름": "Group name",
@@ -1113,4 +1114,6 @@ window.DP_DICT = {
   "달력에 한 주 리뷰 두 문장, 다음 주 후보는 내가 골라요": "A two-sentence weekly review on the calendar; you pick next week's candidates",
   "오늘 할 것에 세 줄이 채워져요": "Three lines fill in Today",
   "정한 일은 마감과 함께 할 일에, 정한 내용은 오늘 메모 한 줄로": "Decisions become to-dos with deadlines, plus a one-line note for today",
+  "다음 · {a}": "Next · {a}",
+  "외 {n}개": "+{n} more"
 };
