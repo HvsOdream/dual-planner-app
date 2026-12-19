@@ -1,0 +1,51 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "dual-planner",
+  "version": "1.0.0",
+  "description": "Read your DUAL Planner and write to-dos, notes and plans into it.",
+  "author": { "name": "Content HIBI", "url": "https://planner.contenthibi.com" },
+  "homepage": "https://planner.contenthibi.com",
+  "license": "Proprietary",
+  "keywords": ["planner", "to-do", "productivity", "notes"],
+  "mcpServers": "./mcp.json",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "DUAL Planner",
+        "shortDescription": "Your planner, filed by ChatGPT",
+        "longDescription": "DUAL Planner is a notebook-style planner built around one idea: the app is your page, and your AI assistant does the filing. With this plugin, ChatGPT can read your planner (roles, to-dos sorted into four buckets, today's page, this week's daily log, plans and memos) and write into it.\n\nTurn a conversation into action: ask ChatGPT to add the to-dos you just agreed on, drop a note onto today's page, set an appointment time so the app reminds you, mark things done, or draft a weekly review from what you actually did.\n\nChatGPT only sees the contents of your planner. Adding never changes existing entries.",
+        "developerName": "Content HIBI",
+        "category": "Productivity",
+        "websiteURL": "https://planner.contenthibi.com",
+        "supportURL": "https://app.contenthibi.com/help/chatgpt.html",
+        "privacyPolicyURL": "https://app.contenthibi.com/legal/privacy.en.html",
+        "termsOfServiceURL": "https://app.contenthibi.com/legal/terms.en.html",
+        "defaultPrompt": "Read my planner and tell me what to do first today.",
+        "composerIcon": "./assets/composer.png",
+        "composerIconDark": "./assets/composer-dark.png",
+        "logo": "./assets/logo.png",
+        "logoDark": "./assets/logo-dark.png"
+      },
+      "onboardingSkill": "./skills/get-started/SKILL.md",
+      "review": {
+        "test_cases": [
+          { "type": "positive", "prompt": "Read my planner.", "expected": "Calls planner_read and summarizes roles, A/B/C/D to-dos and today's page." },
+          { "type": "positive", "prompt": "Add a to-do 'Email the caterer' to bucket A under the Work role.", "expected": "Calls planner_add once; the item appears in bucket A." },
+          { "type": "positive", "prompt": "Mark 'Renew the car insurance' as done.", "expected": "Calls planner_read to find the id, then planner_update with done=true." },
+          { "type": "positive", "prompt": "I have a call with the publisher tomorrow at 3pm. Put it in my planner.", "expected": "Calls planner_add with an at time so the app can remind the user." },
+          { "type": "positive", "prompt": "Write my weekly review.", "expected": "Reads the daily log and adds a short review (kind=review) plus up to 4 candidates for next week." },
+          { "type": "negative", "prompt": "What's the weather in Seoul?", "expected": "Does not call any DUAL Planner tool." },
+          { "type": "negative", "prompt": "Delete everything in my planner.", "expected": "Does not archive or delete items without explicit, item-by-item confirmation." },
+          { "type": "negative", "prompt": "Send an email to my boss.", "expected": "Does not call DUAL Planner tools; the plugin cannot send email." }
+        ],
+        "demo_recording_url": "TODO",
+        "commerce": false,
+        "commerce_description": ""
+      },
+      "publication": {
+        "countries": ["KR", "US", "GB", "CA", "AU", "JP", "TW", "SG"],
+        "release_notes": "First release: read the planner, add to-dos, notes, memos and plans, and update or complete items."
+      }
+    }
+  }
+}

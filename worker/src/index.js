@@ -920,7 +920,7 @@ function oaWellKnown(req, path) {
   return oaJson({
     issuer: origin, authorization_endpoint: origin + '/oauth/authorize', token_endpoint: origin + '/oauth/token', registration_endpoint: origin + '/oauth/register',
     response_types_supported: ['code'], grant_types_supported: ['authorization_code', 'refresh_token'], code_challenge_methods_supported: ['S256'],
-    token_endpoint_auth_methods_supported: ['none'], scopes_supported: ['planner'],
+    token_endpoint_auth_methods_supported: ['none'], scopes_supported: ['planner'], authorization_response_iss_parameter_supported: true,
   }, 200, { 'cache-control': 'public, max-age=300' });
 }
 async function oaRegister(req, env) {
@@ -953,7 +953,8 @@ ${msg ? `<div class="err">${oaEsc(msg)}</div>` : ''}
 }
 const oaPlain = (t, st) => new Response(`<!doctype html><meta charset="utf-8"><title>듀얼플래너</title><body style="font:15px/1.6 sans-serif;padding:40px;max-width:520px;margin:auto"><h3>연결할 수 없어요</h3><p>${oaEsc(t)}</p>`, { status: st || 400, headers: { 'content-type': 'text/html; charset=utf-8' } });
 const oaAppUrl = env => String(env.APP_URL || 'https://app.contenthibi.com').replace(/\/+$/, '');
-const oaBackUrl = (rq, params) => { const u = new URL(rq.redirect_uri); Object.entries(params).forEach(([k, v]) => { if (v != null && v !== '') u.searchParams.set(k, v); }); return u.toString(); };
+// 돌아갈 때 iss(이 서버 주소)를 붙인다(RFC 9207). ChatGPT는 이게 있어야 앱마다 바뀌지 않는 콜백 주소를 쓴다
+const oaBackUrl = (rq, params) => { const u = new URL(rq.redirect_uri); Object.entries(Object.assign({}, params, { iss: rq.iss })).forEach(([k, v]) => { if (v != null && v !== '') u.searchParams.set(k, v); }); return u.toString(); };
 const oa302 = to => new Response(null, { status: 302, headers: { location: to, 'cache-control': 'no-store' } });
 // 비서가 보낸 연결 요청을 확인해 적어 두고, 「허용」을 받으러 앱으로 보낸다
 async function oaAuthorize(req, env) {
@@ -962,7 +963,7 @@ async function oaAuthorize(req, env) {
   const client = (await oaStore(env, { op: 'get', k: 'cl:' + String(q.client_id || '') })).v;
   if (!client) return oaPlain('알 수 없는 앱이에요. 비서에서 커넥터를 지우고 다시 추가해 주세요.');
   if (!oaRedirectMatches(client.redirect_uris, String(q.redirect_uri || '')) || !oaOkRedirect(q.redirect_uri, env)) return oaPlain('돌아갈 주소가 등록된 것과 달라요.');
-  const rq = { client_id: client.client_id, client_name: client.client_name, redirect_uri: q.redirect_uri, state: q.state || '', cc: q.code_challenge || '' };
+  const rq = { client_id: client.client_id, client_name: client.client_name, redirect_uri: q.redirect_uri, state: q.state || '', cc: q.code_challenge || '', iss: new URL(req.url).origin };
   if (q.response_type !== 'code') return oa302(oaBackUrl(rq, { error: 'unsupported_response_type', state: rq.state }));
   if (!rq.cc || (q.code_challenge_method || 'plain') !== 'S256') return oa302(oaBackUrl(rq, { error: 'invalid_request', error_description: 'PKCE S256 required', state: rq.state }));
   const rid = oaRnd('dpq_');
@@ -1220,6 +1221,8 @@ export default {
     const url = new URL(req.url);
     { // 비서 연결(로그인 방식)
       const op = url.pathname.replace(/\/+$/, '');
+      // OpenAI 플러그인 등록의 도메인 확인: 포털이 준 토큰을 wrangler.toml [vars] OPENAI_APPS_CHALLENGE에 넣으면 그대로 돌려준다
+      if (op === '/.well-known/openai-apps-challenge' && env.OPENAI_APPS_CHALLENGE) return new Response(String(env.OPENAI_APPS_CHALLENGE).trim(), { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
       if (op === '/mcp' || op.startsWith('/.well-known/oauth-') || op === '/.well-known/openid-configuration' || op.startsWith('/oauth/')) {
         try {
           if (op === '/mcp') return await mcpOAuth(req, env);
