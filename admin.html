@@ -173,7 +173,7 @@ function playindexHtml(P) {
   if (!P) return `<h2>플레이인덱스 · playindex.ai</h2>${links}<div class="note">숫자를 띄우려면 GitHub 저장소 Secrets에 PLAYINDEX_CF_TOKEN(읽기 전용 Cloudflare 토큰)을 넣고 deploy-worker를 한 번 돌리세요.</div>`;
   const N = x => Number(x) || 0, D = P.days || [], t = D[D.length - 1] || { views: 0, uniq: 0 }, y = D[D.length - 2] || { views: 0, uniq: 0 };
   const sum = (L, k) => L.reduce((a, x) => a + N(x[k]), 0), v7 = sum(D.slice(-7), 'views');
-  const M = P.mcpDays || [], m7 = sum(M.slice(-7), 'n'), mt = M.length ? N(M[M.length - 1].n) : 0;
+  const M = P.mcpDays || [], today = new Date().toISOString().slice(0, 10), wk7 = new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10), m7 = sum(M.filter(x => String(x.day).slice(0, 10) >= wk7), 'n'), mt = sum(M.filter(x => String(x.day).slice(0, 10) === today), 'n');
   const up = (a, b) => a === b ? '' : ` <small style="font-size:12px;font-weight:600;color:${a > b ? 'var(--check)' : 'var(--muted)'}">${a > b ? '▲' : '▼'}${Math.abs(a - b)}</small>`;
   const chips = L => (L || []).map(([k, n]) => `<span class="tag" style="margin-right:4px">${esc(k)} · ${N(n)}</span>`).join('') || '<span class="muted">–</span>';
   const rows = L => (L || []).map(x => [x.name, x.n]);
@@ -183,7 +183,7 @@ function playindexHtml(P) {
     <div class="kpi"><b>${v7}</b><span>7일 페이지 조회</span></div><div class="kpi"><b>${mt}</b><span>오늘 MCP 도구 호출</span></div><div class="kpi"><b>${m7}</b><span>7일 MCP 도구 호출</span></div>
     <div class="kpi"><b>${sum((P.bots || []).map(([, n]) => ({ n })), 'n')}</b><span>24시간 AI 봇 요청</span></div></div>`;
   if (D.length) h += `<div class="bars" style="margin-top:10px">${D.map((x, i) => `<i class="${N(x.views) ? '' : 'z'} ${i === D.length - 1 ? 'td' : ''}" style="height:${N(x.views) ? Math.max(6, N(x.views) / max * 100) : 2}%" title="${esc(x.day)} · 조회 ${N(x.views)} · 방문자 ${N(x.uniq)}"></i>`).join('')}</div><div class="axis"><span>${esc(D[0].day.slice(5))}</span><span>오늘</span></div>`;
-  h += `<div class="card" style="margin-top:10px;font-size:13px;line-height:2"><b>AI 봇(24시간)</b> ${chips(P.bots)}<br><b>AI에서 넘어온 방문(24시간)</b> ${chips(P.refs)}<br><b>MCP 도구(7일)</b> ${chips(rows(P.mcpTools))}<br><b>MCP 클라이언트(7일)</b> ${chips(rows(P.mcpClients))}</div>`;
+  h += `<div class="card" style="margin-top:10px;font-size:13px;line-height:2"><b>AI 봇(24시간)</b> ${chips(P.bots)}<br><b>AI에서 넘어온 방문(7일)</b> ${chips(P.refs)}<br><b>MCP 도구(7일)</b> ${chips(rows(P.mcpTools))}<br><b>MCP 클라이언트(7일)</b> ${chips(rows(P.mcpClients))}</div>`;
   if (P.error || P.mcpError) h += `<div class="note err">일부를 못 읽었어요 · ${esc(P.error || '')} ${esc(P.mcpError || '')}</div>`;
   return h;
 }

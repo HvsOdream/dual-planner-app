@@ -353,14 +353,19 @@ async function playindexStats(env) {
   if (zone) {
     const q = `query($z:String!,$d:Date!,$t:Time!){viewer{zones(filter:{zoneTag:$z}){
       days:httpRequests1dGroups(limit:14,orderBy:[date_ASC],filter:{date_geq:$d}){dimensions{date} sum{requests pageViews} uniq{uniques}}
-      ua:httpRequestsAdaptiveGroups(limit:200,orderBy:[count_DESC],filter:{datetime_geq:$t}){count dimensions{userAgent}}
-      ref:httpRequestsAdaptiveGroups(limit:100,orderBy:[count_DESC],filter:{datetime_geq:$t,clientRefererHost_neq:""}){count dimensions{clientRefererHost}}}}}`;
+      ua:httpRequestsAdaptiveGroups(limit:200,orderBy:[count_DESC],filter:{datetime_geq:$t}){count dimensions{userAgent}}}}}`;
     const r = await (await fetch('https://api.cloudflare.com/client/v4/graphql', { method: 'POST', headers: H, body: JSON.stringify({ query: q, variables: { z: zone, d: d0, t: t24 } }) })).json().catch(e => ({ errors: [{ message: String(e) }] }));
     const Z = r && r.data && r.data.viewer && r.data.viewer.zones && r.data.viewer.zones[0];
     if (Z) {
       out.days = (Z.days || []).map(x => ({ day: x.dimensions.date, views: x.sum.pageViews, req: x.sum.requests, uniq: x.uniq.uniques }));
       const tally = (rows, key, L) => { const m = {}; for (const x of rows || []) { const v = String(x.dimensions[key] || ''); const hit = L.find(([, re]) => re.test(v)); if (hit) m[hit[0]] = (m[hit[0]] || 0) + x.count; } return Object.entries(m).sort((a, b) => b[1] - a[1]); };
-      out.bots = tally(Z.ua, 'userAgent', AI_UA); out.refs = tally(Z.ref, 'clientRefererHost', AI_REF);
+      out.bots = tally(Z.ua, 'userAgent', AI_UA);
+      // AI 서비스에서 넘어온 방문: 무료 요금제는 요청 로그에 리퍼러가 없어서 Web Analytics(RUM, 7일)에서 읽는다
+      if (env.PLAYINDEX_RUM_SITE) { try {
+        const rq = `query($a:String!,$s:String!,$t:Time!){viewer{accounts(filter:{accountTag:$a}){ref:rumPageloadEventsAdaptiveGroups(limit:200,orderBy:[count_DESC],filter:{siteTag:$s,datetime_geq:$t}){count dimensions{refererHost}}}}}`;
+        const rr = await (await fetch('https://api.cloudflare.com/client/v4/graphql', { method: 'POST', headers: H, body: JSON.stringify({ query: rq, variables: { a: acct, s: env.PLAYINDEX_RUM_SITE, t: new Date(Date.now() - 7 * 86400000).toISOString() } }) })).json();
+        const A = rr && rr.data && rr.data.viewer && rr.data.viewer.accounts && rr.data.viewer.accounts[0]; if (A) out.refs = tally(A.ref, 'refererHost', AI_REF);
+      } catch (e) {} }
     }
     if (r && r.errors && r.errors.length) out.error = String(r.errors[0].message || 'graphql').slice(0, 200);
   } else out.error = 'playindex.ai 영역을 못 찾음(토큰 권한 확인)';
