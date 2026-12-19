@@ -340,6 +340,40 @@ async function auth(req, env, path) {
 
 // ── 관리자: 구글 로그인 + ADMIN_EMAILS 확인 후 숫자만 돌려준다(플래너 내용은 보내지 않음) ──
 async function kvKeys(env, prefix, cap) { const out = []; let cursor; do { const r = await env.PLANNER.list({ prefix, cursor, limit: 1000 }); out.push(...r.keys.map(k => k.name)); cursor = r.list_complete ? null : r.cursor; } while (cursor && out.length < cap); return out.slice(0, cap); }
+// 플레이인덱스(playindex.ai) 운영 숫자. 관리자 화면 한 곳에서 두 서비스를 보려고 붙였다.
+// 읽기 전용 Cloudflare 토큰(PLAYINDEX_CF_TOKEN)과 계정 ID(PLAYINDEX_CF_ACCOUNT)가 있을 때만 읽고, 없으면 null.
+const AI_UA = [['ChatGPT', /GPTBot|OAI-SearchBot|ChatGPT-User/i], ['Claude', /ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai/i], ['Perplexity', /Perplexity/i], ['Google AI', /Google-Extended|GoogleOther/i], ['Bing', /bingbot/i], ['Meta', /meta-external/i], ['Amazon', /Amazonbot/i], ['Apple', /Applebot/i], ['ByteDance', /Bytespider/i], ['Common Crawl', /CCBot/i]];
+const AI_REF = [['ChatGPT', /chatgpt\.com|openai\.com/], ['Claude', /claude\.ai/], ['Perplexity', /perplexity\.ai/], ['Gemini', /gemini\.google\.com/], ['Copilot', /copilot\.microsoft\.com|bing\.com/]];
+async function playindexStats(env) {
+  const tok = env.PLAYINDEX_CF_TOKEN, acct = env.PLAYINDEX_CF_ACCOUNT; if (!tok || !acct) return null;
+  const H = { authorization: 'Bearer ' + tok, 'content-type': 'application/json' }, out = {};
+  const z = await (await fetch('https://api.cloudflare.com/client/v4/zones?name=playindex.ai', { headers: H })).json().catch(() => null);
+  const zone = z && z.result && z.result[0] && z.result[0].id;
+  const d0 = new Date(Date.now() - 13 * 86400000).toISOString().slice(0, 10), t24 = new Date(Date.now() - 86400000).toISOString();
+  if (zone) {
+    const q = `query($z:String!,$d:Date!,$t:Time!){viewer{zones(filter:{zoneTag:$z}){
+      days:httpRequests1dGroups(limit:14,orderBy:[date_ASC],filter:{date_geq:$d}){dimensions{date} sum{requests pageViews} uniq{uniques}}
+      ua:httpRequestsAdaptiveGroups(limit:200,orderBy:[count_DESC],filter:{datetime_geq:$t}){count dimensions{userAgent}}
+      ref:httpRequestsAdaptiveGroups(limit:100,orderBy:[count_DESC],filter:{datetime_geq:$t,clientRefererHost_neq:""}){count dimensions{clientRefererHost}}}}}`;
+    const r = await (await fetch('https://api.cloudflare.com/client/v4/graphql', { method: 'POST', headers: H, body: JSON.stringify({ query: q, variables: { z: zone, d: d0, t: t24 } }) })).json().catch(e => ({ errors: [{ message: String(e) }] }));
+    const Z = r && r.data && r.data.viewer && r.data.viewer.zones && r.data.viewer.zones[0];
+    if (Z) {
+      out.days = (Z.days || []).map(x => ({ day: x.dimensions.date, views: x.sum.pageViews, req: x.sum.requests, uniq: x.uniq.uniques }));
+      const tally = (rows, key, L) => { const m = {}; for (const x of rows || []) { const v = String(x.dimensions[key] || ''); const hit = L.find(([, re]) => re.test(v)); if (hit) m[hit[0]] = (m[hit[0]] || 0) + x.count; } return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+      out.bots = tally(Z.ua, 'userAgent', AI_UA); out.refs = tally(Z.ref, 'clientRefererHost', AI_REF);
+    }
+    if (r && r.errors && r.errors.length) out.error = String(r.errors[0].message || 'graphql').slice(0, 200);
+  } else out.error = 'playindex.ai 영역을 못 찾음(토큰 권한 확인)';
+  // MCP 호출: Analytics Engine 데이터셋 playindex_mcp_calls (blob1=tool|initialize, blob2=도구 또는 클라이언트 이름)
+  const sql = async q => { const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${acct}/analytics_engine/sql`, { method: 'POST', headers: { authorization: 'Bearer ' + tok }, body: q }); if (!r.ok) throw new Error('sql ' + r.status); return (await r.json()).data || []; };
+  try {
+    out.mcpDays = await sql(`SELECT toStartOfInterval(timestamp, INTERVAL '1' DAY) AS day, SUM(_sample_interval) AS n FROM playindex_mcp_calls WHERE blob1 = 'tool' AND timestamp > NOW() - INTERVAL '14' DAY GROUP BY day ORDER BY day`);
+    out.mcpTools = await sql(`SELECT blob2 AS name, SUM(_sample_interval) AS n FROM playindex_mcp_calls WHERE blob1 = 'tool' AND timestamp > NOW() - INTERVAL '7' DAY GROUP BY name ORDER BY n DESC LIMIT 8`);
+    out.mcpClients = await sql(`SELECT blob2 AS name, SUM(_sample_interval) AS n FROM playindex_mcp_calls WHERE blob1 = 'initialize' AND timestamp > NOW() - INTERVAL '7' DAY GROUP BY name ORDER BY n DESC LIMIT 8`);
+  } catch (e) { out.mcpError = String(e && e.message || e); }
+  return out;
+}
+
 async function adminStats(req, env) {
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
   const conf = PROVIDERS.google(env); if (!conf) return json({ error: 'google not configured' }, 503);
@@ -371,7 +405,8 @@ async function adminStats(req, env) {
   // 리더보드에 플래너 숫자를 붙이고, 플래너 열쇠는 앞 여섯 글자만 남긴다(내용은 보내지 않는다)
   if (stats && Array.isArray(stats.board)) { for (const x of stats.board) { const k = seen.get(x.id), S = k ? k.S : (JSON.parse(await env.PLANNER.get('u:' + x.id) || 'null') || {}); const rocks = (S.rocks || []).filter(r => r && !r._deleted);
     x.who = (k && k.who) || x.id.slice(0, 6); x.items = rocks.length; x.done = rocks.filter(r => r.done).length; x.agent = S.agent && !S.agent.off ? { name: S.agent.name || '', at: S.agent.at || '' } : null; delete x.id; } }
-  return json({ now: new Date().toISOString(), accounts, planners: userKeys.length, anonymous: userKeys.filter(k => !bound.has(k.slice(2))).length, feedback: fbKeys.length, admin: claims.email, session, stats });
+  let playindex = null; try { playindex = await playindexStats(env); } catch (e) { playindex = { error: String(e && e.message || e) }; }
+  return json({ now: new Date().toISOString(), playindex, accounts, planners: userKeys.length, anonymous: userKeys.filter(k => !bound.has(k.slice(2))).length, feedback: fbKeys.length, admin: claims.email, session, stats });
 }
 
 async function feedback(req, env, token) {
