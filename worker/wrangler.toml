@@ -39,3 +39,6 @@ APPLE_SERVICES_ID = "com.contenthibi.dualplanner.web" # 앱(콘텐츠 히비 팀
 ADMIN_EMAILS = "withsky0@gmail.com"
 # Google 캘린더 연결 뒤 돌아올 수 있는 주소(쉼표로 여럿). 비밀번호 GOOGLE_CLIENT_SECRET은 저장소 Secrets에서 넣는다
 GCAL_REDIRECTS = "https://app.contenthibi.com/"
+# 관리자 화면의 플레이인덱스 칸: 계정·영역 ID(비밀 아님). 읽기 토큰 PLAYINDEX_CF_TOKEN은 저장소 Secrets에서 넣는다
+PLAYINDEX_CF_ACCOUNT = "3e0f8aaebadcb0b24497090e4e4cb965"
+PLAYINDEX_ZONE = "59082c89c4813ccd66bef2fc318f9ebc"

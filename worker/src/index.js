@@ -341,14 +341,14 @@ async function auth(req, env, path) {
 // ── 관리자: 구글 로그인 + ADMIN_EMAILS 확인 후 숫자만 돌려준다(플래너 내용은 보내지 않음) ──
 async function kvKeys(env, prefix, cap) { const out = []; let cursor; do { const r = await env.PLANNER.list({ prefix, cursor, limit: 1000 }); out.push(...r.keys.map(k => k.name)); cursor = r.list_complete ? null : r.cursor; } while (cursor && out.length < cap); return out.slice(0, cap); }
 // 플레이인덱스(playindex.ai) 운영 숫자. 관리자 화면 한 곳에서 두 서비스를 보려고 붙였다.
-// 읽기 전용 Cloudflare 토큰(PLAYINDEX_CF_TOKEN)과 계정 ID(PLAYINDEX_CF_ACCOUNT)가 있을 때만 읽고, 없으면 null.
+// 읽기 전용 Cloudflare 토큰(PLAYINDEX_CF_TOKEN, secret)이 있을 때만 읽고, 없으면 null. 계정·영역 ID는 wrangler.toml [vars].
 const AI_UA = [['ChatGPT', /GPTBot|OAI-SearchBot|ChatGPT-User/i], ['Claude', /ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai/i], ['Perplexity', /Perplexity/i], ['Google AI', /Google-Extended|GoogleOther/i], ['Bing', /bingbot/i], ['Meta', /meta-external/i], ['Amazon', /Amazonbot/i], ['Apple', /Applebot/i], ['ByteDance', /Bytespider/i], ['Common Crawl', /CCBot/i]];
 const AI_REF = [['ChatGPT', /chatgpt\.com|openai\.com/], ['Claude', /claude\.ai/], ['Perplexity', /perplexity\.ai/], ['Gemini', /gemini\.google\.com/], ['Copilot', /copilot\.microsoft\.com|bing\.com/]];
 async function playindexStats(env) {
   const tok = env.PLAYINDEX_CF_TOKEN, acct = env.PLAYINDEX_CF_ACCOUNT; if (!tok || !acct) return null;
   const H = { authorization: 'Bearer ' + tok, 'content-type': 'application/json' }, out = {};
-  const z = await (await fetch('https://api.cloudflare.com/client/v4/zones?name=playindex.ai', { headers: H })).json().catch(() => null);
-  const zone = z && z.result && z.result[0] && z.result[0].id;
+  let zone = env.PLAYINDEX_ZONE;
+  if (!zone) { const z = await (await fetch('https://api.cloudflare.com/client/v4/zones?name=playindex.ai', { headers: H })).json().catch(() => null); zone = z && z.result && z.result[0] && z.result[0].id; }
   const d0 = new Date(Date.now() - 13 * 86400000).toISOString().slice(0, 10), t24 = new Date(Date.now() - 86400000).toISOString();
   if (zone) {
     const q = `query($z:String!,$d:Date!,$t:Time!){viewer{zones(filter:{zoneTag:$z}){

@@ -170,7 +170,7 @@ function boardHtml(S) {
 const PI_LINKS = [['사이트', 'https://playindex.ai'], ['방문 지표(Pages)', 'https://dash.cloudflare.com/?to=/:account/workers-and-pages'], ['AI 봇(AI Crawl Control)', 'https://dash.cloudflare.com/?to=/:account/:zone/ai'], ['MCP 로그', 'https://dash.cloudflare.com/?to=/:account/workers-and-pages'], ['메일 전달', 'https://dash.cloudflare.com/?to=/:account/:zone/email/routing'], ['레포', 'https://github.com/HvsOdream/playindex'], ['배포 기록', 'https://github.com/HvsOdream/playindex/actions'], ['구글 서치콘솔', 'https://search.google.com/search-console'], ['네이버 서치어드바이저', 'https://searchadvisor.naver.com'], ['빙 웹마스터', 'https://www.bing.com/webmasters']];
 function playindexHtml(P) {
   const links = `<div class="card" style="font-size:13px;line-height:2.2">${PI_LINKS.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener" class="tag" style="margin-right:6px;text-decoration:none;padding:3px 8px">${t} ↗</a>`).join('')}</div>`;
-  if (!P) return `<h2>플레이인덱스 · playindex.ai</h2>${links}<div class="note">숫자를 띄우려면 GitHub 저장소 Secrets에 PLAYINDEX_CF_TOKEN(읽기 전용 Cloudflare 토큰)과 PLAYINDEX_CF_ACCOUNT(계정 ID)를 넣고 deploy-worker를 한 번 돌리세요.</div>`;
+  if (!P) return `<h2>플레이인덱스 · playindex.ai</h2>${links}<div class="note">숫자를 띄우려면 GitHub 저장소 Secrets에 PLAYINDEX_CF_TOKEN(읽기 전용 Cloudflare 토큰)을 넣고 deploy-worker를 한 번 돌리세요.</div>`;
   const N = x => Number(x) || 0, D = P.days || [], t = D[D.length - 1] || { views: 0, uniq: 0 }, y = D[D.length - 2] || { views: 0, uniq: 0 };
   const sum = (L, k) => L.reduce((a, x) => a + N(x[k]), 0), v7 = sum(D.slice(-7), 'views');
   const M = P.mcpDays || [], m7 = sum(M.slice(-7), 'n'), mt = M.length ? N(M[M.length - 1].n) : 0;
