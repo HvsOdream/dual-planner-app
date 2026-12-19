@@ -1053,7 +1053,7 @@ function renderMoreIdx() {
   if (SELL) top += row('sub', T('속지'), subShort(), 'openSub()');
   let h = `<div style="height:8px"></div>` + (top ? grp('', top) : '');
   h += grp(T('비서'), row('conn', T('비서 연결'), agentOn() ? T('연결됨') : T('연결 안 됨'), "openSec('conn')") + row('digest', T('매일 아침 정리'), '', "openSec('digest')") + row('roles', T('내 역할'), D.roles.length ? T('{n}개', { n: D.roles.length }) : T('정하지 않음'), "openSec('roles')") + row('feats', T('비서 포스트잇'), T('{n}종 켜짐', { n: FEATS.filter(f => featOn(f[0])).length }), "openSec('feats')"));
-  h += grp(isNative() ? T('알림·일정') : T('일정'), (isNative() ? row('notify', T('알림'), c.on ? T('켜짐') + (c.off && c.off.evening ? '' : T(' · 저녁 {t}', { t: c.evening || '21:30' })) : T('꺼짐'), "openSec('notify')") : '') + row('cal', T('캘린더'), nat() ? (st.calNative ? T('아이폰 캘린더') : T('꺼짐')) : (st.calUrl || st.gcal ? T('연결됨') : T('연결 안 함')), "openSec('cal')"));
+  h += grp(isNative() ? T('알림·일정') : T('일정'), (isNative() ? row('notify', T('알림'), c.on ? T('켜짐') + (c.off && c.off.evening ? '' : T(' · 저녁 {t}', { t: c.evening || '21:30' })) : T('꺼짐'), "openSec('notify')") : '') + row('cal', T('캘린더'), nat() ? (st.calNative ? T('아이폰 캘린더') : st.gcal ? T('Google 연결됨') : T('구글·아이폰 일정 받기')) : (st.calUrl || st.gcal ? T('연결됨') : T('연결 안 함')), "openSec('cal')"));
   h += grp(T('모양'), row('cover', T('표지'), T((COVERS.find(x => x[0] === curTheme()) || [, ''])[1]), "openSec('cover')"));
   h += grp(T('정보'), row('help', T('Claude와 잘 쓰는 법'), '', 'tipsOpen()') + row('info', T('AI 비서 설정'), aiOk() ? T('비서 AI 켬') : T('비서 AI 끔'), 'openPrivacy()') + row('doc', T('약관·개인정보처리방침'), '', "openSec('legal')"));
   // 의견 보내기는 맨 아래 따로 한 칸: 만든 사람의 말 한 줄과 함께
@@ -2140,7 +2140,7 @@ function renderCalBox() {
   const st = !u ? '' : (c && c.error ? `<span style="color:var(--check)">${esc(c.error)}</span>` : c && c.url === u ? T('일정 {n}개 · {b}분 전', { n: c.events.length, b: Math.max(0, Math.round((Date.now() - c.at) / 60000)) }) : T('불러오는 중'));
   if (nat()) {
     const on = !!(D.settings || {}).calNative, c2 = D.calCache;
-    el.innerHTML = `<div class="lbl" style="padding-left:0">${T('캘린더')}</div>${gcalHtml()}<div class="acts" style="padding:4px 0 12px"><button onclick="setCalNative(${!on})">${on ? T('아이폰 캘린더 끄기') : T('아이폰 캘린더 쓰기')}</button><span style="font-size:12px;color:var(--muted)">${on ? (c2 && c2.error ? esc(c2.error) : T('일정 {n}개', { n: ((c2 && c2.events) || []).length })) : T('구글·네이버·아웃룩이 다 들어와요')}</span></div>${gcal() ? '' : `<div style="font-size:12px;color:var(--muted);line-height:1.7">${T('Google 캘린더 직접 연결은 업데이트 예정이에요. 지금은 아이폰 캘린더에 넣어 둔 구글 일정이 같이 보여요.')}</div>`}`;
+    el.innerHTML = `<div class="lbl" style="padding-left:0">${T('캘린더')}</div>${gcalHtml()}<div class="acts" style="padding:4px 0 12px"><button onclick="setCalNative(${!on})">${on ? T('아이폰 캘린더 끄기') : T('아이폰 캘린더 쓰기')}</button><span style="font-size:12px;color:var(--muted)">${on ? (c2 && c2.error ? esc(c2.error) : T('일정 {n}개', { n: ((c2 && c2.events) || []).length })) : T('구글·네이버·아웃룩이 다 들어와요')}</span></div>`;
     return;
   }
   el.innerHTML = `<div class="lbl" style="padding-left:0">${T('캘린더')}</div>${gcalHtml()}
