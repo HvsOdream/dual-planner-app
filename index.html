@@ -1304,7 +1304,7 @@ function agentWrote() { return ((D.agent || {}).w || 0) >= 1 || D.rocks.some(r =
 // 연결한 뒤 첫 부탁: 문장을 채운 채로 Claude를 연다
 // Claude가 적은 줄: 적힌 뒤 이틀 동안 「Claude가 적음」
 function byClaude(r) { return r && r.src === 'mcp' && r.added && Date.now() - new Date(r.added).getTime() < 2 * 86400000 ? `<span class="byc">${T('Claude가 적음')}</span>` : ''; }
-const TIPS = [{ k: 'am', w: T('아침'), q: T('오늘 할 일 정리해서 플래너에 적어 줘'), r: T('오늘 할 것에 세 줄이 채워져요') }, { k: 'mtg', w: T('회의 끝나고'), q: T('방금 정한 것 플래너에 적어 줘'), r: T('정한 일은 마감과 함께 할 일에, 정한 내용은 오늘 메모 한 줄로') }, { k: 'fri', w: T('금요일 저녁'), q: T('이번 주 돌아보고 다음 주 할 일 골라 줘'), r: T('달력에 한 주 리뷰 두 문장, 다음 주 후보는 내가 골라요') }];
+const TIPS = [{ k: 'am', w: T('아침'), q: T('오늘 할 일 정리해서 플래너에 적어 줘'), r: T('오늘 할 것에 세 줄이 채워져요') }, { k: 'mtg', w: T('회의 끝나고'), q: T('방금 정한 것 플래너에 적어 줘'), r: T('정한 일은 마감과 함께 할 일에, 정한 내용은 달력에 한 줄로') }, { k: 'fri', w: T('금요일 저녁'), q: T('이번 주 돌아보고 다음 주 할 일 골라 줘'), r: T('달력에 한 주 리뷰 두 문장, 다음 주 후보는 내가 골라요') }];
 async function claudeAsk(k) { const x = TIPS.find(t => t.k === k) || TIPS[0], q = encodeURIComponent(x.q); track('tip');
   try { if (isNative()) { const n = nat(); if (n && n.openUrl) await n.openUrl({ url: 'claude://claude.ai/new?q=' + q }); else location.href = 'claude://claude.ai/new?q=' + q; } else window.open('https://claude.ai/new?q=' + q, '_blank'); } catch(e) {} }
 function claudeConnect() { _setup = 'conn'; setupDraw(); } // 연결 화면 한 장. 연결되거나 「나중에」면 닫힌다
