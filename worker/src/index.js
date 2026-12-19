@@ -1221,6 +1221,8 @@ export default {
     const url = new URL(req.url);
     { // 비서 연결(로그인 방식)
       const op = url.pathname.replace(/\/+$/, '');
+      // OpenAI 플러그인 등록의 도메인 확인: 포털이 준 토큰을 wrangler.toml [vars] OPENAI_APPS_CHALLENGE에 넣으면 그대로 돌려준다
+      if (op === '/.well-known/openai-apps-challenge' && env.OPENAI_APPS_CHALLENGE) return new Response(String(env.OPENAI_APPS_CHALLENGE).trim(), { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
       if (op === '/mcp' || op.startsWith('/.well-known/oauth-') || op === '/.well-known/openid-configuration' || op.startsWith('/oauth/')) {
         try {
           if (op === '/mcp') return await mcpOAuth(req, env);
