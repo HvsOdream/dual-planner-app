@@ -478,6 +478,24 @@ async function server() {
   { const T2 = 'zz' + T.slice(2), m2 = async (method, params) => JSON.parse(await (await w.fetch(new Request(`https://x/u/${T2}/mcp`, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }), env)).text());
     const i2 = await m2('initialize', { clientInfo: { name: 'claude-ai' } }), r2 = await m2('tools/call', { name: 'planner_read', arguments: {} });
     C('없는 주소로 온 비서: 빈 플래너를 만들지 않고 주소를 다시 넣으라고 알린다', !!(i2.result && i2.result.serverInfo) && r2.result && r2.result.isError === true && /연결 주소를 다시 복사/.test(r2.result.content[0].text) && !(await env.PLANNER.get('u:' + T2)), JSON.stringify(r2).slice(0, 200)); }
+  { // 한 달치 속지가 끝나면 비서도 새로 적지 못한다(읽기·고치기는 된다). 속지를 사면 다시 적는다
+    const T3 = 'lk' + T.slice(2), u3 = k => `https://x/u/${T3}/${k}`, j = async (k, m, b) => (await w.fetch(new Request(u3(k), { method: m, headers: { 'content-type': 'application/json' }, body: b ? JSON.stringify(b) : undefined }), env)).json();
+    const m3 = async (name, args) => JSON.parse(await (await w.fetch(new Request(u3('mcp'), { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) }), env)).text());
+    const ago = n => new Date(Date.now() + 9 * 3600e3 - n * 864e5).toISOString().slice(0, 10);
+    await j('state', 'PUT', { settings: { trialFrom: ago(10), u: new Date().toISOString() }, rocks: [{ id: 'lk1', title: '있던 일', bucket: 'urgent', u: '2026-11-01T00:00:00Z' }], _modified: new Date().toISOString() });
+    const a1 = await m3('planner_add', { items: [{ text: '한 달 안에 적기', kind: 'item', bucket: 'C' }] });
+    C('속지: 한 달 안에는 비서가 적는다', !a1.result.isError && /추가 1/.test(a1.result.content[0].text), JSON.stringify(a1).slice(0, 200));
+    await j('state', 'PUT', { settings: { trialFrom: ago(40), u: new Date(Date.now() + 1000).toISOString() }, _modified: new Date(Date.now() + 1000).toISOString() });
+    const n0 = (await j('state', 'GET')).rocks.length, a2 = await m3('planner_add', { items: [{ text: '한 달 뒤에 적기', kind: 'item', bucket: 'C' }] }), n1 = (await j('state', 'GET')).rocks.length;
+    C('속지: 한 달이 지나면 비서가 새로 적지 못하고 속지를 사라고 알린다', a2.result.isError === true && /속지/.test(a2.result.content[0].text) && n1 === n0, [n0, n1, JSON.stringify(a2).slice(0, 200)]);
+    const r2 = await m3('planner_read', {}), up = await m3('planner_update', { items: [{ id: 'lk1', done: true }] });
+    C('속지: 한 달이 지나도 읽기와 체크(고치기)는 된다', !r2.result.isError && !up.result.isError && (await j('state', 'GET')).rocks.find(r => r.id === 'lk1').done === true);
+    const h = await w.fetch(new Request(u3('items'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ src: 'mcp', items: [{ text: '옛 길로 적기', kind: 'item' }] }) }), env);
+    C('속지: 옛 적기 주소(/items)도 한 달 뒤엔 새로 적지 못한다', h.status === 402);
+    await j('state', 'PUT', { sub: { until: ago(-300) }, _modified: new Date(Date.now() + 2000).toISOString() });
+    const a3 = await m3('planner_add', { items: [{ text: '속지 산 뒤 적기', kind: 'item', bucket: 'C' }] });
+    C('속지: 1년치를 사면 비서가 다시 적는다', !a3.result.isError && /추가 1/.test(a3.result.content[0].text), JSON.stringify(a3).slice(0, 200));
+  }
   { const n0 = ((await call('state', 'GET')).rocks || []).length; await call('items', 'POST', { src: 'mcp', items: [{ text: '중복 점검용 심사', kind: 'item', bucket: 'A' }] });
     const d2 = JSON.parse(await mcp('tools/call', { name: 'planner_add', arguments: { items: [{ text: '중복  점검용 심사', kind: 'item', bucket: 'A', due: '2026-12-01' }, { text: '중복 아닌 일', kind: 'item', bucket: 'C' }] } })), n1 = ((await call('state', 'GET')).rocks || []).length;
     C('비서가 이미 있는 일을 또 적으면 건너뛰고 알려 준다', n1 === n0 + 2 && /건너뜀 1/.test(d2.result.content[0].text), [n0, n1, JSON.stringify(d2).slice(0, 200)]); }
