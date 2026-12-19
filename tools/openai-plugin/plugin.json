@@ -17,7 +17,7 @@
         "developerName": "Content HIBI",
         "category": "Productivity",
         "websiteURL": "https://planner.contenthibi.com",
-        "supportURL": "https://app.contenthibi.com/help/claude.html",
+        "supportURL": "https://app.contenthibi.com/help/chatgpt.html",
         "privacyPolicyURL": "https://app.contenthibi.com/legal/privacy.en.html",
         "termsOfServiceURL": "https://app.contenthibi.com/legal/terms.en.html",
         "defaultPrompt": "Read my planner and tell me what to do first today.",
