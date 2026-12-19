@@ -1221,8 +1221,7 @@ function renderToday() {
   const back = ds === today() && backMode(), tp = tapped('morning');
   // 맨 위 포스트잇은 한 장만 펴 둔다(저녁엔 오늘 닫기, 아침엔 브리핑이 먼저). 나머지는 '몇 장 더'로 접는다
   const pkOn = ds === today() && !back && pickShow();
-  const hl = ds === today() && !_dump ? helloHtml() : '', opUp = !!hl && !_tipsShow && !back && (helloNext() || {}).id === 'opinion'; // 만든 사람의 부탁은 한 번뿐이라 그날은 브리핑보다 앞에 둔다
-  const tops = [trialHtml(ds), ds === today() && _dump ? helloHtml() : '', tp && !back ? briefHtml(ds) : '', notifStickies(ds), ds === today() && !_dump ? sheetHtml() : '', back ? `<div class="stickies">${backHtml()}</div>` : '', opUp ? hl : '', back || tp || pkOn ? '' : briefHtml(ds), opUp ? '' : hl, back ? '' : niceHtml(ds)].filter(Boolean);
+  const tops = [trialHtml(ds), ds === today() && _dump ? helloHtml() : '', tp && !back ? briefHtml(ds) : '', notifStickies(ds), ds === today() && !_dump ? sheetHtml() : '', back ? `<div class="stickies">${backHtml()}</div>` : '', back || tp || pkOn ? '' : briefHtml(ds), ds === today() && !_dump ? helloHtml() : '', back ? '' : niceHtml(ds)].filter(Boolean);
   const eveIds = tops.length && tops[0] === notifStickies(ds) && eveHtml(ds) ? eveRest(ds).map(r => r.id) : [];
   // 포스트잇은 「오늘 할 것」과 일정 아래에 둔다. 처음 적는 날·알림을 누르고 온 때·저녁 오늘 닫기·돌아온 날만 맨 위에 편다
   const topFirst = (ds === today() && _dump) || back || tp || eveIds.length > 0;
@@ -1283,10 +1282,7 @@ const GUIDES = [
 // ── 비서의 첫인사: 처음 며칠, 오늘 맨 위에 한 번에 하나씩만 권한다. 할 것 하나 적기 → 아침 알림 → 캘린더 → 내 AI 비서 ──
 // 하나를 하면 다음 것이 이어서 나온다. 「나중에」는 그날은 더 권하지 않고 다음 날 다시 묻는다(세 번 미루면 그만 묻는다). 「다시 보지 않기」는 그 항목을 끝낸다
 const OP_ASK = T('저 같은 사람을 위해 만든 플래너입니다. 어떤 의견이든 남겨 주시면 하나씩 고쳐 가겠습니다.');
-function useDay() { const f = (D.guide || {}).firstDay || evGet().first; return f ? dgap(f, today()) + 1 : 0; } // 처음 쓴 날이 1
 const HELLO = [
-  // 만든 사람의 부탁: 사흘째부터 처음 여는 날 한 번. 닫거나 의견을 보내면 다시 뜨지 않는다
-  { id: 'opinion', lab: T('만든 사람'), t: OP_ASK, btn: T('의견 보내기'), go: "helloOff('opinion');openOpinion()", when: () => useDay() >= 3 && live().some(r => !r.appt), done: () => false },
   { id: 'tips', lab: T('Claude와 잘 쓰는 법'), t: '', btn: '', go: '', when: () => agentOn(), done: () => agentWrote() },
   { id: 'write', lab: T('처음 뵙겠습니다'), t: '', btn: '', go: '', done: () => live().some(r => !r.appt) },
   { id: 'agent', lab: T('내 AI 비서'), t: T('Claude 같은 AI를 쓰고 계시면 연결해 보세요. 대화하다 생긴 할 일을 그 AI가 여기에 대신 적어 줘요'), btn: T('연결하기'), go: "go('more');openSec('conn')", done: () => agentOn() },
@@ -1512,7 +1508,6 @@ function helloHtml() {
   if (_dump) return dumpHtml(_dump);
   if (_tipsShow) return tipsHtml(null);
   const x = helloNext(); if (!x) return ''; if (x.id === 'write') return dumpHtml('first'); if (x.id === 'tips' || x.id === 'agent') return tipsHtml(x);
-  if (x.id === 'opinion') return `<div class="stickies" style="padding-top:12px"><div class="sticky wide"><div class="who"><span>DUAL</span><span>${x.lab}</span></div><div class="tx">${x.t}</div><div class="act"><button class="go" onclick="${x.go}">${x.btn}</button><button onclick="helloOff('opinion')">${T('닫기')}</button></div></div></div>`;
   return `<div class="stickies" style="padding-top:12px"><div class="sticky wide start"><div class="who"><span>${T('비서')}</span><span>${x.lab}</span></div>
     <div class="tx">${x.t}</div><div class="act"><button class="go" onclick="${x.go}">${x.btn}</button>${x.id === 'write' ? '' : `<button onclick="helloSkip('${x.id}')">${T('나중에')}</button><button onclick="helloOff('${x.id}')">${T('다시 보지 않기')}</button>`}</div></div></div>`;
 }
@@ -3388,7 +3383,7 @@ async function opinionSend() {
   _opBusy = true; renderOpinionBox(tx);
   const v = evGet(), body = { text: tx.slice(0, 2000), ver: APP_VER, plat: evPlat(), day: v.first ? dgap(v.first, today()) + 1 : 0, log: _opLog && _iapLog.length ? _iapLog.join('\n').slice(0, 3000) : '' };
   let ok = false; try { const r = await fetch(baseUrl() + '/u/' + D.token + '/opinion', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); ok = r.ok; } catch (e) {}
-  _opBusy = false; if (ok) { _opDone = true; _opLog = false; if (D.guide && D.guide.off && !D.guide.off.opinion) { D.guide.off.opinion = true; _save0(); } renderOpinionBox(''); } else { renderOpinionBox(tx); toast(T('보내지 못했어요. 잠시 뒤에 다시 해 주세요')); }
+  _opBusy = false; if (ok) { _opDone = true; _opLog = false; renderOpinionBox(''); } else { renderOpinionBox(tx); toast(T('보내지 못했어요. 잠시 뒤에 다시 해 주세요')); }
 }
 function openOpinion(withLog) { _opDone = false; _opLog = !!withLog; go('more'); openSec('opinion'); }
 function renderOpinionBox(keep) {
