@@ -1572,7 +1572,7 @@ function renderPrivPage() {
     <div class="lbl" style="padding-left:0;margin-top:10px">${T('보관과 삭제')}</div>
     ${row(T('보관'), T('플래너는 계정을 지울 때까지 DUAL 서버에 있어요. AI 회사는 받은 내용을 안전 점검을 위해 짧은 기간 보관할 수 있어요(각 회사 방침)'))}
     ${row(T('삭제'), T('메뉴 › 계정 › 계정 삭제를 누르면 서버의 플래너가 지워져요. 내 데이터 받기로 먼저 내려받을 수 있어요'))}
-    <div class="legal" style="margin-top:14px"><a href="legal/privacy.html" target="_blank">${T('개인정보처리방침 전문')}</a><a href="mailto:withsky0@gmail.com">${T('문의')}</a></div>`;
+    <div class="legal" style="margin-top:14px"><a href="legal/privacy.html" target="_blank">${T('개인정보처리방침 전문')}</a><a href="mailto:contact@contenthibi.com">${T('문의')}</a></div>`;
 }
 function learnOk() { return !!((D.settings || {}).learn); }
 function setLearn(v) { D.settings = Object.assign({}, D.settings, { learn: !!v, u: new Date().toISOString() }); D._modified = D.settings.u; _save0(); if (baseUrl()) pushState(); }
