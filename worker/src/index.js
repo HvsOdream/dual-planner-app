@@ -13,6 +13,10 @@ const dstr = d => d.toISOString().slice(0, 10);
 const today = () => dstr(nowKST());
 function weekKey(d) { const x = new Date(d); x.setUTCDate(x.getUTCDate() - (x.getUTCDay() + 6) % 7); return dstr(x); }
 const uid = p => (p || 'r_') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+// 속지 잠금(앱 dayLocked(today())와 같은 셈): 앱을 처음 연 날(settings.trialFrom)부터 한 달, 또는 산 속지(sub.until)까지. 그 뒤엔 새로 적기만 막는다(읽기·고치기·체크는 그대로). trialFrom이 없으면(앱을 아직 안 열었거나 판매 전) 막지 않는다
+function addMonth1(ds) { const [y, m, d] = ds.split('-').map(Number), last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); return dstr(new Date(Date.UTC(y, m, Math.min(d, last)))); }
+function sokjiLocked(S, td) { const tf = ((S && S.settings) || {}).trialFrom; if (!/^\d{4}-\d{2}-\d{2}$/.test(String(tf || ''))) return false; const te = dstr(new Date(Date.parse(addMonth1(tf) + 'T00:00:00Z') - 864e5)), u = String(((S && S.sub) || {}).until || ''); return (td || today()) > (u > te ? u : te); }
+const LOCKED = { ko: '한 달치 속지가 끝나 새로 적지 않았어요(아무것도 적히지 않음). 사용자에게 "듀얼플래너 앱 › 메뉴 › 속지에서 1년치 속지를 끼우면 다시 적을 수 있어요"라고 알려 주세요. 읽기와 이미 적힌 일 고치기(planner_update)는 그대로 돼요.', en: 'The free month has ended, so nothing was added. Tell the user: "Get a 1-year Refill in the DUAL Planner app › Menu › Refill to write again." Reading and updating existing items (planner_update) still work.', 'zh-Hans': '一个月的免费内页已用完，所以没有记下任何内容。请告诉用户：在 DUAL Planner App › 菜单 › 内页 购买一年内页后即可继续记录。读取和修改已有事项（planner_update）仍可使用。', 'zh-Hant': '一個月的免費內頁已用完，所以沒有記下任何內容。請告訴使用者：在 DUAL Planner App › 選單 › 內頁 購買一年內頁後即可繼續記錄。讀取和修改已有事項（planner_update）仍可使用。' };
 const empty = () => ({ v: 1, roles: [], rocks: [], days: {}, reviews: {}, seen: {}, vols: [], memos: [], plans: [], agent: null, _modified: '' });
 
 // ── 병합: rocks는 id별 u(수정시각) 최신, days/reviews는 키별 u 최신, roles는 최신 쪽, seen은 합집합 ──
@@ -231,6 +235,7 @@ async function mcp(req, env, token) {
         S.agent = Object.assign({}, S.agent || { name: 'agent', via: 'mcp' }, { at: new Date().toISOString(), last: name, off: false }); if (name === 'planner_add' || name === 'planner_update') S.agent.w = (S.agent.w || 0) + 1; // 비서가 적은 횟수(관리 페이지 「Claude가 3번 이상 적음」)
         if (name === 'planner_read') { await env.PLANNER.put('u:' + token, JSON.stringify(S)); }
         const lang = sLang(S); if (name === 'planner_read') text = summary(S, lang);
+        else if (name === 'planner_add' && sokjiLocked(S)) { reply({ content: [{ type: 'text', text: LOCKED[lang] || LOCKED.en }], isError: true }); continue; }
         else if (name === 'planner_add' || name === 'planner_update') { const items = (args.items || []).map(x => name === 'planner_update' ? Object.assign({ op: 'update' }, x) : x); const r = applyItems(S, items, 'mcp'); await env.PLANNER.put('u:' + token, JSON.stringify(S)); const W = SUM[lang] || SUM.ko; text = W.wrote(r.added.length, r.updated.length) + (r.dups.length ? W.dup(r.dups.length, r.dups.map(d => `${d.title}(id=${d.id}${d.done ? ', done' : ''})`).join(', ')) : '') + (r.later.length ? W.later(r.later.length, r.later.join(', ')) : ''); }
         else { out.push({ jsonrpc: '2.0', id: m.id, error: { code: -32602, message: 'unknown tool' } }); continue; }
         reply({ content: [{ type: 'text', text }] });
@@ -1259,6 +1264,7 @@ export default {
     if (kind === 'items') {
       if (req.method !== 'POST') return json({ error: 'method' }, 405);
       let body; try { body = await req.json(); } catch { return json({ error: 'bad json' }, 400); }
+      { const its = Array.isArray(body) ? body : (body.items || []); if (sokjiLocked(cur) && its.some(x => x && x.op !== 'update')) { const lg = sLang(cur); return json({ error: 'locked', message: LOCKED[lg] || LOCKED.en }, 402); } } // 한 달 뒤에는 이 길로도 새로 적지 않는다(고치기는 된다)
       const r = applyItems(cur, Array.isArray(body) ? body : (body.items || []), body.src || 'api');
       cur.agent = { name: body.src || 'api', at: new Date().toISOString(), via: 'http' };
       await env.PLANNER.put(key, JSON.stringify(cur)); return json({ ok: true, ...r });
