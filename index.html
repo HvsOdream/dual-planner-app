@@ -682,6 +682,17 @@ body.spread .cover .half:first-child .streak { margin-right: 20px; }
 :root[data-theme] .intro .seal svg { filter: drop-shadow(0 1px 0 var(--seal-hi)) drop-shadow(0 -1px 0 var(--seal-lo)); }
 :root[data-theme] .intro .seal b { color: var(--seal-name); font-weight: 500; font-size: 15px; letter-spacing: .04em; }
 :root[data-theme] .intro .band { top: auto; bottom: -6px; right: 56px; width: 16px; height: 120px; background: var(--ribbon); box-shadow: none; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 88%, 0 100%); }
+/* 디자인 정리(2026-12, GPT 검토 반영): 글자는 32·20·16·13 네 단계, 보조 글씨 대비 올림, 포스트잇은 납작하게, 할 일 줄은 빨간 여백선 기준으로 */
+:root { --muted: #646C7B; --postit: #FBF0B2; }
+#p-week .item .t { font-size: 16px; font-weight: 500; }
+.lbl { font-size: 13px; font-weight: 600; }
+.item .m { font-size: 13px; }
+.tabbar button { color: var(--ink-2); }
+.sticky, .sticky:nth-child(even), .sticky:nth-child(3n), .sticky.wide { transform: none; box-shadow: 0 1px 2px rgba(60,50,0,.10); }
+.sticky:nth-child(even) { background: var(--postit); }
+.sticky::before, .sticky::after { display: none; }
+.mpage .plrows { margin-left: -52px; }
+.mic { background: transparent; color: var(--ink-2); }
 </style>
 </head>
 <body>
@@ -1040,7 +1051,7 @@ const MICON = { web: ['<rect x="2.5" y="3.5" width="13" height="9" rx="1.5"/><pa
   mail: ['<rect x="2.5" y="4" width="13" height="10" rx="1.5"/><path d="M3 5l6 4.5L15 5"/>', '#FFF59A'],
   help: ['<circle cx="9" cy="9" r="6.2"/><path d="M7.2 7.4a1.9 1.9 0 1 1 2.7 1.7c-.6.3-.9.7-.9 1.3M9 12.6v.2"/>', '']
 };
-function mIc(k) { const m = MICON[k]; return `<span class="mic" ${m[1] ? `style="background:${m[1]};color:#1F2A44"` : ''}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${m[0]}</svg></span>`; }
+function mIc(k) { const m = MICON[k]; return `<span class="mic" ><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${m[0]}</svg></span>`; }
 function renderMoreIdx() {
   const idx = document.getElementById('moreIdx'), secs = document.getElementById('moreSecs'); if (!idx || !secs) return;
   const row = (ic, label, val, on) => `<button class="mrow" onclick="${on}">${mIc(ic)}<span class="in"><b>${label}</b><span class="v">${esc(val || '')}</span><span class="ch">›</span></span></button>`;
@@ -1242,9 +1253,9 @@ function renderToday() {
     .concat((pkOn || full ? [] : sugg.slice(0, 5)).map(r => srow(r, r.due && !r.routine ? `<span style="font-size:12px;white-space:nowrap;color:var(--muted)">${md(r.due)}${r.dueT ? ' ' + r.dueT : ''}</span>` : !r.routine ? `<button class="pill" onclick="parkDay('${r.id}')">${T('날 잡기')}</button>` : '')));
   // 오늘 화면은 「오늘 할 것」부터: 고르기 포스트잇은 목록 아래 한 줄(더 가져올 것 N)로 접어 두고 누르면 편다. 오늘 할 것이 비어 있으면 펴 둔다
   if (pkOn) { const c = pickCands(), n = c.soon.length + c.plan.length + c.rout.length + c.park.length + c.fix.filter(r => r.due < ds).length, open = _pkOpen || !picks.length;
-    h += `<div class="sp"></div><div class="lbl" id="pkFold"><span>${T('더 가져올 것')} <span class="mono" style="letter-spacing:0">${n}</span></span>${picks.length ? `<button onclick="_pkOpen=!_pkOpen;renderToday()">${open ? T('접기') : T('펼치기')}</button>` : ''}</div>` + (open ? pickHtml() : ''); }
+    h += `<div class="sp"></div><div class="lbl" id="pkFold"><span>${T('오늘 할 일 후보')} <span class="mono" style="letter-spacing:0">${n}</span></span>${picks.length ? `<button onclick="_pkOpen=!_pkOpen;renderToday()">${open ? T('접기') : T('펼치기')}</button>` : ''}</div>` + (open ? pickHtml() : ''); }
   if (getRows.length) {
-    h += (pkOn ? '' : `<div class="sp"></div><div class="lbl"><span>${T('더 가져올 것')}</span><button onclick="go('week')">${T('할 일 ›')}</button></div>`) + (_moreGet ? getRows : getRows.slice(0, 3)).join('');
+    h += (pkOn ? '' : `<div class="sp"></div><div class="lbl"><span>${T('오늘 할 일 후보')}</span><button onclick="go('week')">${T('할 일 ›')}</button></div>`) + (_moreGet ? getRows : getRows.slice(0, 3)).join('');
     if (getRows.length > 3) h += `<div class="row ruled" style="padding-left:52px"><button onclick="_moreGet=!_moreGet;renderToday()" style="font-size:13px;color:var(--ink-2);text-decoration:underline">${_moreGet ? T('접기') : T('{n}개 더 보기', { n: getRows.length - 3 })}</button></div>`;
   }
   h += `<div class="sp"></div>${calHtml(ds)}${topFirst ? '' : topsH}`;
@@ -3034,7 +3045,7 @@ function itemRow(r, n, inGrp) {
   const td = today(), picked = (dayOf(td).picks||[]).includes(r.id);
   const dl = (!r.done && r.due && !r.routine) ? dleft(r.due) : null;
   const pl = planOf(r.plan);
-  const meta = [dl === 0 && !r.dueT && !r.at ? '' : fmtDue(r), picked && !r.done ? `<span style="color:var(--check)">${T('오늘 할 것')}</span>` : ''].filter(Boolean).join(' · '), ddb = dl !== null && dl <= 3 ? `<b class="dd">${dl < 0 ? T('지남') : dl ? dTag(dl) : T('오늘까지')}</b>` : '';
+  const meta = [dl === 0 && !r.dueT && !r.at ? '' : fmtDue(r), picked && !r.done ? `<span style="color:var(--ink-2)">${T('오늘 할 것')}</span>` : ''].filter(Boolean).join(' · '), ddb = dl !== null && dl <= 3 ? `<b class="dd">${dl < 0 ? T('지남') : dl ? dTag(dl) : T('오늘까지')}</b>` : '';
   const prog = r.routine ? `<span class="dots">${Array.from({length:r.routine},(_,i)=>`<i class="${i<checkedCount(r)?'on':''}"></i>`).join('')}</span>` : '';
   return `<div class="item ${r.done?'done':''}">
     <div class="mg">${r.routine?`<span class="num">${n}</span>`:`<button class="chk ${r.done?'on':''}" aria-label="${T('완료')}" onclick="finishRock('${r.id}')">${CHECK}</button>`}</div>
