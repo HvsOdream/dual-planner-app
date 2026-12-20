@@ -16,9 +16,9 @@
 <script>
 // 언어 고르기. 사전 파일(lang/*.js)이 본문 스크립트보다 먼저 읽혀야 해서 여기서 정한다.
 // 순서: 주소의 ?lang= → 메뉴에서 고른 값(dpa_lang) → (ON일 때만) 기기 언어 → 한국어.
-// ON은 1.0.3에서 켰다: 기기 언어가 영어·중국어면 그 언어로, 그 밖의 언어면 영어로 뜬다.
+// ON은 1.0.3에서 켰다: 기기 언어가 영어·일본어·중국어면 그 언어로, 그 밖의 언어면 영어로 뜬다.
 (function () { var ON = true;
-  function norm(c) { c = String(c || '').toLowerCase(); if (c.indexOf('ko') === 0) return 'ko'; if (c.indexOf('en') === 0) return 'en';
+  function norm(c) { c = String(c || '').toLowerCase(); if (c.indexOf('ko') === 0) return 'ko'; if (c.indexOf('en') === 0) return 'en'; if (c.indexOf('ja') === 0) return 'ja';
     if (c.indexOf('zh') === 0) return /hant|-tw|-hk|-mo/.test(c) ? 'zh-Hant' : 'zh-Hans'; return ''; }
   var l = ''; try { var q = /[?&]lang=([\w-]+)/.exec(location.search); l = norm(q && q[1]) || norm(localStorage.getItem('dpa_lang')); } catch (e) {}
   if (!l && ON) { var ls = navigator.languages || [navigator.language]; for (var i = 0; i < ls.length && !l; i++) l = norm(ls[i]); if (!l) l = 'en'; }
@@ -559,7 +559,7 @@ body.d-night .ptabs button.on { color: #0F1626; }
 .tour .hello { margin-top: auto; }
 .tour .hw { display: flex; align-items: flex-end; height: 92px; color: var(--ink); }
 .tour .hw svg { flex: none; height: 92px; overflow: visible; fill: currentColor; animation: twipe .5s ease-out both; }
-.tour .hw.txt { font-size: 72px; font-weight: 700; line-height: 92px; animation: twipe .9s ease-out .5s both; }
+.tour .hw.txt { font-size: min(72px, 15vw); white-space: nowrap; font-weight: 700; line-height: 92px; animation: twipe .9s ease-out .5s both; }
 .tour .hu { display: block; margin-top: 2px; } .tour .hu path { fill: none; stroke: var(--check); stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 260; animation: tline .7s ease-out both; }
 .tour .hello .l1 { margin: 22px 0 0; font-size: 19px; font-weight: 600; color: var(--ink); animation: tup .5s ease-out both; }
 .tour .hello .l2 { margin: 4px 0 0; font-size: 17px; color: var(--ink-2); animation: tup .5s ease-out both; }
@@ -783,7 +783,7 @@ const KEY = QA ? 'dpa_qa' : 'dpa_v1';
 // 화면에 박힌 글자는 태그에 data-t를 달면 applyLang()이 옮긴다. 사용자가 적은 글은 옮기지 않는다.
 const LANG = window.DP_LANG || 'ko', DICT = window.DP_DICT || {}, T_MISS = {};
 // 약관·방침: 한국어가 아니면 영어판을 연다(중국어판은 아직 없다)
-if (LANG !== 'ko') document.addEventListener('click', e => { const l = e.target && e.target.closest && e.target.closest('a[href^="legal/"]'); if (l) l.setAttribute('href', l.getAttribute('href').replace(/^(legal\/(?:terms|privacy))(?:\.[\w-]+)?\.html$/, '$1.' + (LANG === 'zh-Hans' || LANG === 'zh-Hant' ? LANG : 'en') + '.html')); }, true); // 약관·방침은 그 언어판을 연다(중국어 간체·번체, 그 밖은 영어)
+if (LANG !== 'ko') document.addEventListener('click', e => { const l = e.target && e.target.closest && e.target.closest('a[href^="legal/"]'); if (l) l.setAttribute('href', l.getAttribute('href').replace(/^(legal\/(?:terms|privacy))(?:\.[\w-]+)?\.html$/, '$1.' + (LANG === 'zh-Hans' || LANG === 'zh-Hant' || LANG === 'ja' ? LANG : 'en') + '.html')); }, true); // 약관·방침은 그 언어판을 연다(일본어·중국어 간체·번체, 그 밖은 영어)
 const N = s => s;
 function T(s, v, ctx) {
   let d = ctx ? DICT[s + '@' + ctx] : undefined; if (d === undefined) d = DICT[s];
@@ -792,7 +792,7 @@ function T(s, v, ctx) {
   let out = d === undefined ? s : Array.isArray(d) ? (Number(pn) === 1 ? d[0] : d[d.length - 1]) : d;
   return v ? String(out).replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : out;
 }
-const WDS = { ko: ['일','월','화','수','목','금','토'], en: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], 'zh-Hans': ['周日','周一','周二','周三','周四','周五','周六'], 'zh-Hant': ['週日','週一','週二','週三','週四','週五','週六'] };
+const WDS = { ko: ['일','월','화','수','목','금','토'], en: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], 'zh-Hans': ['周日','周一','周二','周三','周四','周五','周六'], 'zh-Hant': ['週日','週一','週二','週三','週四','週五','週六'], ja: ['日','月','火','水','木','金','土'] };
 function wdn(i) { return (WDS[LANG] || WDS.ko)[i]; } // 요일 이름. i는 Date#getDay()와 같다(0=일)
 function applyLang() { document.documentElement.lang = LANG;
   document.querySelectorAll('[data-t]').forEach(e => { const k = e.dataset.t || e.textContent.trim(); e.dataset.t = k; e.textContent = T(k); });
@@ -914,8 +914,23 @@ function parseDueZh(t, loose) {
   const cut = t.replace(new RegExp('^\\s*' + DAY + '\\s*' + TM + '?\\s*' + CUE + '\\s*'), '').trim();
   return { due: d, t: tm, cut: cue && cut.length >= 2 && cut !== t.trim() ? cut : '' };
 }
+function parseDueJa(t, loose) { // 일본어 날짜 읽기: 金曜までに報告書 · 12/5 原稿締切 · 明日15時 会議 · 来週の月曜
+  const DAY = '(?:今日|今夜|今晩|明後日|あさって|明日|あした|(?:再?来週の?)?[月火水木金土日]曜日?|\\d{1,2}\\s*[\\/月]\\s*\\d{1,2}\\s*日?)', TM = '(?:(?:午前|午後|朝|昼|夕方|夜)?\\s*(?:\\d{1,2}:\\d{2}|\\d{1,2}\\s*時(?:半|\\s*\\d{1,2}\\s*分)?))', CUE = '(?:までに|まで|締め?切り?|〆切|期限|提出|前に)';
+  const cue = new RegExp(CUE).test(t), has = new RegExp(DAY).test(t); if (!cue && !loose) return null; if (!cue && !has) return null;
+  const td = today(), p2 = x => String(x).padStart(2, '0'); let d = '', m;
+  if (/今日|今夜|今晩/.test(t)) d = td; else if (/明後日|あさって/.test(t)) d = addDays(td, 2); else if (/明日|あした/.test(t)) d = addDays(td, 1);
+  else if ((m = t.match(/(\d{1,2})\s*[\/月]\s*(\d{1,2})/)) && Number(m[1]) >= 1 && Number(m[1]) <= 12 && Number(m[2]) >= 1 && Number(m[2]) <= 31) { const y = Number(td.slice(0, 4)); d = `${y}-${p2(m[1])}-${p2(m[2])}`; if (d < td) d = `${y + 1}-${p2(m[1])}-${p2(m[2])}`; }
+  else if ((m = t.match(/(再?来週)?の?([月火水木金土日])曜/))) { const idx = '日月火水木金土'.indexOf(m[2]), wd = new Date(td + 'T00:00').getDay(); d = addDays(td, m[1] ? ((idx + 6) % 7) - ((wd + 6) % 7) + (m[1] === '再来週' ? 14 : 7) : (idx - wd + 7) % 7); }
+  let tm = ''; const c = t.match(/(\d{1,2}):(\d{2})/), k = t.match(/(午前|午後|朝|昼|夕方|夜)?\s*(\d{1,2})\s*時(?:\s*(\d{1,2})\s*分|(半))?/);
+  if (c && Number(c[1]) < 24) tm = p2(c[1]) + ':' + c[2];
+  else if (k) { let h = Number(k[2]); const pm = /午後|夕方|夜/.test(k[1] || ''); if (pm && h < 12) h += 12; if (!k[1] && h >= 1 && h <= 7) h += 12; if (h < 24) tm = p2(h) + ':' + p2(k[3] ? Number(k[3]) : k[4] ? 30 : 0); }
+  if (!d && tm) d = td; if (!d) return null;
+  const lead = new RegExp('^\\s*' + DAY + '(?:の)?\\s*' + TM + '?\\s*(?:' + CUE + '|の|に)?\\s*'), tail = new RegExp('\\s*[·・,、]?\\s*' + DAY + '\\s*' + TM + '?\\s*' + CUE + '?\\s*$');
+  let cut = t.replace(lead, '').trim(); if (cut === t.trim()) cut = t.replace(tail, '').trim();
+  return { due: d, t: tm, cut: cut.length >= 2 && cut !== t.trim() ? cut : '' };
+}
 function parseDue(t, loose) {
-  t = String(t || ''); if (LANG === 'en') { const e = parseDueEn(t, loose); if (e) return e; } else if (LANG !== 'ko') { const z = parseDueZh(t, loose); if (z) return z; } const cue = /(마감|까지|제출|전에(?=\s)|(?:시|분|반|요일|일)\s*전(?=\s)|전(?:에|까지)?\s*$)/.test(t); if (!cue && !loose) return null;
+  t = String(t || ''); if (LANG === 'en') { const e = parseDueEn(t, loose); if (e) return e; } else if (LANG === 'ja') { const j = parseDueJa(t, loose); if (j) return j; } else if (LANG !== 'ko') { const z = parseDueZh(t, loose); if (z) return z; } const cue = /(마감|까지|제출|전에(?=\s)|(?:시|분|반|요일|일)\s*전(?=\s)|전(?:에|까지)?\s*$)/.test(t); if (!cue && !loose) return null;
   // 신호가 없을 때(loose)는 날짜가 분명한 것만: ○요일, 11/20, 11월 20일, '금 저녁'처럼 요일 뒤에 때가 오는 것
   if (!cue && !/(?:^|\s)(?:다음\s*주\s*)?[월화수목금토일]요일|\d{1,2}\s*(?:\/|월)\s*\d{1,2}|(?:^|\s)[월화수목금토]\s*(?:저녁|아침|오전|오후|밤|점심|\d)|^\s*(?:내일|모레)\s/.test(t)) return null;
   const td = today(), p2 = x => String(x).padStart(2, '0'); let d = '', m;
@@ -2118,7 +2133,7 @@ function gcalHtml() {
 const GSCOPE = 'https://www.googleapis.com/auth/calendar.events.readonly';
 async function gcalPost(body) { return fetch(baseUrl() + '/u/' + D.token + '/gcal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); }
 // Google 화면 언어를 앱 언어에 맞춘다(계정 언어가 달라도 동의 화면이 앱과 같은 말로 나온다)
-function gHl() { return ({ en: 'en', 'zh-Hans': 'zh-CN', 'zh-Hant': 'zh-TW' })[LANG] || 'ko'; }
+function gHl() { return ({ en: 'en', ja: 'ja', 'zh-Hans': 'zh-CN', 'zh-Hant': 'zh-TW' })[LANG] || 'ko'; }
 // 웹에서만: Google 동의 화면으로 갔다가 이 주소로 돌아온다(읽기 권한 하나만 청한다)
 async function gcalConnect() {
   await loadAuthConf(); if (isNative() || !authConf.gcal || typeof authConf.google !== 'string' || !baseUrl()) { toast(T('지금은 연결할 수 없어요')); return; }
