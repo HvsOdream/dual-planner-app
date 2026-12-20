@@ -91,14 +91,15 @@ def store():  # docs/store-text.json의 언어별 상점 글을 앱 정보(이�
 if ACTION == 'store': store(); sys.exit(0)
 def shots():  # brand/store의 아이폰 스크린샷(iphone63-*.jpg)을 VER 버전의 언어마다 올린다. 한국어는 brand/store, 그 밖은 brand/store/<언어>. 패드 칸은 건드리지 않는다(없는 언어는 한국어 것이 보인다)
     import hashlib, glob
-    root = os.path.join(os.path.dirname(__file__), '..', 'brand', 'store'); DIR = {'ko': '', 'en-US': 'en', 'zh-Hans': 'zh-Hans', 'zh-Hant': 'zh-Hant'}
+    root = os.path.join(os.path.dirname(__file__), '..', 'brand', 'store'); DIR = {'ko': '', 'en-US': 'en', 'zh-Hans': 'zh-Hans', 'zh-Hant': 'zh-Hant', 'ja': 'ja'}
     v = next((x for x in versions() if x[1] == VER), None) or sys.exit(f'no version {VER}')
     locs = {L['attributes']['locale']: L['id'] for L in api('GET', f'/v1/appStoreVersions/{v[0]}/appStoreVersionLocalizations?limit=50')['data']}
     sets = lambda lid: {x['attributes']['screenshotDisplayType']: x['id'] for x in api('GET', f'/v1/appStoreVersionLocalizations/{lid}/appScreenshotSets?limit=50')['data']}
     typ = next((t for t in sets(locs['ko']) if 'IPHONE' in t), 'APP_IPHONE_67'); print('아이폰 칸', typ)
     for loc, sub in DIR.items():
         if loc not in locs: print('언어 없음', loc); continue
-        files = sorted(glob.glob(os.path.join(root, sub, 'iphone63-*.jpg'))) or sys.exit(f'no files {loc}')
+        files = sorted(glob.glob(os.path.join(root, sub, 'iphone63-*.jpg')))
+        if not files: print('스크린샷 없음(그 언어는 한국어 것이 보인다)', loc); continue
         sid = sets(locs[loc]).get(typ) or api('POST', '/v1/appScreenshotSets', {'data': {'type': 'appScreenshotSets', 'attributes': {'screenshotDisplayType': typ}, 'relationships': {'appStoreVersionLocalization': {'data': {'type': 'appStoreVersionLocalizations', 'id': locs[loc]}}}}})['data']['id']
         for old in api('GET', f'/v1/appScreenshotSets/{sid}/appScreenshots?limit=20')['data']: api('DELETE', f"/v1/appScreenshots/{old['id']}")
         for f in files:
