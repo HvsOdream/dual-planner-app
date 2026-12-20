@@ -693,6 +693,13 @@ body.spread .cover .half:first-child .streak { margin-right: 20px; }
 .sticky::before, .sticky::after { display: none; }
 .mpage .plrows { margin-left: -52px; }
 .mic { background: transparent; color: var(--ink-2); }
+/* 머리띠 천 결(2026-12): 표지는 소재감, 속지는 그대로. 표지마다 아주 옅게 */
+:root { --head-tex: none; }
+:root[data-theme="navy"] { --head-tex: repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(0,0,0,.10) 0 1px, transparent 1px 3px); }
+:root[data-theme="terra"] { --head-tex: repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 1px, transparent 1px 4px), repeating-linear-gradient(-45deg, rgba(0,0,0,.035) 0 1px, transparent 1px 4px); }
+:root[data-theme="cream"] { --head-tex: repeating-linear-gradient(0deg, rgba(60,50,30,.025) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(255,255,255,.2) 0 1px, transparent 1px 4px); }
+:root[data-theme="leather"] { --head-tex: repeating-linear-gradient(30deg, rgba(0,0,0,.07) 0 1px, transparent 1px 3px), repeating-linear-gradient(-60deg, rgba(255,255,255,.035) 0 1px, transparent 1px 5px); }
+.cover { background-image: var(--head-tex); }
 </style>
 </head>
 <body>
