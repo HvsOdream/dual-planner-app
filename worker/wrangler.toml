@@ -43,3 +43,11 @@ GCAL_REDIRECTS = "https://app.contenthibi.com/"
 PLAYINDEX_CF_ACCOUNT = "3e0f8aaebadcb0b24497090e4e4cb965"
 PLAYINDEX_ZONE = "59082c89c4813ccd66bef2fc318f9ebc"
 PLAYINDEX_RUM_SITE = "10471913cd16438bb5289305687f6419"
+# 알림 메일 보내는 주소(contenthibi.com 메일 전달 도메인)와 받는 주소
+NOTIFY_FROM = "alert@contenthibi.com"
+NOTIFY_TO = "withsky0@gmail.com"
+
+# 새 의견·결제 알림 메일(제목 "[DUAL 알림] ..."). 받는 곳은 이 한 주소뿐이고, Cloudflare 메일 전달에 이미 확인된 주소여야 한다
+[[send_email]]
+name = "NOTIFY"
+destination_address = "withsky0@gmail.com"

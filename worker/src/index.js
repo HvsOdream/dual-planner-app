@@ -1210,7 +1210,40 @@ async function evIn(req, env, token) {
   const now = kstDay(); if (b.day > dayAdd(now, 1) || b.day < dayAdd(now, -2) || b.first > b.day) return json({ error: 'bad day' }, 400);
   const email = await acctEmail(env, token);
   await statsCall(env, { op: 'ev', tok: token, day: b.day, first: b.first, s: b.s, lines: Number(b.lines), f: b.f, ver: String(b.ver || '').slice(0, 12), plat: String(b.plat || '').slice(0, 8), lang: String(b.lang || '').slice(0, 5), cc: String((req.cf && req.cf.country) || '').replace(/[^A-Z]/g, '').slice(0, 2), dev: b.dev ? 1 : 0, acct: email !== null, email: email || '', pay: Array.isArray(b.pay) ? b.pay : [] });
+  if (Array.isArray(b.pay)) await notifyPays(env, b);
   return json({ ok: true });
+}
+// ── 새 의견·결제 알림 메일: 교수님 메일로 한 통. 제목 접두어 "[DUAL 알림]"으로 감시 루틴이 찾는다 ──
+// Cloudflare 메일 보내기(send_email, wrangler.toml의 NOTIFY). 받는 곳은 거기 적힌 한 주소뿐. 이메일·이름은 넣지 않는다
+// 보내기가 실패해도 의견·결제 저장은 그대로 된다
+function b64utf8(t) { const u = new TextEncoder().encode(t); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+function kstStamp(ms) { return new Date((ms || Date.now()) + 9 * 3600000).toISOString().slice(0, 16).replace('T', ' ') + ' (KST)'; }
+async function notifyMail(env, subject, body) {
+  if (!env.NOTIFY || !env.NOTIFY_FROM || !env.NOTIFY_TO) return false;
+  try {
+    const { EmailMessage } = await import('cloudflare:email');
+    const raw = [
+      'From: =?UTF-8?B?' + b64utf8('DUAL 알림') + '?= <' + env.NOTIFY_FROM + '>',
+      'To: <' + env.NOTIFY_TO + '>',
+      'Subject: =?UTF-8?B?' + b64utf8(subject) + '?=',
+      'Date: ' + new Date().toUTCString(),
+      'Message-ID: <' + crypto.randomUUID() + '@' + env.NOTIFY_FROM.split('@')[1] + '>',
+      'MIME-Version: 1.0',
+      'Content-Type: text/plain; charset=UTF-8',
+      'Content-Transfer-Encoding: base64',
+      '',
+      b64utf8(body).replace(/.{76}/g, '$&\r\n'),
+    ].join('\r\n');
+    await env.NOTIFY.send(new EmailMessage(env.NOTIFY_FROM, env.NOTIFY_TO, raw));
+    return true;
+  } catch (e) { console.log('notify mail failed', String(e && e.message || e)); return false; }
+}
+const notifyOpinion = (env, text, plat, ver) => notifyMail(env, '[DUAL 알림] 새 의견', ['종류: 새 의견', '시각: ' + kstStamp(), (plat || ver) ? '기기: ' + [plat, ver].filter(Boolean).join(' · ') : '', '', text].filter((x, i) => x || i >= 3).join('\n'));
+function notifyPays(env, b) {
+  if (b.dev) return; // 관리자 기기에서 시험 삼아 산 것은 알리지 않는다
+  const ok = (b.pay || []).slice(0, 10).filter(p => p && p.r === 'ok');
+  return Promise.all(ok.map(p => { const code = String(p.code || '') === 'code', how = code ? '코드 사용' : p.st === 'play' || b.plat === 'android' ? 'Google Play' : b.plat === 'ios' ? 'App Store' + (p.st ? ' (' + String(p.st).slice(0, 4) + ')' : '') : '스토어';
+    return notifyMail(env, '[DUAL 알림] 결제' + (code ? ' · 코드 사용' : ''), ['종류: 결제' + (code ? '(코드 사용, 매출 없음)' : ''), '시각: ' + kstStamp(), '상품: 1년 속지', '금액: ' + (code ? '0' : (String(p.price || '') || '알 수 없음')), '경로: ' + how].join('\n')); }));
 }
 async function opinionIn(req, env, token) {
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
@@ -1219,6 +1252,7 @@ async function opinionIn(req, env, token) {
   let b; try { b = await req.json(); } catch { return json({ error: 'bad json' }, 400); }
   const text = String((b && b.text) || '').trim().slice(0, 2000); if (!text) return json({ error: 'empty' }, 400);
   await statsCall(env, { op: 'opinion', tok: token, text, ver: String(b.ver || '').slice(0, 12), plat: String(b.plat || '').slice(0, 8), day: Math.max(0, Math.min(9999, Number(b.day) || 0)), email: (await acctEmail(env, token)) || '', log: String(b.log || '').slice(0, 3000) });
+  await notifyOpinion(env, text, String(b.plat || '').slice(0, 8), String(b.ver || '').slice(0, 12));
   return json({ ok: true });
 }
 
