@@ -1266,7 +1266,7 @@ function renderToday() {
   let h = `<div class="sp"></div>${fresh.length ? `<button class="notebar" aria-expanded="${_noteOpen}" onclick="noteBar()"><b>${T('비서 메모 {n}건', { n: fresh.length })}</b><span>${_noteOpen ? T('접기') : T('펼치기')}</span></button>${_noteOpen ? notePager(fresh, 'top') : ''}` : ''}${topFirst ? topsH : ''}
 
   <div class="lbl" id="pickLbl"><span>${T('오늘 할 것')} <span style="font-weight:400;color:var(--muted)">${picks.length ? doneN+'/'+picks.length : ''}</span></span><button onclick="const e=document.getElementById('quickIn');if(e){e.scrollIntoView({block:'center'});e.focus()}">${T('+ 추가')}</button></div>`;
-  picks.sort((x, y) => (atOn(x, ds) || '99') < (atOn(y, ds) || '99') ? -1 : 1).filter(r => !eveIds.includes(r.id)).forEach(r => { const tm = atOn(r, ds); h += itemHtml(r, ds, { out: `<button onclick="${tm ? `clearAt('${r.id}')` : `unpick('${r.id}')`}">${tm ? T('시각 빼기') : T('오늘에서 빼기')}</button>`, big: true, ed: true }); });
+  picks.sort((x, y) => (atOn(x, ds) || '99') < (atOn(y, ds) || '99') ? -1 : 1).filter(r => !eveIds.includes(r.id)).forEach(r => { const tm = atOn(r, ds); h += itemHtml(r, ds, { out: `<button onclick="${tm ? `clearAt('${r.id}')` : `unpick('${r.id}')`}">${tm ? T('시각 빼기') : T('오늘에서 빼기')}</button><button onclick="delRock('${r.id}')">${T('지우기')}</button>`, big: true, ed: true }); });
   if (eveIds.length) h += `<div class="row ruled" style="padding-left:52px;font-size:13px;color:var(--muted)">${T('남은 {n}개는 위 「오늘 닫기」에서 정리해요', { n: eveIds.length })}</div>`;
   if (D.carriedN && D.carried === ds && !eveIds.length && !pkOn && (D.days[ds] || {}).pickAt !== 'done') h += `<div class="row ruled" style="padding-left:52px;font-size:12px;color:var(--muted)">${T('어제 남은 일 {carriedN}개를 오늘 칸으로 넘겨 뒀어요', { carriedN: D.carriedN })}</div>`;
   h += firstLine(ds);
@@ -3085,7 +3085,7 @@ function renderWeek() {
   const parts = [weekNotes(), groupHtml(), bundleHtml(), D.roles.length && openItems().length >= 5 ? '' : roleFinder()].filter(Boolean), gd = live().length < 5 ? guidesNow('week').slice(0, 1).map(guideHtml).join('') : '';
   const ghLow = parts.join('') + gd;
   const early = live().length < 5 && !livePlans().length; // 처음에는 '할 일부터 적기'만: 계획 배너는 다섯 개쯤 쌓인 뒤에
-  let h = `<div style="padding:14px 16px 0 52px"><button onclick="openWrite()" style="width:100%;height:48px;border:1.5px solid var(--ink);border-radius:12px;background:none;font-size:16px;font-weight:700;color:var(--ink)">${T('＋ 할 일 추가')}</button></div>` + `<div class="sp"></div>` + plansHtml(); // 계획을 맨 위에(계획에 든 할 일은 계획 안에서만), 그 아래 칸 목록. 계획 배너·비서 포스트잇은 목록 아래로
+  let h = `<div class="sp"></div>` + plansHtml(); // 계획을 맨 위에(계획에 든 할 일은 계획 안에서만), 그 아래 칸 목록. 계획 배너·비서 포스트잇은 목록 아래로
   let n = 0;
   BUCKETS.forEach(([b, name]) => {
     const doneToday = live().filter(r => r.done && r.doneAt === today() && (r.bucket||'nice') === b && !(planOf(r.plan) && !r.routine));
