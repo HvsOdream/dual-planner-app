@@ -47,6 +47,9 @@ PLAYINDEX_RUM_SITE = "10471913cd16438bb5289305687f6419"
 NOTIFY_FROM = "alert@contenthibi.com"
 NOTIFY_TO = "withsky0@gmail.com"
 
+# ChatGPT 플러그인 등록 도메인 확인 토큰(OpenAI 포털 › Plugins › DUAL Planner › MCP › Domain verification). 비밀 아님
+OPENAI_APPS_CHALLENGE = "InDBrb_Gj3auXVqSWYE-fz00uYi562iMfQqetXDchK0"
+
 # 새 의견·결제 알림 메일(제목 "[DUAL 알림] ..."). 받는 곳은 이 한 주소뿐이고, Cloudflare 메일 전달에 이미 확인된 주소여야 한다
 [[send_email]]
 name = "NOTIFY"
