@@ -116,18 +116,6 @@ def mkver():
     if not next((x for x in versions() if x[1] == VER), None):
         api('POST', '/v1/appStoreVersions', {'data': {'type': 'appStoreVersions', 'attributes': {'platform': 'IOS', 'versionString': VER, 'releaseType': 'MANUAL'}, 'relationships': {'app': {'data': {'type': 'apps', 'id': APP}}}}}); time.sleep(5); print('버전 만듦', VER)
 if ACTION == 'shots': shots(); sys.exit(0)
-if ACTION == 'rename':  # 심사 대기 중인 FROM 버전을 심사에서 빼고 번호를 VER로 바꾼다(새 빌드로 바로 다시 내려고). 뒤이어 prepare → swap → auto
-    FROM = os.environ.get('FROM', '').strip() or sys.exit('FROM 없음')
-    v = next((x for x in versions() if x[1] == FROM), None) or sys.exit(f'no version {FROM}')
-    if v[2] == 'IN_REVIEW': print('지금 심사 중이라 건드리지 않음'); sys.exit(1)
-    for sid, st in subs():
-        if st in ('WAITING_FOR_REVIEW', 'READY_FOR_REVIEW', 'UNRESOLVED_ISSUES'): api('PATCH', f'/v1/reviewSubmissions/{sid}', {'data': {'type': 'reviewSubmissions', 'id': sid, 'attributes': {'canceled': True}}}); print('취소', st)
-    for _ in range(40):
-        if not [x for x in subs() if x[1] != 'READY_FOR_REVIEW']: break
-        time.sleep(6)
-    else: print('취소가 끝나지 않음'); show(); sys.exit(1)
-    api('PATCH', f'/v1/appStoreVersions/{v[0]}', {'data': {'type': 'appStoreVersions', 'id': v[0], 'attributes': {'versionString': VER}}})
-    time.sleep(5); print('--- 번호 바꾼 뒤'); show(); sys.exit(0)
 if ACTION == 'prepare': mkver(); store(); shots(); sys.exit(0)  # 심사에 내지 않고 버전·상점 글·스크린샷만 준비
 if ACTION == 'submit':  # 새 버전을 만들고(없으면) docs/store-text.json의 상점 글을 적은 뒤 아래 swap 길로 빌드를 붙여 심사에 낸다(수동 출시)
     v = next((x for x in versions() if x[1] == VER), None)
