@@ -241,7 +241,6 @@ window.DP_DICT = {
   "예: 영업 과장, 프리랜서 디자이너": "e.g. sales manager, freelance designer",
   "고친 내용을 비서 학습에 쓰기": "Use my corrections to improve the assistant",
   "할 일 제목과 고친 역할이 이름 없이 저장돼요": "To-do titles and corrected roles are stored without your name",
-  "묘비": "Archive",
   "마감 임박": "Due soon",
   "쪼개기": "Split",
   "일주일 뒤로": "Push a week",

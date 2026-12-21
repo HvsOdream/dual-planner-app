@@ -3076,7 +3076,7 @@ function itemRow(r, n, inGrp) {
   return `<div class="item ${r.done?'done':''}">
     <div class="mg">${r.routine?`<span class="num">${n}</span>`:`<button class="chk ${r.done?'on':''}" aria-label="${T('완료')}" onclick="finishRock('${r.id}')">${CHECK}</button>`}</div>
     <div class="bd"><div class="t">${rowOpen === r.id && !r.done ? titleEd(r) : `<span class="tx" data-ed onclick="rowOpen=rowOpen==='${r.id}'?null:'${r.id}';render()">${esc(tHead(r.title))}</span>`}${r.carry && r.due && !r.plan ?`<span class="mono" style="color:var(--check);font-size:12px">⟳${r.carry}</span>`:''}</div>
-    <div class="m"><span class="mt">${meta}</span>${ddb}${prog}<span class="sp1"></span>${r.done ? '' : (r.routine && r.checks && r.checks[td]) ? `<span style="color:var(--check)">${T('오늘 했음 ✓')}</span>` : ''}</div>${rowOpen === r.id && !r.done ? rowEdit(r, `${picked ? `<button onclick="unpick('${r.id}')">${T('오늘에서 빼기')}</button>` : `<button onclick="pick('${r.id}')">${T('오늘로')}</button>`}<button onclick="delRock('${r.id}')">${T('묘비')}</button>`) : ''}</div></div>`;
+    <div class="m"><span class="mt">${meta}</span>${ddb}${prog}<span class="sp1"></span>${r.done ? '' : (r.routine && r.checks && r.checks[td]) ? `<span style="color:var(--check)">${T('오늘 했음 ✓')}</span>` : ''}</div>${rowOpen === r.id && !r.done ? rowEdit(r, `${picked ? `<button onclick="unpick('${r.id}')">${T('오늘에서 빼기')}</button>` : `<button onclick="pick('${r.id}')">${T('오늘로')}</button>`}<button onclick="delRock('${r.id}')">${T('지우기')}</button>`) : ''}</div></div>`;
 }
 let grpOpen = {}; function grpTog(k) { grpOpen[k] = !grpOpen[k]; if (!grpOpen[k]) rowOpen = null; renderWeek(); }
 function renderWeek() {
