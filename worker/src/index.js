@@ -490,12 +490,22 @@ async function meterSave(env, kind, meter) {
     for (const c of meter.calls) { const m = cur[c.model] = cur[c.model] || { n: 0, in: 0, out: 0 }; m.n++; m.in += c.in; m.out += c.out; }
     await env.PLANNER.put(k, JSON.stringify(cur), { expirationTtl: 86400 * 100 }); } catch {}
 }
+// Anthropic 호출이 실패하면(크레딧 부족·키·한도·과부하) 알림 메일 한 통. 종류마다 하루(한국 시각) 한 번만
+async function aiFailNotify(env, status, model, j) {
+  try {
+    const msg = String((j && j.error && j.error.message) || JSON.stringify(j || {})).slice(0, 300);
+    const kind = /credit balance/i.test(msg) ? ['credit', '크레딧 부족'] : status === 401 || status === 403 ? ['auth', 'API 키 문제'] : status === 429 ? ['rate', '사용 한도 초과'] : status === 529 || status >= 500 ? ['overload', 'Anthropic 과부하·장애'] : ['other', '기타 오류'];
+    const day = nowKST().toISOString().slice(0, 10), k = 'aifail:' + day + ':' + kind[0];
+    if (await env.PLANNER.get(k)) return; await env.PLANNER.put(k, '1', { expirationTtl: 86400 * 2 });
+    await notifyMail(env, '[DUAL 알림] AI 실패 · ' + kind[1], ['종류: AI 실패(' + kind[1] + ')', '시각: ' + kstStamp(), '상태: ' + status, '모델: ' + model, '', msg, '', '앱 AI 기능은 그동안 예비 모델로 대신 답합니다. 같은 종류는 오늘 더 보내지 않습니다.'].join('\n'));
+  } catch (e) {}
+}
 async function llm(env, messages, maxTokens, model, meter) {
   if (model && /^claude-/.test(model)) {
     if (!env.ANTHROPIC_API_KEY) throw new Error('no anthropic key');
     const sys = messages.filter(m => m.role === 'system').map(m => m.content).join('\n'), rest = messages.filter(m => m.role !== 'system');
     const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model, system: sys, messages: rest, max_tokens: Math.max(maxTokens || 600, 4000) }) });
-    const j = await r.json(); if (!r.ok) throw new Error('anthropic ' + r.status + ' ' + JSON.stringify(j).slice(0, 200));
+    const j = await r.json().catch(() => ({})); if (!r.ok) { await aiFailNotify(env, r.status, model, j); throw new Error('anthropic ' + r.status + ' ' + JSON.stringify(j).slice(0, 200)); }
     meterAdd(meter, model, j.usage);
     return (j.content || []).map(c => c.text || '').join('');
   }
@@ -727,7 +737,7 @@ async function scanNote(req, env, token) {
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
       body: JSON.stringify({ model, system: sys, max_tokens: 1500, messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: img } }, { type: 'text', text: '이 메모에 적힌 것을 옮겨 줘.' }] }] }) });
-    const j = await r.json(); if (!r.ok) throw new Error('anthropic ' + r.status + ' ' + JSON.stringify(j).slice(0, 200));
+    const j = await r.json().catch(() => ({})); if (!r.ok) { await aiFailNotify(env, r.status, model, j); throw new Error('anthropic ' + r.status + ' ' + JSON.stringify(j).slice(0, 200)); }
     meterAdd(meter, model, j.usage); out = (j.content || []).map(c => c.text || '').join('');
   } catch (e) { return json({ error: 'model failed', reason: String(e.message || e) }, 502); }
   await env.PLANNER.put(dk, String(used + 1), { expirationTtl: 172800 }); await meterSave(env, 'scan', meter);
