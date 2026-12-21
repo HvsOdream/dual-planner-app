@@ -2,6 +2,8 @@
 // 열쇠는 index.html의 한국어 원문 그대로다. 빠진 열쇠·남는 열쇠는 `node tools/i18n.js`가 알려 준다.
 // 값이 배열이면 [하나일 때, 여럿일 때]. {이름}은 그대로 둔다.
 window.DP_DICT = {
+  "메모 접기": "Masquer la note",
+  "메모를 접었어요. 줄을 누르면 다시 보여요": "Note masquée. Touchez la ligne pour la revoir",
   "부터": "d'abord",
   "약속": "Rendez-vous",
   "기다리는 중 ·": "En attente ·",

@@ -2,6 +2,8 @@
 // 열쇠는 index.html의 한국어 원문 그대로다. 빠진 열쇠·남는 열쇠는 `node tools/i18n.js`가 알려 준다.
 // 값이 배열이면 [하나일 때, 여럿일 때]. {이름}은 그대로 둔다.
 window.DP_DICT = {
+  "메모 접기": "Notiz ausblenden",
+  "메모를 접었어요. 줄을 누르면 다시 보여요": "Notiz ausgeblendet. Tippe auf die Zeile, um sie wieder zu sehen",
   "부터": "zuerst",
   "약속": "Termin",
   "기다리는 중 ·": "Wartet ·",

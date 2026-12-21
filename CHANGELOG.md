@@ -3,7 +3,10 @@
 버전은 루트 `VERSION` 한 곳에서 올린다. iOS 빌드 번호는 GitHub Actions 실행 번호라 자동으로 올라간다.
 빌드 전 규칙: `VERSION` 올리고 → 아래에 한 줄 적고 → Actions에서 iOS TestFlight 실행.
 
-## 1.0.9 예정 (스페인어 · 독일어 · 프랑스어) — VERSION은 빌드할 때 올린다
+## 1.0.9 — 준비 중 (첫 화면 어디서 멈추나 · 스페인어 · 독일어 · 프랑스어)
+- 사용 기록에 첫 화면 두 단계 추가: 인사 화면 「시작하기」, 첫 적기 칸에 입력 시작. 화면·문구는 그대로
+- 보내는 사이에 새로 닿은 단계가 덮여 사라지던 것을 고침
+- 서버: 처음 연 버전을 첫 기록 때 고정해 남김. 관리자 페이지에 「처음 연 버전별 첫 화면」 표
 - 스페인어·독일어·프랑스어 추가: 기기 언어가 es·de·fr이면 그 언어로 뜬다(`lang/es.js`·`de.js`·`fr.js`, 1,116개씩 초안 · 원어민 확인 전)
 - 날짜 읽기 `parseDueEu`: viernes · antes del 5/12 · mañana a las 15 / bis Freitag · 5.12. · morgen 15 Uhr / avant vendredi · le 5/12 · demain 15h. 표기는 5 dic · 5. Dez. · 5 déc.
 - 약관·개인정보처리방침 세 언어판(`legal/*.es|de|fr.html`)
