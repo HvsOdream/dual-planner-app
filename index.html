@@ -407,13 +407,14 @@ html.native body:not(.spread) .cover .streak { display: none; }
 html.native body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 html.native .tabbar { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 /* 화면 가장자리에 폰이 띄워 둔 것(시계·손잡이)이 있으면 그 자리는 비운다: 아래에서 올라오는 판과 팝업도 본문과 같은 폭 안에 */
-html.native .dpick, html.native .more, html.native .login, html.native .intro { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+html.native .dpick, html.native .more, html.native .login { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 html.native .npop { padding-left: calc(18px + env(safe-area-inset-left)); padding-right: calc(18px + env(safe-area-inset-right)); }
 /* ── 옆면 인덱스: 화면 오른쪽에 폰이 비워 두라는 띠(시계·손잡이 자리)가 넓으면, 그 띠를 공책 옆면으로 쓰고 탭을 인덱스처럼 단다 ── */
 html.edge-r body::after { content: ''; position: fixed; top: 0; right: 0; bottom: 0; width: var(--sar); background: var(--paper-2); box-shadow: inset 9px 0 10px -8px rgba(40,30,15,.28); z-index: 55; pointer-events: none; }
 /* 본문은 옆면 띠 폭만큼 늘 비킨다: 띠는 재서 그리는데 본문 여백은 앱(html.native)에서만 주던 탓에, 웹으로 연 접은 화면에서는 본문이 띠 밑으로 들어가 오른쪽이 잘렸다 */
 html.edge-r body { padding-right: var(--sar); }
-html.edge-r .dpick, html.edge-r .more, html.edge-r .login, html.edge-r .intro { padding-right: var(--sar); } html.edge-r .npop { padding-right: calc(18px + var(--sar)); }
+html.edge-r .dpick, html.edge-r .more, html.edge-r .login { padding-right: var(--sar); }
+/* 켤 때 잠깐 뜨는 표지(.intro)는 여백 없이 화면 끝까지 덮는다: 여백을 주면 옆면을 재는 순간(0.3초 뒤) 표지 오른쪽이 줄고 그 자리에 흰 종이색 띠가 드러났다. 표지 위에는 누를 것이 없다 */ html.edge-r .npop { padding-right: calc(18px + var(--sar)); }
 html.edge-r .tabbar { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; left: auto; right: 0; top: 250px; bottom: calc(30px + env(safe-area-inset-bottom)); width: var(--sar); padding: 0; background: none; border: 0; overflow: visible; }
 html.edge-r body.spread .tabbar { top: 120px; }
 /* 인덱스 플래그: 종이 끝에 붙여 둔 포스트잇 띠지. 띠는 52px, 손으로 붙인 것처럼 하나씩 조금 삐뚤게 */
