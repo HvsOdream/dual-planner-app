@@ -330,7 +330,7 @@ mark.hl { background: linear-gradient(transparent 52%, var(--postit) 52%); color
 .sticky::after { content: ''; position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; background: linear-gradient(135deg, rgba(0,0,0,0) 50%, rgba(120,100,0,.16) 50%, rgba(255,255,255,.5) 100%); }
 .sticky .who { position: absolute; top: 4px; left: 12px; right: 12px; font-size: 11px; letter-spacing: 0; color: var(--postit-muted); height: 16px; line-height: 16px; display: flex; justify-content: space-between; }
 .sticky .kd { font-size: 11px; font-weight: 700; letter-spacing: .5px; color: var(--postit-muted); }
-.sticky .tx { flex: 1; word-break: keep-all; overflow-wrap: anywhere; }
+.sticky .tx { flex: 1; word-break: keep-all; overflow-wrap: anywhere; } .sticky .wkr { margin-top: 6px; font-weight: 700; }
 .sticky .act { display: flex; gap: 14px; margin-top: 8px; }
 .sticky .act button { font-size: 12px; color: var(--postit-ink); text-decoration: underline; padding: 6px 0; }
 
@@ -1782,7 +1782,7 @@ const FEATS = [
   ['balance', T('역할 쏠림'), T('할 일'), T('한 역할에 몰리면 알려요')],
   ['group', T('역할로 묶기'), T('할 일'), T('역할 없는 할 일을 묶어 줘요')],
   ['bundle', T('한 가지 일로 묶기'), T('할 일'), T('흩어 적은 줄을 계획 한 장으로 묶자고 권해요')],
-  ['weeknum', T('이번 주 숫자'), T('달력'), T('끝낸 일과 많이 한 역할')],
+  ['weeknum', T('이번 주 숫자'), T('달력'), T('끝낸 일과 역할마다 몇 개')],
   ['time', T('시간 쓰임'), T('달력'), T('일정이 어느 역할에 쓰였는지')],
   ['ago', T('한 달 전 오늘'), T('달력'), T('그날 적은 한 줄 일기')],
   ['review', T('주간 리뷰'), T('달력'), T('일요일에 한 주 정리')],
@@ -1835,11 +1835,11 @@ function recordNotes(wk) {
   if (featOn('weeknum')) {
     const done = live().filter(r => r.done && ds.includes(r.doneAt || '')), by = {};
     done.forEach(r => { if (r.role) by[r.role] = (by[r.role] || 0) + 1; });
-    const top = Object.keys(by).sort((a, b) => by[b] - by[a])[0];
+    const rl = rolesSet() ? D.roles.map(x => `${x} ${by[x] || 0}`).join(' · ') : ''; // 역할마다 이번 주 끝낸 수, 0도 보이게
     const notes = ds.filter(d => D.days[d] && D.days[d].note).length;
     const prom = live().filter(r => ds.includes(r.promotedAt || '')).length;
     const pt = ds.reduce((k, d) => k + partOn(d).length, 0);
-    if (done.length || notes || prom || pt) h += aNote({ label: T('이번 주 숫자'), text: `${T('끝낸 일 {n}개', { n: done.length })}${pt ? T(', 일부 진행 {pt}번', { pt }) : ''}${top ? T(', 가장 많이 한 역할은 {top}({n})', { top, n: by[top] }) : ''}${T('. 한 줄 일기 {notes}일.', { notes })}${prom ? ` ${T('B에서 A로 넘어간 일 {prom}개, 다음엔 조금 일찍.', { prom })}` : ''}` });
+    if (done.length || notes || prom || pt) { const tx = `${T('끝낸 일 {n}개', { n: done.length })}${pt ? T(', 일부 진행 {pt}번', { pt }) : ''}${T('. 한 줄 일기 {notes}일.', { notes })}${prom ? ` ${T('B에서 A로 넘어간 일 {prom}개, 다음엔 조금 일찍.', { prom })}` : ''}`; h += aNote({ label: T('이번 주 숫자'), cls: rl ? 'wide' : '', text: tx, html: esc(tx) + (rl ? `<div class="wkr">${esc(rl)}</div>` : '') }); }
   }
   if (featOn('time') && rolesSet()) {
     const er = evRoles(), hrs = {}; let tot = 0, none = 0;
