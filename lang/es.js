@@ -1115,5 +1115,6 @@ window.DP_DICT = {
   "오늘 할 것에 세 줄이 채워져요": "La lista de hoy se llena con tres líneas",
   "정한 일은 마감과 함께 할 일에, 정한 내용은 달력에 한 줄로": "Las decisiones se convierten en tareas con vencimiento, más una nota de una línea en el calendario",
   "다음 · {a}": "Siguiente · {a}",
-  "외 {n}개": "+{n} más"
+  "외 {n}개": "+{n} más",
+  "다른 기기·Claude와 이어 쓰려면 로그인하세요": "Inicia sesión para seguir en otros dispositivos y con Claude"
 };

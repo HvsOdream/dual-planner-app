@@ -347,6 +347,7 @@ mark.hl { background: linear-gradient(transparent 52%, var(--postit) 52%); color
 #gbtn { min-height: 44px; display: flex; justify-content: center; }
 .gbtnN { width: 100%; height: 44px; border-radius: 6px; background: #fff; color: #1f1f1f; border: 1px solid #747775; font-size: 16px; font-weight: 600; }
 .login .skip { margin-top: 22px; font-size: 14px; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; padding: 8px; }
+.login .why { display: none; margin: -20px 0 26px; max-width: 320px; font-size: 16px; line-height: 1.55; color: var(--ink); text-align: center; word-break: keep-all; text-wrap: balance; } .login.ask .why { display: block; } .login.ask .fine .l1 { display: none; }
 .login .fine { margin-top: 28px; font-size: 12px; color: var(--muted); text-align: center; line-height: 1.7; } .login .fine a { color: var(--ink-2); }
 .legal { display: flex; gap: 16px; justify-content: center; padding: 14px 0 2px; } .legal a { font-size: 12px; color: var(--muted); }
 .acct { display: flex; align-items: center; gap: 10px; min-height: 52px; border-bottom: 1px solid var(--rule); }
@@ -757,13 +758,14 @@ body.spread .cover .half:first-child .streak { margin-right: 20px; }
 
 <div class="login" id="login" aria-modal="true" role="dialog" aria-label="로그인" data-t-aria>
   <div class="lseal" aria-label="DUAL Planner"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="16" y="16" width="26" height="68" rx="5" fill="currentColor"/><path d="M48 16 H55 A34 34 0 0 1 55 84 H48 Z" fill="currentColor"/></svg><b>DUAL Planner</b></div>
+  <p class="why" data-t>다른 기기·Claude와 이어 쓰려면 로그인하세요</p>
   <div class="btns">
     <button class="abtn" id="abtn" onclick="appleLogin()"><svg width="16" height="19" viewBox="0 0 17 20" aria-hidden="true"><path fill="#fff" d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4.1zM11.5 3c.7-.9 1.2-2 1.1-3.1-1 0-2.2.7-2.9 1.6-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.8-1.5z"/></svg><span data-t>Apple로 계속하기</span></button>
     <div id="gbtn"></div>
     <button id="gother" onclick="googleOther()" style="display:none;font-size:13px;color:var(--ink-2);text-decoration:underline;text-underline-offset:3px;padding:6px" data-t>다른 Google 계정으로 로그인</button>
   </div>
   <button class="skip" onclick="closeLogin(true)" data-t>로그인 없이 쓰기</button>
-  <div class="fine" id="loginFine">로그인하면 폰과 다른 기기에서 같은 플래너를 써요<br>계속하면 <a href="legal/terms.html" target="_blank">이용약관</a>과 <a href="legal/privacy.html" target="_blank">개인정보처리방침</a>에 동의하게 돼요</div>
+  <div class="fine" id="loginFine"><span class="l1">로그인하면 폰과 다른 기기에서 같은 플래너를 써요<br></span>계속하면 <a href="legal/terms.html" target="_blank">이용약관</a>과 <a href="legal/privacy.html" target="_blank">개인정보처리방침</a>에 동의하게 돼요</div>
 </div>
 <div class="toast" id="toast"></div>
 <div id="saProbe"></div><div class="dev-on" id="devTag" style="display:none">미리보기</div>
@@ -798,7 +800,7 @@ function wdn(i) { return (WDS[LANG] || WDS.ko)[i]; } // 요일 이름. i는 Date
 function applyLang() { document.documentElement.lang = LANG;
   document.querySelectorAll('[data-t]').forEach(e => { const k = e.dataset.t || e.textContent.trim(); e.dataset.t = k; e.textContent = T(k); });
   document.querySelectorAll('[data-t-aria]').forEach(e => { const k = e.dataset.tAria || e.getAttribute('aria-label'); e.dataset.tAria = k; e.setAttribute('aria-label', T(k)); });
-  const lf = document.getElementById('loginFine'); if (lf && LANG !== 'ko') lf.innerHTML = T('로그인하면 폰과 다른 기기에서 같은 플래너를 써요') + '<br>' + T('계속하면 {a}과 {b}에 동의하게 돼요', { a: `<a href="legal/terms.html" target="_blank">${T('이용약관')}</a>`, b: `<a href="legal/privacy.html" target="_blank">${T('개인정보처리방침')}</a>` }); }
+  const lf = document.getElementById('loginFine'); if (lf && LANG !== 'ko') lf.innerHTML = `<span class="l1">${T('로그인하면 폰과 다른 기기에서 같은 플래너를 써요')}<br></span>` + T('계속하면 {a}과 {b}에 동의하게 돼요', { a: `<a href="legal/terms.html" target="_blank">${T('이용약관')}</a>`, b: `<a href="legal/privacy.html" target="_blank">${T('개인정보처리방침')}</a>` }); }
 const DOW = [1, 2, 3, 4, 5, 6, 0].map(wdn);
 const CHECK = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#D7452E" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5 L10 18 L20 6"></path></svg>`;
 
@@ -1290,7 +1292,7 @@ function addToday(blur) {
   const far = lo && lo.due > today() && r.bucket !== 'important' ? lo : null; // '수요일 픽업'처럼 다른 날이 적힌 일은 그날 칸에 놓는다
   if (far) { r.due = far.due; r.on = 1; if (far.t) r.dueT = far.t; const fd = dayOf(far.due); fd.picks = fd.picks || []; fd.picks.push(r.id); }
   let bToday = false; if (r.bucket === 'important' && !r.due) { if (lo && lo.due) { r.due = lo.due; if (lo.t) r.dueT = lo.t; } else { r.due = today(); r.tb = 1; bToday = true; } } // tb: 오늘 칸에서 적은 B. 할 일 탭의 B(기한을 두고 가는 긴 일)와 달리 'A로 올릴까요' 권유에 넣지 않는다 // 오늘 칸에서 B를 날짜 없이 적으면 묻지 않는다: 오늘 하려고 적은 것이니 오늘 칸에 올리고 마감은 오늘. 글에 날짜가 있으면 그날까지로 할 일 탭 B에
-  el.value = ''; D.rocks.push(r); if ((r.bucket !== 'important' && !far) || bToday) dayOf(today()).picks.push(r.id); markStarted(); save(); render();
+  el.value = ''; D.rocks.push(r); if ((r.bucket !== 'important' && !far) || bToday) dayOf(today()).picks.push(r.id); markStarted(); save(); render(); loginAsk();
   if (r.bucket === 'important') { if (bToday) toast(T('오늘 칸에 적었어요 · 마감 오늘')); else { toast(`${T('할 일 탭 B에 적었어요 ·')} ${fmtDue(r)}`); return; } } // 고른 칸은 바꿀 때까지 그대로 둔다
   if (pd) toast(`${T('마감')} ${fmtDue(r)}`); else if (far) toastAsk(T('{d} {a}요일 칸에 적었어요', { d: md(far.due), a: wdn(new Date(far.due + 'T00:00').getDay()) }), T('오늘로'), () => { const d = dayOf(today()); if (!d.picks.includes(r.id)) d.picks.push(r.id); save(); render(); toast(T('오늘 칸에도 적었어요')); });
   if (!blur) setTimeout(()=>{ const e=document.getElementById('quickIn'); if (e) e.focus(); }, 30);
@@ -1510,7 +1512,7 @@ function weekDump() {
   const el = document.getElementById('dumpIn'); if (!el) return; const lines = el.value.split(/\n+/).map(x => x.trim()).filter(Boolean); if (!lines.length) { el.focus(); return; }
   const firstDump = !_dump && !(D.guide && D.guide.coach); _dupN = 0; if (firstDump && !(D.guide && D.guide.firstDay)) { D.guide = Object.assign({ done: {}, off: {} }, D.guide, { firstDay: today() }); }
   const prs = lines.map(putLine).filter(Boolean), ids = prs.map(r => r.id); _dump = null; if (prs.length >= 3 || (firstDump && prs.length)) track('dump'); D.guide = Object.assign({ done: {}, off: {} }, D.guide, { sheet: { d: today(), ids: ((D.guide && D.guide.sheet && D.guide.sheet.d === today() ? D.guide.sheet.ids : []) || []).concat(ids) } });
-  markStarted(); save(); render(); if (!firstDump || _dupN) toast(_dupN ? T('{n}개를 놓았어요. 이미 적혀 있던 {k}개는 그대로 뒀어요', { n: ids.length, k: _dupN }) : T('{n}개를 날짜대로 놓았어요', { n: ids.length })); askDues(prs); if (firstDump) coachShow(); // 처음에는 알림 글 대신 짚는 카드가 뜬다(놓인 결과는 포스트잇에 보인다)
+  markStarted(); save(); render(); if (!firstDump || _dupN) toast(_dupN ? T('{n}개를 놓았어요. 이미 적혀 있던 {k}개는 그대로 뒀어요', { n: ids.length, k: _dupN }) : T('{n}개를 날짜대로 놓았어요', { n: ids.length })); loginAsk(() => { askDues(prs); if (firstDump) coachShow(); }); // 처음 적은 직후에는 로그인 한 장을 먼저, 닫히면 날짜 묻기·짚는 카드 // 처음에는 알림 글 대신 짚는 카드가 뜬다(놓인 결과는 포스트잇에 보인다)
 }
 function sheetHtml() {
   const sh = D.guide && D.guide.sheet; if (!sh || sh.d !== today()) return ''; const td = today(), rs = (sh.ids || []).map(rock).filter(r => r && !r._deleted); if (!rs.length) return '';
@@ -3192,7 +3194,7 @@ function addRock(b) {
   if (addRoutine) r.routine = Number((document.getElementById('rockN')||{}).value||3);
   else { const pd = parseDue(title); if (pd && pd.t && !(document.getElementById('rockDue')||{}).value) r.dueT = pd.t; const due = (document.getElementById('rockDue')||{}).value || (pd ? pd.due : ''); if (b==='important' && !due && !((document.getElementById('rockAt')||{}).value)) { addKeep(); openDate('', { title: T('언제까지만'), cancel: () => { addRock('light'); toast(T('날짜가 없어 C에 적었어요')); } }, v => { addKeepV.due = v; renderWeek(); addRock('important'); }); return; } if (due) r.due = due; const at = (document.getElementById('rockAt')||{}).value || ''; if (at) { r.due = r.due || today(); r.at = r.due + 'T' + at; } }
   if (!r.routine && !r.at && dupOpen(r.title, r.due)) { toast(T('이미 적혀 있어요')); return; }
-  r.vol = (curVol()||{}).id; D.rocks.push(r); addOpen = false; addPrefill = ''; addKeepV = {}; save(); renderWeek(); renderCover(); toast(T('적었어요'));
+  r.vol = (curVol()||{}).id; D.rocks.push(r); addOpen = false; addPrefill = ''; addKeepV = {}; save(); renderWeek(); renderCover(); toast(T('적었어요')); loginAsk();
 }
 function finishRock(id) { const r = rock(id); if (!r) return; const td = today(); r.checks = r.checks || {}; if (r.done) { if (r.doneAt) delete r.checks[r.doneAt]; r.done = false; r.doneAt = null; } else { r.done = true; r.doneAt = td; r.checks[td] = true; if (navigator.vibrate) navigator.vibrate(12); } save(); render(); }
 function delRock(id) { if (!confirm(T('이 항목을 지울까요?'))) return; const r = rock(id); if (r) r._deleted = true; save(); render(); }
@@ -3741,7 +3743,15 @@ async function openLogin() {
     } catch(e) { document.getElementById('gbtn').innerHTML = ''; }
   }
 }
-function closeLogin(skip) { document.getElementById('login').classList.remove('on'); if (skip) { D.skipLogin = true; save(); } }
+function closeLogin(skip) { const l = document.getElementById('login'), ask = !!l && l.classList.contains('ask'); if (l) l.classList.remove('on', 'ask'); if (skip) { D.skipLogin = true; save(); }
+  if (ask) { trackOnce(D.account ? 'lgo' : 'lno'); const f = _loginThen; _loginThen = null; if (f) setTimeout(f, 300); } }
+// 처음 할 일을 적은 직후 한 번: 로그인 창을 그대로 띄우되 맨 위에 왜인지 한 줄(.why). 「로그인 없이 쓰기」를 누르면 다음 날 포스트잇·켤 때 창도 다시 묻지 않는다(skipLogin)
+let _loginThen = null;
+function loginAsk(then) { D.guide = D.guide || { done: {}, off: {} };
+  const l = document.getElementById('login');
+  if (!l || D.account || D.skipLogin || D.guide.lask || !hasProviders() || isAndroid() || webShut()) { if (then) then(); return; }
+  D.guide.lask = today(); _save0(); _loginThen = then || null; try { document.activeElement && document.activeElement.blur(); } catch(e) {}
+  setTimeout(() => { trackOnce('lask'); l.classList.add('ask'); openLogin(); }, 600); } // 적은 줄이 화면에 놓이는 걸 잠깐 보고 나서
 async function appleLogin() {
   try {
     if (isNative()) {

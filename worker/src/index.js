@@ -1177,7 +1177,7 @@ async function mcpOAuth(req, env) {
 const kstDay = (ms) => new Date((ms || Date.now()) + 9 * 3600000).toISOString().slice(0, 10);
 const dayAdd = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
-const EV_STEPS = ['open', 'go', 'type', 'intro', 'dump', 'aw3', 'pick', 'subview', 'buytap', 'buy', 'redeem'];
+const EV_STEPS = ['open', 'go', 'type', 'intro', 'lask', 'lgo', 'lno', 'dump', 'aw3', 'pick', 'subview', 'buytap', 'buy', 'redeem'];
 export class StatsStore {
   constructor(state) {
     this.sql = state.storage.sql;
@@ -1241,7 +1241,7 @@ export class StatsStore {
     const vStart = {}; T.forEach(t => { if (appV(t) || !isOne(t) || !t.ver) return; if (!vStart[t.ver] || t.first < vStart[t.ver]) vStart[t.ver] = t.first; });
     const v0Of = t => appV(t) || t.v0 || (isOne(t) ? t.ver : Object.keys(vStart).filter(v => vStart[v] <= t.first).sort((x, y) => vStart[y].localeCompare(vStart[x]) || y.localeCompare(x, undefined, { numeric: true }))[0] || t.ver) || '?';
     const vm = new Map(); T.forEach(t => { const k = v0Of(t); if (!vm.has(k)) vm.set(k, []); vm.get(k).push(t); });
-    const byVer = [...vm.entries()].sort((a, b2) => a[0] === '웹' ? 1 : b2[0] === '웹' ? -1 : b2[0].localeCompare(a[0], undefined, { numeric: true })).map(([v, A]) => { const F = A.filter(t => t.fr); return { v, n: A.length, fr: F.length, go: rt(F, t => t.s.go), type: rt(F, t => t.s.type), dump: rt(A, t => t.s.dump), add: rt(A, t => t.s.intro), d1: rt(A, t => on(t, 1), t => can(t, 1)) }; });
+    const byVer = [...vm.entries()].sort((a, b2) => a[0] === '웹' ? 1 : b2[0] === '웹' ? -1 : b2[0].localeCompare(a[0], undefined, { numeric: true })).map(([v, A]) => { const F = A.filter(t => t.fr); return { v, n: A.length, fr: F.length, go: rt(F, t => t.s.go), type: rt(F, t => t.s.type), dump: rt(A, t => t.s.dump), add: rt(A, t => t.s.intro), lask: rt(A, t => t.s.lask), lgo: rt(A, t => t.s.lgo, t => t.s.lask), lno: rt(A, t => t.s.lno, t => t.s.lask), d1: rt(A, t => on(t, 1), t => can(t, 1)) }; });
     // 설치한 주(월요일 시작)별 유지율
     const wk = d => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() - (x.getUTCDay() + 6) % 7); return x.toISOString().slice(0, 10); };
     const cm = new Map(); T.forEach(t => { const k = wk(t.first); if (!cm.has(k)) cm.set(k, []); cm.get(k).push(t); });

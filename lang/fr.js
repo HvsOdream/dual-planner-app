@@ -1115,5 +1115,6 @@ window.DP_DICT = {
   "오늘 할 것에 세 줄이 채워져요": "Trois lignes sont ajoutées au programme du jour",
   "정한 일은 마감과 함께 할 일에, 정한 내용은 달력에 한 줄로": "Les décisions deviennent des tâches avec échéance, plus une note d'une ligne dans le calendrier",
   "다음 · {a}": "Suivant · {a}",
-  "외 {n}개": ["+{n} autre","+{n} autres"]
+  "외 {n}개": ["+{n} autre","+{n} autres"],
+  "다른 기기·Claude와 이어 쓰려면 로그인하세요": "Connectez-vous pour continuer sur vos autres appareils et avec Claude"
 };
