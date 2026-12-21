@@ -1121,7 +1121,7 @@ async function mcpOAuth(req, env) {
 const kstDay = (ms) => new Date((ms || Date.now()) + 9 * 3600000).toISOString().slice(0, 10);
 const dayAdd = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
-const EV_STEPS = ['open', 'intro', 'dump', 'aw3', 'pick', 'subview', 'buytap', 'buy', 'redeem'];
+const EV_STEPS = ['open', 'go', 'type', 'intro', 'dump', 'aw3', 'pick', 'subview', 'buytap', 'buy', 'redeem'];
 export class StatsStore {
   constructor(state) {
     this.sql = state.storage.sql;
@@ -1145,6 +1145,8 @@ export class StatsStore {
     if (!d.days.includes(b.day)) { d.days.push(b.day); d.days.sort(); if (d.days.length > 120) d.days = d.days.slice(0, 20).concat(d.days.slice(-100)); }
     if (Number.isFinite(b.lines) && b.day === first) d.lines = Math.max(d.lines || 0, Math.min(999, b.lines));
     const f = b.f || {}; d.f = { n: f.n || d.f.n ? 1 : 0, a: f.a || d.f.a ? 1 : 0, c: f.c || d.f.c ? 1 : 0 };
+    if (!row) { d.v0 = b.ver || ''; d.p0 = b.plat || ''; } // 처음 연 버전·기기는 첫 기록 때 고정한다(ver는 마지막 버전으로 바뀐다)
+    if (!row && b.fr) d.fr = 1; // 첫 화면 단계(시작하기·입력 시작)를 보내는 버전에서 연 사람
     if (!d.cc && b.cc) d.cc = b.cc; // 처음 잡힌 나라(접속 위치). 광고를 나라별로 돌려서 나라로 나눠 본다
     d.ver = b.ver || d.ver || ''; d.plat = b.plat || d.plat || ''; d.lang = b.lang || d.lang || '';
     this.sql.exec('INSERT INTO trace (id, first, last, acct, dev, d) VALUES (?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET last = excluded.last, acct = max(acct, excluded.acct), dev = max(dev, excluded.dev), d = excluded.d',
@@ -1178,6 +1180,12 @@ export class StatsStore {
     // 나라별: 광고(한국·미국)를 나눠 보려고, 같은 기간·조건에서 나라만 바꿔 핵심 단계를 센다
     const rt = (A, f, base) => { const B = base ? A.filter(base) : A; return { n: B.filter(f).length, base: B.length }; };
     const countries = ['KR', 'US', 'etc', '?'].map(k => { const A = T0.filter(t => ccOf(t) === k); return { cc: k, n: A.length, intro: rt(A, t => t.s.intro), dump: rt(A, t => t.s.dump), acct: rt(A, t => t.acct), d1: rt(A, t => on(t, 1), t => can(t, 1)), d7: rt(A, t => on(t, 6), t => can(t, 6)), buytap: rt(A, t => t.s.buytap), buy: rt(A, t => t.s.buy) }; }).filter(x => x.n);
+    // 처음 연 버전별 첫 화면: 어디서 멈추나. 버전 기록 전 사람은 하루만 쓴 사람은 그 버전, 아니면 설치일에 상점에 있던 버전으로 어림한다
+    const isOne = t => (t.days || []).length <= 1, appV = t => (t.p0 || t.plat) === 'web' ? '웹' : '';
+    const vStart = {}; T.forEach(t => { if (appV(t) || !isOne(t) || !t.ver) return; if (!vStart[t.ver] || t.first < vStart[t.ver]) vStart[t.ver] = t.first; });
+    const v0Of = t => appV(t) || t.v0 || (isOne(t) ? t.ver : Object.keys(vStart).filter(v => vStart[v] <= t.first).sort((x, y) => vStart[y].localeCompare(vStart[x]) || y.localeCompare(x, undefined, { numeric: true }))[0] || t.ver) || '?';
+    const vm = new Map(); T.forEach(t => { const k = v0Of(t); if (!vm.has(k)) vm.set(k, []); vm.get(k).push(t); });
+    const byVer = [...vm.entries()].sort((a, b2) => a[0] === '웹' ? 1 : b2[0] === '웹' ? -1 : b2[0].localeCompare(a[0], undefined, { numeric: true })).map(([v, A]) => { const F = A.filter(t => t.fr); return { v, n: A.length, fr: F.length, go: rt(F, t => t.s.go), type: rt(F, t => t.s.type), dump: rt(A, t => t.s.dump), add: rt(A, t => t.s.intro), d1: rt(A, t => on(t, 1), t => can(t, 1)) }; });
     // 설치한 주(월요일 시작)별 유지율
     const wk = d => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() - (x.getUTCDay() + 6) % 7); return x.toISOString().slice(0, 10); };
     const cm = new Map(); T.forEach(t => { const k = wk(t.first); if (!cm.has(k)) cm.set(k, []); cm.get(k).push(t); });
@@ -1204,7 +1212,7 @@ export class StatsStore {
     const streak = t => { let n = 0, x = t.days.includes(td) ? td : dayAdd(td, -1); while (t.days.includes(x)) { n++; x = dayAdd(x, -1); } return n; };
     const board = rows.map(t => ({ id: t.id, first: t.first, last: t.last, d14: (t.days || []).filter(x => x >= w14).length, total: (t.days || []).length, streak: streak(t), ver: t.ver || '', plat: t.plat || '', lang: t.lang || '', cc: t.cc || '', f: t.f || {}, acct: t.acct, dev: t.dev, buy: !!(t.s && t.s.buy) }))
       .filter(x => x.d14).sort((x, y) => y.d14 - x.d14 || y.streak - x.streak || y.total - x.total).slice(0, 30);
-    return { today: td, from, cc: b.cc || '', total: T.length, countries, hiddenDev: all.filter(t => t.dev).length, funnel, cohorts, diff: { stay: side(S), left: side(L) }, pay: paySum, pays, opinions, monitor, board };
+    return { today: td, from, cc: b.cc || '', total: T.length, countries, byVer, hiddenDev: all.filter(t => t.dev).length, funnel, cohorts, diff: { stay: side(S), left: side(L) }, pay: paySum, pays, opinions, monitor, board };
   }
 }
 const statsCall = (env, body) => env.STATS.get(env.STATS.idFromName('v1')).fetch('https://stats/', { method: 'POST', body: JSON.stringify(body) }).then(r => r.json());
