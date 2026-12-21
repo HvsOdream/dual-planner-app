@@ -3522,11 +3522,15 @@ function stamp() { const now = new Date().toISOString(), n = sigOf(); let change
   if (changed || !_sig.rocks) D._modified = now; _sig = n; return changed; }
 _sig = sigOf();
 const _save0 = save;
-save = function() { const ch = stamp(); _save0(); if (ch && baseUrl()) { clearTimeout(save._t); save._t = setTimeout(pushState, 1500); } };
+// 기기 사이 동기화(2026-12-21): 고친 뒤 1.5초 안에 앱을 내리면 보내기가 멈춰 그 기기에만 남던 것 → 「아직 안 보냄」 표시를 남겨 두고, 앱을 내릴 때·다시 열 때 마저 보낸다
+function setDirty(v) { try { if (v) localStorage.setItem('dpa_dirty', '1'); else localStorage.removeItem('dpa_dirty'); } catch(e) {} }
+function isDirty() { try { return localStorage.getItem('dpa_dirty') === '1'; } catch(e) { return false; } }
+save = function() { const ch = stamp(); _save0(); if (ch && baseUrl()) { setDirty(true); clearTimeout(save._t); save._t = setTimeout(pushState, 1500); } };
 function pickState() { return { v: 1, settings: D.settings || {}, roles: D.roles, rocks: D.rocks, days: D.days, reviews: D.reviews, seen: D.seen, vols: D.vols, memos: D.memos || [], plans: D.plans || [], sub: D.sub || undefined, _modified: D._modified }; }
 function applyState(S) { setTimeout(() => { try { if (document.getElementById('webGate')) webGate(!connectRid()); } catch(e) {} }, 0); /* 웹 문: 받아 온 기록에 속지가 있으면 문을 연다 */ if (S && S.agent) D.agent = S.agent; const m = mergeState(pickState(), S); D.roles = m.roles.length ? m.roles : D.roles; const calBefore = (D.settings || {}).calUrl; D.settings = m.settings || {}; if ((D.settings.calUrl || '') !== (calBefore || '')) setTimeout(() => loadCal(true), 0); D.rocks = m.rocks; D.days = m.days; D.reviews = m.reviews; D.seen = m.seen; D.vols = m.vols.length ? m.vols : (D.vols||[]); D.memos = m.memos; D.plans = m.plans; if (m.sub) { D.sub = m.sub; if (m.sub.tx && m.sub.tx.length) { const c = subCalc(m.sub.tx); if (c) { D.sub.from = c.from; D.sub.until = c.until; } else { delete D.sub.from; delete D.sub.until; } } } D._modified = m._modified; _sig = sigOf(); _save0(); }
-async function pushState() { if (!baseUrl()) return; try { const r = await fetch(stateUrl(), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(pickState()) }); if (r.ok) { applyState(await r.json()); render(); setConn(''); } } catch(e) { setConn(''); } }
-async function pullState(manual) { if (!baseUrl()) { if (manual) toast(T('서버 주소를 먼저 넣어 주세요')); return; } try { const r = await fetch(stateUrl() + '?_=' + Date.now()); if (!r.ok) throw 0; const before = JSON.stringify(pickState()); applyState(await r.json()); if (JSON.stringify(pickState()) !== before) { render(); if (manual) toast(T('비서가 적은 게 들어왔어요')); } else if (manual) toast(T('새 항목 없음')); setConn(''); if (_setup) setupCheck(); } catch(e) { if (manual) toast(T('연결 실패')); setConn(''); } }
+async function pushState(keep) { if (!baseUrl()) return; clearTimeout(save._t); try { const r = await fetch(stateUrl(), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(pickState()), keepalive: !!keep }); if (r.ok) { setDirty(false); applyState(await r.json()); if (!typing()) render(); setConn(''); } } catch(e) { setConn(''); } }
+function typing() { const a = document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)); }
+async function pullState(manual) { if (!baseUrl()) { if (manual) toast(T('서버 주소를 먼저 넣어 주세요')); return; } if (isDirty()) return pushState(); /* 못 보낸 게 있으면 보내기로 받기까지 한다(서버가 합친 것을 돌려준다) */ try { const r = await fetch(stateUrl() + '?_=' + Date.now()); if (!r.ok) throw 0; const before = JSON.stringify(pickState()); applyState(await r.json()); if (JSON.stringify(pickState()) !== before) { render(); if (manual) toast(T('비서가 적은 게 들어왔어요')); } else if (manual) toast(T('새 항목 없음')); setConn(''); if (_setup) setupCheck(); } catch(e) { if (manual) toast(T('연결 실패')); setConn(''); } }
 function agentAgo() { const a = D.agent; if (!a || !a.at) return ''; const m = Math.round((Date.now() - new Date(a.at)) / 60000); return m < 1 ? T('방금') : m < 60 ? T('{m}분 전', { m }) : m < 1440 ? T('{a}시간 전', { a: Math.round(m/60) }) : T('{a}일 전', { a: Math.round(m/1440) }); }
 function agentOn() { return !!(baseUrl() && D.agent && D.agent.at && !D.agent.off); }
 // Claude 쪽에서 커넥터를 지워도 우리 서버는 모른다. 사용자가 「다시 연결하기」를 누르면 연결 안 됨으로 돌리고(비서가 다시 다녀가면 서버가 되살린다) 순서를 다시 보여 준다
@@ -3924,7 +3928,8 @@ setTimeout(setupCheck, 1200); // 이미 쓰던 사람: 안 한 시작 준비가 
 connectCheck(); // 비서에서 「연결」을 눌러 온 경우(?connect=…)
 loadAuthConf().then(() => { if (!D.account && !D.skipLogin && hasProviders() && !isAndroid() && D.rocks.length) setTimeout(openLogin, 950); render(); }); // 안드로이드 앱은 로그인을 아직 붙이지 않아 처음에 묻지 않는다. 처음 켠 사람(아직 적은 게 없는 사람)에게도 묻지 않는다: 적은 뒤 포스트잇으로 권한다
 pullState(false).then(() => { ensureVol(); render(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { connWatch(); track('');edgeCheck(); edgeSoon(); notifCatchUp(); pullState(false); loadCal(false); takePending(); rescheduleSoon(); subSync(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (isDirty()) pushState(true); return; } { connWatch(); track('');edgeCheck(); edgeSoon(); notifCatchUp(); pullState(false); loadCal(false); takePending(); rescheduleSoon(); subSync(); } });
+setInterval(() => { if (!document.hidden && !typing() && !_setup) pullState(false); }, 30000); // 켜 둔 채로 있는 기기(책상 위 아이패드)도 다른 기기에서 적은 것을 30초 안에 받는다. 적는 중에는 건드리지 않는다
 // 같은 기기의 다른 창(미리보기의 접은/펼친 화면 등)에서 바뀌면 바로 반영
 window.addEventListener('storage', e => { if (e.key !== KEY) return; const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; D = load(); _sig = sigOf(); render(); });
 if (location.hash === '#week') go('week'); else if (location.hash === '#review') go('review');
