@@ -1,0 +1,584 @@
+You are a native French (vous) UX writer and App Store copy reviewer. Review the French (vous) localization of DUAL Planner, an iPhone/web paper-style planner app where an AI assistant (Claude or ChatGPT via MCP) writes tasks into the planner. Key terms: refill (yearly planner insert), to-dos in A/B/C/D buckets (urgent+important / important long-term / urgent light / later), plans, appointments, sticky notes from the assistant, tombstone (dropped task), morning briefing. {x} are placeholders, keep them. " ¦ " separates singular ¦ plural forms.
+
+I will send this in 2 messages. Reply to EACH message ONLY with a table of lines that should change: id | current | suggested | reason (short). Flag: unnatural or literal/translated-sounding phrasing, grammar, wrong register, inconsistent terms, too long for a button. Do not list lines that are fine. Do not rewrite style for taste.
+
+PART A — App Store screenshot titles ("/" = line break):
+T1|L'agenda IA / qu'il vous faut
+T2|Votre IA trouve les tâches / dans vos e-mails
+T3|Connectez Claude pour / organiser vos projets
+T4|Ne planifiez plus / seul
+T5|Un agenda pensé / pour l'iPhone Duo
+T6|Le même agenda / sur votre ordinateur
+T7|Comme un vrai / carnet papier
+
+PART B — App Store text:
+{
+ "name": "DUAL Planner",
+ "subtitle": "L'agenda IA qu'il vous faut",
+ "privacyPolicyUrl": "https://planner.contenthibi.com/legal/privacy.fr.html",
+ "promotionalText": "L'agenda IA qu'il vous faut. Notez comme ça vient : il lit la date et vous prévient avant l'échéance. Votre assistant IA épingle chaque matin l'essentiel de vos e-mails.",
+ "description": "Un agenda, on l'utilise d'habitude seul. DUAL Planner s'utilise à deux : vous écrivez, l'IA veille.\n\nNotez comme ça vient\nÉcrivez simplement « rapport avant vendredi » : il lit la date et fixe l'échéance. Prenez en photo vos notes manuscrites et elles deviennent une liste de tâches.\n\nUn rappel avant d'oublier\nVous recevez un rappel trois jours et un jour avant chaque échéance. Chaque matin, la journée tient sur une note autocollante, et vous n'avez plus qu'à choisir quoi faire aujourd'hui.\n\nLes grands projets en un plan\nDécrivez en une ligne ce que vous voulez accomplir : il trace le chemin jusqu'à l'échéance, étape par étape. Quand des tâches éparses ressemblent au même chantier, il propose de les regrouper.\n\nAmenez l'assistant IA que vous utilisez déjà\nConnectez Claude et votre assistant lit et écrit dans votre agenda (ChatGPT arrive dans une mise à jour). Il consulte vos e-mails et votre calendrier, vous dit chaque matin quoi préparer et laisse un bilan hebdo le dimanche.\n\nOuvert sur deux pages\nReplié, vous voyez aujourd'hui sur une page. Déplié, aujourd'hui est à gauche, vos tâches et le calendrier à droite.\n\nEt aussi\n· Des cases A, B, C et D pour séparer l'urgent de l'important\n· Vos événements Google Agenda et iPhone à côté de vos projets\n· Widgets pour l'écran d'accueil et l'écran verrouillé\n· Sur ordinateur, reprenez le même agenda sur le web (app.contenthibi.com)\n· En français, anglais, espagnol, allemand, japonais, coréen et chinois (simplifié et traditionnel)\n· Fonctionne sans connexion ; connectez-vous pour continuer sur un autre appareil",
+ "keywords": "agenda,planner,tâches,to-do,planificateur,journal,assistant IA,échéances,routines,notes,objectifs",
+ "whatsNew": "• Désormais disponible en français."
+}
+
+PART C — UI strings 1/2:
+1|d'abord
+2|Rendez-vous
+3|En attente ·
+4|{routine} fois par semaine
+5|avant le {due}{b}
+6|Point du matin
+7|Clôturer la journée
+8|Revenir sur la semaine
+9|Note de l'assistant
+10|Tâche : {a}
+11|Aucune alerte pour l'instant. Désormais, elles restent ici deux semaines
+12|Compte {p}
+13|Non connecté
+14|Connecté avec {p}
+15|Connectez-vous pour continuer sur vos autres appareils
+16|Recharge
+17|Assistant
+18|Connecter un assistant IA
+19|Connecté
+20|Non connecté
+21|Mes rôles
+22|{n}
+23|Non défini
+24|Notes de l'assistant
+25|{n} activées
+26|Alertes et agenda
+27|Agenda
+28|Alertes
+29|Activé
+30| · soir {t}
+31|Désactivé
+32|Calendrier
+33|Calendrier de l'iPhone
+34|Non connecté
+35|Apparence
+36|Couverture
+37|À propos
+38|Réglages de l'assistant IA
+39|IA de l'assistant activée
+40|IA de l'assistant désactivée
+41|Conditions et confidentialité
+42|Contact
+43|Bac à sable QA
+44|Dev · zone sûre
+45|une
+46|deux
+47|trois
+48|Cela fait {a} jours. Inutile de tout reprendre d'un coup. Regardez seulement {word}. En choisir une pour aujourd'hui suffit
+49|En retard
+50|aujourd'hui
+51|demain
+52|Aujourd'hui
+53|Demain
+54|Laisser
+55|Première étape :
+56|Celle-ci aujourd'hui
+57|et
+58|Bon retour
+59|Tout dans Aujourd'hui
+60|{n} vers D
+61|Retirer
+62|Sans recharge
+63|Avec recharge
+64|Jour {s}
+65|Plus
+66|· nouvelles alertes
+67|Tâches
+68|Notes
+69|Calendrier
+70|{c} {b}/{a}
+71|· aujourd'hui
+72|Retour
+73|Attribuer un rôle à chaque élément
+74|Renommer les rôles
+75|Nouveau projet
+76|Projet
+77|avant le {due}
+78|· clos
+79|En faire une tâche
+80|Alertes passées
+81|2 dernières semaines · alertes et notes de l'assistant
+82|Menu
+83|Retour au menu
+84|{n} page ¦ {n} pages
+85|· ouvertes
+86|Étagère
+87|{n} recharge ¦ {n} recharges
+88|Recharge {a}
+89|Clore la recharge {a}
+90|1 / 2 · Votre année
+91|Mettre une nouvelle recharge
+92|· faites
+93|Terminé
+94|B · {t} · pour quand
+95|Pas de date, donc placée en C
+96|À rendre le
+97|Ajoutée en B dans Tâches ·
+98|Échéance
+99|Passer à aujourd'hui
+100|Ajoutée aussi à Aujourd'hui
+101|{a} note de plus ¦ {a} notes de plus
+102|Replier
+103|Afficher
+104|Au programme aujourd'hui
+105|+ Ajouter
+106|+ Projet
+107|Retirer l'heure
+108|Retirer d'Aujourd'hui
+109|Triez les {n} restantes dans « Clôturer la journée » ci-dessus
+110|{carriedN} tâches non terminées d'hier reportées à aujourd'hui
+111|Quelle case
+112|Ajouter plusieurs à la fois
+113|Bientôt dû
+114|Tâches ›
+115|Terminé
+116|Choisir un jour
+117|Journal ✓
+118|Photo ✓
+119|Première ligne de demain ✓
+120|Bilan du jour
+121|Ouvrir
+122|Une ligne : comment s'est passée la journée ?
+123|Journal en une ligne
+124|À faire en premier demain matin
+125|Première ligne de demain
+126|Déjà dans Aujourd'hui
+127|Passée à aujourd'hui
+128|Lecture…
+129|Choisir une photo
+130|Noté sur papier ?
+131|Prendre une photo
+132|Photothèque
+133|L'IA de l'assistant est désactivée. Activez-la dans Menu › Réglages de l'assistant IA
+134|Impossible de lire les photos pour l'instant. Saisissez-le à la main
+135|Lecture de votre note
+136|Limite du jour atteinte. Réessayez demain
+137|Aucun texte lisible trouvé
+138|{n} ligne lue. Vérifiez-la, puis ajoutez ¦ {n} lignes lues. Vérifiez-les, puis ajoutez
+139|Impossible de lire la note. Saisissez-la à la main
+140|Bonjour
+141|La semaine prochaine
+142|Cette semaine
+143|Rendre le rapport vendredi&#10;Récupérer les enfants mercredi soir&#10;Préparer les slides de la réunion de jeudi&#10;Proposition à rendre le 5/12&#10;Prendre ce bilan de santé repoussé&#10;Rassembler les papiers des impôts&#10;Appeler maman
+144|Triez-les
+145|Fermer
+146|Dans Tâches · passez-les à Aujourd'hui quand vous voulez
+147|échéance {a}
+148|avant le {due}{b}
+149|Voici où elles sont allées · {n}
+150|Activez les alertes : je vous préviendrai trois jours avant, la veille et le matin même. Sans ouvrir l'app
+151|Je vous préviendrai le matin de chaque échéance et reporterai ce qui reste au lendemain
+152|Activer les alertes
+153|Ajouter encore
+154|Vous commencez aujourd'hui avec {n} ¦ Vous commencez aujourd'hui avec {n}
+155|Marquée comme faite
+156|Échéance passée · terminé ?
+157|À rendre aujourd'hui
+158|Reste d'hier · touchez pour la retirer d'aujourd'hui, ou marquez-la faite
+159|Bientôt dû · touchez pour la passer à aujourd'hui
+160|Étape suivante :
+161|Routine :
+162|Choisir pour aujourd'hui ·
+163|Commencer avec celles-ci · {n}
+164|Commencer à vide
+165|Plus tard
+166|Quand ?
+167|placée. Je vous préviendrai ce matin-là
+168|Repoussées · {n}
+169|Elles n'ont pas de date. On leur trouve un jour cette semaine ?
+170|Je les laisse cette semaine
+171|Ne plus afficher
+172|Votre activité est enregistrée
+173|Description effacée
+174|IA de l'assistant
+175|Laisser l'assistant utiliser l'IA pour trouver vos rôles et rédiger le bilan hebdo
+176|Désactivée, les titres de vos tâches ne sont pas envoyés aux fournisseurs d'IA. Vous définissez vos rôles vous-même et il n'y a pas de bilan hebdo rédigé
+177|Activée
+178|Désactivée
+179|Ce qui va où
+180|Votre téléphone
+181|Tout : tâches, aujourd'hui, historique, rendez-vous. Sans connexion, tout reste ici
+182|Serveur DUAL (Cloudflare, États-Unis)
+183|Si vous vous connectez ou utilisez l'assistant, votre agenda est stocké ici pour synchroniser vos appareils et pour que l'assistant puisse le lire
+184|Fournisseurs d'IA (Anthropic · Cloudflare, États-Unis)
+185|Jamais envoyé
+186|Votre nom, votre e-mail, vos données de paiement, ni les photos que vous n'avez pas choisi de scanner
+187|Entraînement de l'IA
+188|Fournisseurs d'IA
+189|Les deux indiquent dans leurs conditions ne pas utiliser les contenus reçus via l'API pour entraîner leurs modèles
+190|Vos corrections de rôles :
+191|servent à l'apprentissage
+192|ne servent pas à l'apprentissage
+193|— modifiable dans Menu › Mes rôles. Même activé, c'est stocké sans votre nom
+194|Stockage et suppression
+195|Stockage
+196|Votre agenda reste sur le serveur DUAL jusqu'à la suppression de votre compte. Les fournisseurs d'IA peuvent conserver brièvement ce qu'ils reçoivent pour des contrôles de sécurité (selon leurs politiques)
+197|Suppression
+198|Menu › Compte › Supprimer le compte efface votre agenda du serveur. Vous pouvez d'abord le télécharger avec Exporter mes données
+199|Politique de confidentialité complète
+200|Jusqu'à sept rôles
+201|Renommez-les avec vos mots et déplacez les tâches mal rangées
+202|Renommez ou retirez, et ajoutez ceux qui manquent
+203|Retirer
+204|+ Ajouter un rôle (ex. papa de Léo, coureur)
+205|Utiliser ceux-ci
+206|Annuler
+207|{n} rôle défini ¦ {n} rôles définis
+208|D'après vos tâches, ces rôles ressortent. Ça vous semble juste ?
+209|Modifier
+210|C'est juste
+211|Notez d'abord environ cinq tâches
+212|L'assistant trouve vos rôles à partir de vos tâches et de votre calendrier
+213|{n} tâche ¦ {n} tâches
+214| et {evn} événements
+215|L'assistant peut-il trouver vos rôles (ex. manager, parent, coureur) à partir de {what} ?
+216|Une fois vos rôles définis, vous verrez comment votre semaine s'est répartie
+217|Ce que vous faites
+218|ex. responsable commercial, graphiste freelance, étudiant en master
+219|Une ligne rend le résultat plus précis (facultatif). Les titres de vos tâches et événements et cette ligne sont envoyés à notre service d'IA. Pas votre nom ni votre e-mail.
+220|Détails
+221|Je les définis moi-même
+222|Trouver
+223|Définissez vos rôles
+224|Pour laisser faire l'assistant, activez-le dans Menu › Réglages de l'assistant IA
+225|Définir
+226|Lecture de {what}
+227|Dites-moi qui sont les personnes de vos tâches et je cherche à nouveau
+228|Qui est-ce ?
+229|Noter
+230|Passer
+231|D'après {what}, ces rôles ressortent. Ça vous semble juste ?
+232|Pas encore défini
+233|Renommer
+234|Définir par élément
+235|Ce que vous faites, en une ligne
+236|ex. responsable commercial, graphiste freelance
+237|Utiliser mes corrections pour améliorer l'assistant
+238|Les titres de tâches et rôles corrigés sont stockés sans votre nom
+239|Archives
+240|Bientôt dû
+241|Découper
+242|Repousser d'une semaine
+243|En attente
+244|Vers D
+245|Laisser tomber
+246|Terminé
+247|2 sem.
+248|Bloquée
+249|En retard
+250|· 2 semaines
+251|2 semaines
+252|Déséquilibre
+253|{b} des {n} tâches de la semaine (terminées comprises) relèvent de {c}. Rien encore pour {d}. En ajouter une ?
+254|Ça va pour cette semaine
+255|La semaine en chiffres
+256|{n} terminées
+257|, {pt} en partie
+258|. Journal tenu {notes} jour. ¦ . Journal tenu {notes} jours.
+259|{prom} sont passées de B à A. La prochaine fois, commencez un peu plus tôt.
+260|Où est passé votre temps
+261|Calendrier {tot} h
+262|{b} des {a} heures prévues cette semaine n'ont pas encore de rôle. Attribuez un rôle à chaque événement pour voir où est passé le temps
+263|Attribuer des rôles aux événements
+264|· sans rôle
+265|Rien de prévu pour {a}
+266|Il y a un mois jour pour jour
+267|Recharge terminée
+268|Votre recharge s'est terminée le {until}
+269|Les recharges s'achètent dans l'app
+270|{d}/{m}/{y}
+271|jusqu'au {a}
+272|Encore {a} jour ¦ Encore {a} jours
+273|Dernier jour
+274|Aux dates couvertes par une recharge
+275|Quand une recharge se termine
+276|Restaurer l'achat
+277|Conditions d'utilisation
+278|Politique de confidentialité
+279|Événement · {t}
+280|Regrouper par rôle
+281|{n} tâche sans rôle ¦ {n} tâches sans rôle
+282|{a}. Les regrouper ainsi ?
+283|Les regrouper ?
+284|Regrouper ainsi
+285|{n} rôles · {k} tâches
+286|· {e} événements
+287|ajouté
+288|Vers Notes
+289|Autorisez l'accès au calendrier dans les Réglages de l'iPhone
+290|Chargement impossible
+291|+ Rendez-vous
+292|Libre
+293|Remplir
+294|1 h
+295|2 h
+296|Tout
+297|à {a}
+298|Toute la journée
+299|Chevauchement
+300|Supprimer le rendez-vous
+301|Début
+302|Avec qui et quoi
+303|Rien de prévu
+304|Cette date est hors de votre recharge · Voir la recharge 1 an
+305|Dites ce que c'est
+306|Choisissez une heure
+307|La fin doit être après le début
+308|Rendez-vous supprimé
+309|Chargement des événements
+310|Calendrier déconnecté
+311|{n} événements · il y a {b} min
+312|Chargement
+313|Désactiver le calendrier de l'iPhone
+314|Utiliser le calendrier de l'iPhone
+315|{n} événement ¦ {n} événements
+316|Les calendriers Google, Outlook et iCloud arrivent tous
+317|Adresse iCal
+318|Google Agenda › Paramètres › Mes agendas › Intégrer l'agenda › Adresse secrète au format iCal
+319|Autorisez-le dans Réglages de l'iPhone › DUAL › Calendriers
+320|Voir la recharge
+321|Encore {n} jour ¦ Encore {n} jours
+322|La recharge se termine
+323|
+324|{n} jour ¦ {n} jours
+325|restants
+326|{a} libre
+327|Ajoutée à aujourd'hui
+328|Rendez-vous · ajouté aussi à votre calendrier
+329|Ajouté à {st}{b}
+330|Enregistré comme rendez-vous
+331|
+332|
+333|chevauche
+334|· les alertes sont désactivées (Menu › Alertes)
+335|{lead} min avant
+336|à l'heure
+337|alerte
+338|Heure retirée
+339|Préparer la semaine prochaine
+340|Ouvrir le calendrier
+341|Rendez-vous dans {left} min
+342|Rendez-vous maintenant
+343|avant le {due} ·
+344|Noter l'avancement
+345|Jusqu'où êtes-vous allé ?
+346|{nAll} événements demain
+347|· le premier
+348|Journée clôturée. Je reporte le reste à demain
+349|Journée clôturée
+350|Noté. Je reprends demain matin
+351|Hier
+352|{w} en partie
+353|Passée à demain
+354|Si vous avez le temps
+355|La prochaine fois
+356|Y a-t-il quelque chose que vous repoussez et que vous aimeriez faire ?
+357|Journée calme. Y a-t-il quelque chose que vous repoussez et que vous aimeriez faire ?
+358|Notez-le et il ira dans Plus tard
+359|Passée à aujourd'hui
+360|Je vous redemande dans une semaine
+361|Enregistrée dans D Plus tard
+362|{cnt} événements
+363|(rendez-vous
+364| (échéance {a}{b})
+365|{a} est libre. Et si vous faisiez « {a2} »{dw} ?
+366|Utiliser ce créneau
+367|avant le {d}
+368|Aujourd'hui :
+369|Aujourd'hui :
+370|Hier :
+371|Ensuite
+372|Prochaine échéance
+373|Agenda du jour
+374|{h} h
+375|{m} min
+376|D'abord : {b} à {t}.
+377|(en retard)
+378|{n} chose au programme aujourd'hui. ¦ {n} choses au programme aujourd'hui.
+379|{n} à rendre aujourd'hui
+380|{n} au programme aujourd'hui
+381|{done} sur {n} faites aujourd'hui
+382|{n} aujourd'hui. Cochez seulement ce que vous avez fini
+383|Je reporte le reste à demain
+384|Il ne reste que le journal en une ligne
+385|{pre}Une ligne sur votre journée ?
+386|{n} terminées cette semaine. Dix minutes pour faire le point ?
+387|Rendez-vous dans {lead} min
+388|Les alertes sont désactivées dans Réglages de l'iPhone › DUAL
+389|Alerte de test
+390|Si vous voyez ceci, les alertes du matin arriveront aussi
+391|Arrive dans 10 secondes. Fermez l'app et patientez
+392|Autorisez-le dans Réglages de l'iPhone › Notifications
+393|· soir {evening}
+394|· dimanche {sunday}
+395|Recevoir les alertes
+396|Même alertes désactivées, la note apparaît à cette heure-là
+397|Quand
+398|Alerte de rendez-vous
+399|il y a {m} min
+400|{m} min avant
+401|À l'heure du rendez-vous
+402|Alertes programmées
+403|Prochaine alerte {a} · {title} ({n} programmées)
+404|Le texte est toujours le même
+405|Ce soir :
+406|Demain matin :
+407|Marine
+408|Terracotta
+409|Crème
+410|Cuir
+411|Index latéral
+412|Marque-pages
+413|Onglets
+414|Barre du bas
+415|Ce qui vous passe par la tête, ce que vous voulez garder
+Une par ligne · commencez par A, B ou C pour la classer dans cette case
+416|S'il s'agit d'un gros chantier en plusieurs étapes,
+417|Découpe ça en étapes
+418|Enregistrée dans Notes
+419|{n} ajoutées
+420|placée
+421|fixée comme échéance
+422|Ajoutée aux Tâches
+423|Partager
+424|{n} photo jointe ¦ {n} photos jointes
+425|Une photo pour aujourd'hui
+426|Ajout de la photo
+427|Photo ajoutée
+428|Impossible de joindre la photo
+429|Je la mettrai tout en haut demain matin
+430|Votre première ligne d'hier
+431|Effacer la première ligne
+432|Déplacée vers Notes
+433|Noté sur la tâche · {a}
+434|Routines de la semaine
+435|Prochaine échéance
+436|Rien de rattaché pour l'instant
+437|Encore {after} étapes après celle-ci ·
+438|avant le {end}
+439|Le chemin
+440|Ligne
+441|Calendrier
+442|Afficher en ligne
+443|Afficher dans le calendrier
+444|Un projet plus ambitieux en tête ?
+445|Dites-moi en une ligne ce que vous voulez accomplir et je vous prépare un projet
+446|clos le {closedAt}
+447|Projets clos
+448|Écrivez en une ligne ce que vous voulez améliorer
+449|Connectez-vous et l'assistant rédigera le brouillon. Pour l'instant, écrivez-le vous-même
+450|Limite de brouillons atteinte pour aujourd'hui. Réessayez demain
+451|Pas de brouillon reçu. Vérifiez votre connexion ou écrivez-le vous-même
+452|Échéance de cette étape
+453|Plus aucune ligne. Refaites un brouillon ou écrivez-le vous-même
+454|, 1 routine
+455|Demande copiée
+456|Demande copiée. Connectez un assistant IA et il écrira le résultat directement dans l'agenda
+457|Demande copiée. Collez-la dans votre app d'IA
+458|Dites de quoi il s'agit
+459|Projet enregistré
+460|Clore ce projet ? Ses routines et tâches restent
+461|Supprimer ce projet ? Ses routines et tâches ne sont pas supprimées ; elles perdent juste l'étiquette du projet
+462|Enregistrée comme routine · {routine} fois par semaine
+463|Ajoutée en B · avant le {due}
+464|Brouillon · modifiable
+465|Objectif
+466|Étapes
+467|Date
+468|Routine
+469|Fois par semaine
+470|Tous les jours
+471|{n} fois par semaine
+472|Retirer la routine
+473|En acceptant, elles vont seulement dans Tâches. Passez-les vous-même à aujourd'hui
+474|Accepter tel quel
+475|Rédaction…
+476|Refaire un brouillon
+477|Annuler
+478|Une indication pour le nouveau brouillon (ex. routine deux fois par semaine)
+479|Que voulez-vous accomplir ?
+480|ex. l'anglais, assez pour faire une présentation en mars
+481|Pour quand (facultatif)
+482|Où vous en êtes (facultatif)
+483|ex. environ 30 minutes en semaine le soir
+484|L'assistant rédige le brouillon…
+485|Préparez-moi un brouillon
+486|En discuter avec mon assistant IA
+487|Je l'écris moi-même
+488|Quel est le projet ?
+489|ex. l'anglais
+490|L'objectif en une ligne
+491|Qu'est-ce qui aura changé une fois atteint ?
+492|Pour quand
+493|Comment
+494|Si vous avez une méthode en tête, notez-la ici. Facultatif
+495|Supprimer
+496|Enregistrer
+497|Ce projet n'existe pas
+498|Notez un objectif et l'assistant le lira
+499|Pas encore de routine
+500|Tâches de ce projet
+501|avant le {due}
+502|vers le {guess} ?
+503|Pour quand ?
+504|Pas encore de tâche
+505|Routines de ce projet
+506|2 fois par semaine
+507|3 fois par semaine
+508|4 fois par semaine
+509|5 fois par semaine
+510|Rouvrir
+511|Clore le projet
+512|Sans date
+513|Ce ven.
+514|Lun. prochain
+515|Maintenant {a}
+516|Pas encore décidé
+517|Mois précédent
+518|{b}/{y}
+519|Mois suivant
+520|Effacer la date
+521|Nom de la tâche
+522|Échéance {a}
+523|Fixer l'échéance
+524|Heure d'échéance
+525|Sans rôle
+526|Sans groupe
+527|Rôle
+528|Groupe
+529|Nom du groupe
+530|Regrouper
+531|＋ Nouveau groupe
+532|deux
+533|trois
+534|quatre
+535|cinq
+536|six
+537|sept
+538|huit
+539|Retirer cette ligne
+540|Ces {cnt} lignes semblent former une seule tâche
+541|Les points en pointillé n'ont pas encore de date.
+542|Non
+543|Nommez le groupe
+544|Écrivez en une ligne le gros chantier à découper
+545|Déplacée vers {a}
+546|Déplacée en B dans Tâches
+547|Pas de date, laissée telle quelle
+548|B a besoin d'une date de fin
+549|À rendre aujourd'hui
+550|Fait aujourd'hui ✓
+551|＋ Ajouter une tâche
+552|Ouvrir ›
+553|Pour quand ?
+554|· prochaine {due}
+555|Autres
+556|Un jour, peut-être
+557|Quelque chose d'important qui prend du temps
+558|sem.
