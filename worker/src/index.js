@@ -77,7 +77,7 @@ function applyItems(S, items, src) {
       const r = S.rocks.find(x => x.id === it.id); if (!r) return;
       if ('plan' in it) { const q = planRef(S, it.plan); if (q) r.plan = q; else delete r.plan; }
       ['title', 'role', 'due', 'routine', 'done', 'tomb'].forEach(k => { if (k in it) r[k] = it[k]; });
-      if ('title' in it || 'why' in it) { const st = shortTitle(r.title, it.why); r.title = st.title; if (st.why) r.why = st.why; }
+      if ('title' in it || 'why' in it) { const st = shortTitle(r.title, it.why); r.title = st.title; if (st.why) { if (st.why !== r.why) delete r.whyOff; r.why = st.why; } } // 메모가 새로 바뀌면 오늘 줄에 다시 펼친다
       if ('at' in it) { const a = String(it.at || '').replace(' ', 'T').slice(0, 16); if (/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(a)) { r.at = a; r.due = r.due || a.slice(0, 10); } else { delete r.at; delete r.atEnd; } }
       if ('end' in it) { const e = String(it.end || '').slice(-5); if (/^\d\d:\d\d$/.test(e) && r.at && e > r.at.slice(11, 16)) r.atEnd = e; else delete r.atEnd; }
       if ('bucket' in it) r.bucket = BUCKETS[String(it.bucket).toLowerCase()] || r.bucket;

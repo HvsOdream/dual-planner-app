@@ -78,6 +78,11 @@ async function ui(browser, label, ctxOpts) {
   await ev(() => { toTomorrow('a1'); finishRock('a2'); });
   C('내일로: 내일 칸으로 옮겨 적는다', await ev(() => (D.days[addDays(today(), 1)].picks || []).includes('a1') && !D.days[today()].picks.includes('a1')));
   await ev(() => eveNote('점검용 한 줄')); C('남은 일 없고 일기를 적으면 오늘 닫기가 떨어진다', await ev(() => !document.getElementById('eveNote') && dayOf(today()).note === '점검용 한 줄'));
+  // 오늘로 옮긴 일의 비서 메모: 오늘 줄에 펼친 채로 보이고, 사용자가 눌러야만 접힌다
+  await ev(() => { const r = rock('b1'); r.why = '심사위원 세 명, 분량 10쪽'; save(); pick('b1'); });
+  C('오늘로 옮긴 일의 비서 메모가 오늘 줄에 보인다', await ev(() => [...document.querySelectorAll('#today .why.wy1')].some(e => /심사위원/.test(e.textContent))));
+  await ev(() => whyHide('b1'));
+  C('메모를 누르면 접히고 줄을 펼치면 다시 보인다', await ev(() => { const a = ![...document.querySelectorAll('#today .why')].some(e => /심사위원/.test(e.textContent)); todayOpen = 'b1'; renderToday(); const b = [...document.querySelectorAll('#today .why')].some(e => /심사위원/.test(e.textContent)); todayOpen = null; unpick('b1'); return a && b; }));
 
   // 2-1. 알림을 누르고 들어오면 그 포스트잇이 맨 위에, 알림 문장 그대로
   await ev(() => { const ds = today(); dropNote('brief:' + ds); D.nlog = (D.nlog || []).filter(x => x.k !== 'brief:' + ds); D._sched = [{ k: 'brief:' + ds, label: '오늘 브리핑', text: '오늘 브리핑 · 점검용 알림 문장', tab: 'today', at: Date.now() - 60000 }]; go('week'); onNotifTap(2000); });
