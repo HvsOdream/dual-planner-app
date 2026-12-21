@@ -3,6 +3,13 @@
 버전은 루트 `VERSION` 한 곳에서 올린다. iOS 빌드 번호는 GitHub Actions 실행 번호라 자동으로 올라간다.
 빌드 전 규칙: `VERSION` 올리고 → 아래에 한 줄 적고 → Actions에서 iOS TestFlight 실행.
 
+## 1.0.9 예정 (스페인어 · 독일어 · 프랑스어) — VERSION은 빌드할 때 올린다
+- 스페인어·독일어·프랑스어 추가: 기기 언어가 es·de·fr이면 그 언어로 뜬다(`lang/es.js`·`de.js`·`fr.js`, 1,116개씩 초안 · 원어민 확인 전)
+- 날짜 읽기 `parseDueEu`: viernes · antes del 5/12 · mañana a las 15 / bis Freitag · 5.12. · morgen 15 Uhr / avant vendredi · le 5/12 · demain 15h. 표기는 5 dic · 5. Dez. · 5 déc.
+- 약관·개인정보처리방침 세 언어판(`legal/*.es|de|fr.html`)
+- 서버: Claude에 주는 안내·요약·잠금 문구 세 언어판, 로마자 글의 언어 가리기(`latinLang`)
+- 상점 글 es-ES·es-MX·de-DE·fr-FR, 다른 언어 설명의 언어 줄에 세 언어 추가. iOS 언어 목록에 es·de·fr
+
 ## 1.0.8 — 2026-12-21 심사 제출 (일본어 · 화면 다듬기)
 - 화면 다듬기(#29): 글자·대비·메뉴 아이콘·포스트잇·정렬. 머리띠에 표지마다 옅은 천 결(#30). 문의 메일 contact@contenthibi.com(#27)
 - 일본어 추가: 기기 언어가 일본어면 일본어로 뜬다(`lang/ja.js`, 1,116개 초안 · 원어민 확인 전). 용어는 手帳 · やること · リフィル · アシスタント · 付箋 · 予定
