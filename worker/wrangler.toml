@@ -39,3 +39,5 @@ APPLE_SERVICES_ID = "com.contenthibi.dualplanner.web" # 앱(콘텐츠 히비 팀
 ADMIN_EMAILS = "withsky0@gmail.com"
 # Google 캘린더 연결 뒤 돌아올 수 있는 주소(쉼표로 여럿). 비밀번호 GOOGLE_CLIENT_SECRET은 저장소 Secrets에서 넣는다
 GCAL_REDIRECTS = "https://app.contenthibi.com/"
+# ChatGPT 플러그인 등록 도메인 확인 토큰(OpenAI 포털 › Plugins › DUAL Planner › MCP › Domain verification). 비밀 아님
+OPENAI_APPS_CHALLENGE = "InDBrb_Gj3auXVqSWYE-fz00uYi562iMfQqetXDchK0"
