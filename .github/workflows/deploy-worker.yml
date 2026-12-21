@@ -12,6 +12,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+      PLAYINDEX_CF_TOKEN: ${{ secrets.PLAYINDEX_CF_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,3 +28,7 @@ jobs:
         if: ${{ env.GOOGLE_CLIENT_SECRET != '' }}
         working-directory: worker
         run: echo "$GOOGLE_CLIENT_SECRET" | npx -y wrangler@3 secret put GOOGLE_CLIENT_SECRET
+      - name: 플레이인덱스 읽기 전용 토큰 (있을 때만, 관리자 화면의 플레이인덱스 칸용)
+        if: ${{ env.PLAYINDEX_CF_TOKEN != '' }}
+        working-directory: worker
+        run: echo "$PLAYINDEX_CF_TOKEN" | npx -y wrangler@3 secret put PLAYINDEX_CF_TOKEN

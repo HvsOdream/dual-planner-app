@@ -2,6 +2,8 @@
 // 열쇠는 index.html의 한국어 원문 그대로다. 빠진 열쇠·남는 열쇠는 `node tools/i18n.js`가 알려 준다.
 // 값이 배열이면 [하나일 때, 여럿일 때]. {이름}은 그대로 둔다.
 window.DP_DICT = {
+  "메모 접기": "Hide note",
+  "메모를 접었어요. 줄을 누르면 다시 보여요": "Note hidden. Tap the row to see it again",
   "부터": "first",
   "약속": "Appointment",
   "기다리는 중 ·": "Waiting ·",
@@ -113,7 +115,6 @@ window.DP_DICT = {
   "남은 {n}개는 위 「오늘 닫기」에서 정리해요": "Sort the remaining {n} in “Close the day” above",
   "어제 남은 일 {carriedN}개를 오늘 칸으로 넘겨 뒀어요": "Carried {carriedN} unfinished from yesterday into today",
   "어느 칸에 적을지": "Which box",
-  "한꺼번에 추가하기": "Add several at once",
   "곧 마감": "Due soon",
   "할 일 ›": "To-do ›",
   "끝냄": "Done",
@@ -240,7 +241,6 @@ window.DP_DICT = {
   "예: 영업 과장, 프리랜서 디자이너": "e.g. sales manager, freelance designer",
   "고친 내용을 비서 학습에 쓰기": "Use my corrections to improve the assistant",
   "할 일 제목과 고친 역할이 이름 없이 저장돼요": "To-do titles and corrected roles are stored without your name",
-  "묘비": "Archive",
   "마감 임박": "Due soon",
   "쪼개기": "Split",
   "일주일 뒤로": "Push a week",
@@ -552,7 +552,6 @@ window.DP_DICT = {
   "B는 끝 날짜가 있어야 해요": "B needs an end date",
   "오늘까지": "Due today",
   "오늘 했음 ✓": "Done today ✓",
-  "＋ 할 일 추가": "＋ Add to-do",
   "펼치기 ›": "Open ›",
   "언제까지만?": "By when?",
   "· 다음 {due}": "· next {due}",
@@ -708,7 +707,7 @@ window.DP_DICT = {
   "역할 없는 할 일을 묶어 줘요": "Groups to-dos that have no role",
   "한 가지 일로 묶기": "Bundle into one plan",
   "흩어 적은 줄을 계획 한 장으로 묶자고 권해요": "Suggests bundling scattered lines into one plan",
-  "끝낸 일과 많이 한 역할": "What you finished and your busiest role",
+  "끝낸 일과 역할마다 몇 개": "What you finished, by role",
   "일정이 어느 역할에 쓰였는지": "Which roles your events went to",
   "그날 적은 한 줄 일기": "The line you wrote that day",
   "주간 리뷰": "Weekly review",
@@ -766,7 +765,6 @@ window.DP_DICT = {
   "로그인 없이 쓰기": "Use without signing in",
   "로그인하면 폰과 다른 기기에서 같은 플래너를 써요": "Sign in to use the same planner on your phone and other devices",
   "계속하면 {a}과 {b}에 동의하게 돼요": "By continuing you agree to the {a} and {b}",
-  ", 가장 많이 한 역할은 {top}({n})": ", busiest role {top} ({n})",
   "일정 {n}개, 첫 일정은 {t} {b}예요.": "{n} events today. First up: {b} at {t}.",
   "종일 일정: {a}.": "All day: {a}.",
   "오늘 마감: {a}.": "Due today: {a}.",
@@ -895,7 +893,7 @@ window.DP_DICT = {
   "외 {n}": "+{n} more",
   "사흘 안에 마감 {n}개": "{n} due within 3 days",
   "A로 올리기": "Move to A",
-  "더 가져올 것": "More to bring in",
+  "오늘 할 일 후보": "Candidates for today",
   "{n}개 더 보기": "Show {n} more",
   "다른 계정으로 로그인": "Sign in with another account",
   "지금 계정에서 나가고 다른 계정으로 로그인할까요? 지금 계정의 기록은 계정에 그대로 남아요.": "Leave this account and sign in with another? This account\u2019s records stay in the account.",
@@ -1117,5 +1115,6 @@ window.DP_DICT = {
   "오늘 할 것에 세 줄이 채워져요": "Today's list gets three lines",
   "정한 일은 마감과 함께 할 일에, 정한 내용은 달력에 한 줄로": "Decisions become to-dos with deadlines, plus a one-line note on the calendar",
   "다음 · {a}": "Next · {a}",
-  "외 {n}개": "+{n} more"
+  "외 {n}개": "+{n} more",
+  "다른 기기·Claude와 이어 쓰려면 로그인하세요": "Sign in to keep going on other devices and with Claude"
 };

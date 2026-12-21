@@ -113,9 +113,12 @@ function statsHtml(S) {
   const pc = x => x && x.base ? `${Math.round(x.n / x.base * 100)}% <span class="muted">${x.n}/${x.base}</span>` : '<span class="muted">–</span>';
   h += `<h2>나라별 · ${S.from.slice(5)}부터 설치</h2><div class="wrap"><table><tr><th>나라</th><th>설치</th><th>첫 소개 끝</th><th>쏟아 적기</th><th>로그인(가입)</th><th>다음 날</th><th>7일째</th><th>구매 단추</th><th>구매</th></tr>${(S.countries || []).map(c => `<tr><td>${CC[c.cc] || esc(c.cc)}</td><td class="n"><b>${c.n}</b></td><td>${pc(c.intro)}</td><td>${pc(c.dump)}</td><td>${pc(c.acct)}</td><td>${pc(c.d1)}</td><td>${pc(c.d7)}</td><td>${pc(c.buytap)}</td><td>${pc(c.buy)}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">아직 기록이 없어요</td></tr>'}</table></div>
     <div class="note">나라는 앱이 처음 기록을 보낼 때의 접속 위치예요(VPN이면 다르게 잡혀요). 12/16 전에 설치한 사람은 다음에 앱을 열 때 나라가 붙고, 그 전엔 「모름」이에요. 메타 광고 관리자의 설치 수와 이 표의 설치를 견주면 광고로 온 사람이 실제로 얼마나 쓰는지 볼 수 있어요.</div>`;
+  // 처음 연 버전별 첫 화면
+  h += `<h2>처음 연 버전별 첫 화면</h2><div class="wrap"><table><tr><th>처음 연 버전</th><th>설치</th><th>시작하기</th><th>입력 시작</th><th>첫 적기</th><th>할 일·로그인</th><th>로그인 권함</th><th>└ 로그인</th><th>└ 닫음</th><th>다음 날</th></tr>${(S.byVer || []).map(v => `<tr><td>${esc(v.v)}</td><td class="n"><b>${v.n}</b></td><td>${pc(v.go)}</td><td>${pc(v.type)}</td><td>${pc(v.dump)}</td><td>${pc(v.add)}</td><td>${pc(v.lask)}</td><td>${pc(v.lgo)}</td><td>${pc(v.lno)}</td><td>${pc(v.d1)}</td></tr>`).join('') || '<tr><td colspan="10" class="muted">아직 기록이 없어요</td></tr>'}</table></div>
+    <div class="note">「시작하기」「입력 시작」은 이 기록이 들어간 뒤(앱 1.0.9, 웹은 배포 날) 처음 연 사람만 세요(그 전은 –). 「할 일·로그인」은 할 일을 처음 넣었거나 로그인한 사람이에요.</div>`;
   // 주별 유지율
   const cell = c => c ? `<td class="c" style="background:rgba(169,80,58,${(c.n / c.base * .5).toFixed(2)})">${Math.round(c.n / c.base * 100)}%</td>` : '<td class="c muted">–</td>';
-  h += `<h2>설치한 주별 유지율</h2><div class="wrap"><table><tr><th>설치 주</th><th>인원</th><th>1일</th><th>3일</th><th>7일</th><th>14일</th><th>30일</th></tr>${S.cohorts.map(c => `<tr><td>${c.week.slice(5)} 주</td><td class="n">${c.n}</td>${c.r.map(cell).join('')}</tr>`).join('') || '<tr><td colspan="7" class="muted">아직 기록이 없어요</td></tr>'}</table></div>`;
+  h += `<h2>설치한 주별 유지율</h2><div class="wrap"><table><tr><th>설치 주</th><th>인원</th><th>1일</th><th>3일</th><th>7일</th><th>14일</th><th>30일</th></tr>${S.cohorts.map(c => `<tr><td>${c.week.slice(5)} 주</td><td class="n">${c.n}</td>${c.r.map(cell).join('')}</tr>`).join('') || '<tr><td colspan="10" class="muted">아직 기록이 없어요</td></tr>'}</table></div>`;
   // 남은 사람·떠난 사람
   const a = S.diff.stay, b = S.diff.left, v = (x, u) => x === null || x === undefined ? '–' : x + u;
   h += `<h2>7일째에 남은 사람 ${a.n} · 떠난 사람 ${b.n}</h2><div class="diff">
@@ -166,6 +169,27 @@ function boardHtml(S) {
       <td class="c">${yes(x.f.n)}</td><td class="c">${yes(x.f.c)}</td><td class="c">${yes(x.buy)}</td><td>${esc(x.ver)}</td><td>${esc(x.lang)}</td><td>${esc(x.cc)}</td></tr>`).join('') || '<tr><td colspan="16" class="muted">지난 14일에 쓴 사람이 아직 없어요</td></tr>'}
   </table></div><div class="note">「이어서」는 오늘(또는 어제)까지 하루도 안 빠지고 쓴 날 수예요. 로그인하지 않은 플래너는 열쇠 앞 여섯 글자로만 보여요. 플래너에 적은 내용은 여기로 오지 않아요.</div>`;
 }
+// 플레이인덱스(playindex.ai): 같은 화면에서 두 번째 서비스를 본다. 숫자는 서버가 Cloudflare에서 읽어 온다(토큰이 없으면 바로 가기만)
+const PI_LINKS = [['사이트', 'https://playindex.ai'], ['방문 지표(Pages)', 'https://dash.cloudflare.com/?to=/:account/workers-and-pages'], ['AI 봇(AI Crawl Control)', 'https://dash.cloudflare.com/?to=/:account/:zone/ai'], ['MCP 로그', 'https://dash.cloudflare.com/?to=/:account/workers-and-pages'], ['메일 전달', 'https://dash.cloudflare.com/?to=/:account/:zone/email/routing'], ['레포', 'https://github.com/HvsOdream/playindex'], ['배포 기록', 'https://github.com/HvsOdream/playindex/actions'], ['구글 서치콘솔', 'https://search.google.com/search-console'], ['네이버 서치어드바이저', 'https://searchadvisor.naver.com'], ['빙 웹마스터', 'https://www.bing.com/webmasters']];
+function playindexHtml(P) {
+  const links = `<div class="card" style="font-size:13px;line-height:2.2">${PI_LINKS.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener" class="tag" style="margin-right:6px;text-decoration:none;padding:3px 8px">${t} ↗</a>`).join('')}</div>`;
+  if (!P) return `<h2>플레이인덱스 · playindex.ai</h2>${links}<div class="note">숫자를 띄우려면 GitHub 저장소 Secrets에 PLAYINDEX_CF_TOKEN(읽기 전용 Cloudflare 토큰)을 넣고 deploy-worker를 한 번 돌리세요.</div>`;
+  const N = x => Number(x) || 0, D = P.days || [], t = D[D.length - 1] || { views: 0, uniq: 0 }, y = D[D.length - 2] || { views: 0, uniq: 0 };
+  const sum = (L, k) => L.reduce((a, x) => a + N(x[k]), 0), v7 = sum(D.slice(-7), 'views');
+  const M = P.mcpDays || [], today = new Date().toISOString().slice(0, 10), wk7 = new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10), m7 = sum(M.filter(x => String(x.day).slice(0, 10) >= wk7), 'n'), mt = sum(M.filter(x => String(x.day).slice(0, 10) === today), 'n');
+  const up = (a, b) => a === b ? '' : ` <small style="font-size:12px;font-weight:600;color:${a > b ? 'var(--check)' : 'var(--muted)'}">${a > b ? '▲' : '▼'}${Math.abs(a - b)}</small>`;
+  const chips = L => (L || []).map(([k, n]) => `<span class="tag" style="margin-right:4px">${esc(k)} · ${N(n)}</span>`).join('') || '<span class="muted">–</span>';
+  const rows = L => (L || []).map(x => [x.name, x.n]);
+  const max = Math.max(1, ...D.map(x => N(x.views)));
+  let h = `<h2>플레이인덱스 · playindex.ai</h2>${links}
+  <div class="kpis" style="margin-top:10px"><div class="kpi"><b>${N(t.views)}${up(N(t.views), N(y.views))}</b><span>오늘 페이지 조회 · 어제 ${N(y.views)}</span></div><div class="kpi"><b>${N(t.uniq)}</b><span>오늘 방문자(추정)</span></div>
+    <div class="kpi"><b>${v7}</b><span>7일 페이지 조회</span></div><div class="kpi"><b>${mt}</b><span>오늘 MCP 도구 호출</span></div><div class="kpi"><b>${m7}</b><span>7일 MCP 도구 호출</span></div>
+    <div class="kpi"><b>${sum((P.bots || []).map(([, n]) => ({ n })), 'n')}</b><span>24시간 AI 봇 요청</span></div></div>`;
+  if (D.length) h += `<div class="bars" style="margin-top:10px">${D.map((x, i) => `<i class="${N(x.views) ? '' : 'z'} ${i === D.length - 1 ? 'td' : ''}" style="height:${N(x.views) ? Math.max(6, N(x.views) / max * 100) : 2}%" title="${esc(x.day)} · 조회 ${N(x.views)} · 방문자 ${N(x.uniq)}"></i>`).join('')}</div><div class="axis"><span>${esc(D[0].day.slice(5))}</span><span>오늘</span></div>`;
+  h += `<div class="card" style="margin-top:10px;font-size:13px;line-height:2"><b>AI 봇(24시간)</b> ${chips(P.bots)}<br><b>AI에서 넘어온 방문(7일)</b> ${chips(P.refs)}<br><b>MCP 도구(7일)</b> ${chips(rows(P.mcpTools))}<br><b>MCP 클라이언트(7일)</b> ${chips(rows(P.mcpClients))}</div>`;
+  if (P.error || P.mcpError) h += `<div class="note err">일부를 못 읽었어요 · ${esc(P.error || '')} ${esc(P.mcpError || '')}</div>`;
+  return h;
+}
 let auto = false, autoT = 0;
 function setAuto(v) { auto = v; clearInterval(autoT); if (v) autoT = setInterval(load, 60000); load(); }
 function render(d) {
@@ -179,7 +203,7 @@ function render(d) {
   const days = [...Array(30)].map((_, i) => { const t = new Date(now - (29 - i) * 86400000); return t.toISOString().slice(0, 10); });
   const cnt = Object.fromEntries(days.map(x => [x, 0])); A.forEach(a => { const k = day(a.created); if (k in cnt) cnt[k]++; });
   const max = Math.max(1, ...Object.values(cnt));
-  let h = `${linksHtml()}${monitorHtml(d.stats)}${boardHtml(d.stats)}<h2>계정</h2><div class="kpis">
+  let h = `${linksHtml()}${monitorHtml(d.stats)}${playindexHtml(d.playindex)}${boardHtml(d.stats)}<h2>계정</h2><div class="kpis">
     <div class="kpi"><b>${A.length}</b><span>계정 · Apple ${apple} / Google ${A.length - apple}</span></div>
     <div class="kpi"><b>${newWeek}</b><span>이번 7일 가입</span></div>
     <div class="kpi"><b>${active7}</b><span>7일 안에 쓴 계정</span></div>
