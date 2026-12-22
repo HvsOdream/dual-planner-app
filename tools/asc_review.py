@@ -169,6 +169,7 @@ bj = api('GET', f'/v1/builds?filter[app]={APP}&filter[version]={BUILD}&filter[pr
 if not bj or bj[0]['attributes'].get('processingState') != 'VALID': print('빌드가 준비되지 않음', BUILD); sys.exit(1)
 draft = next((sid for sid, st in subs() if st == 'READY_FOR_REVIEW' and not api('GET', f'/v1/reviewSubmissions/{sid}/items?limit=5')['data']), None)  # 앞선 실패로 남은 빈 제출은 취소가 안 되니 그대로 이어 쓴다
 for sid, st in subs():
+    if sid != draft and not api('GET', f'/v1/reviewSubmissions/{sid}/items?limit=5&include=appStoreVersion').get('included'): print('앱 버전이 없는 제출(결제 상품 등)은 둠', st); continue
     if sid != draft and st in ('WAITING_FOR_REVIEW', 'READY_FOR_REVIEW', 'UNRESOLVED_ISSUES'): api('PATCH', f'/v1/reviewSubmissions/{sid}', {'data': {'type': 'reviewSubmissions', 'id': sid, 'attributes': {'canceled': True}}}); print('취소', st)
 for _ in range(40):
     if not [x for x in subs() if x[0] != draft]: break
