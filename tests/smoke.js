@@ -472,7 +472,7 @@ async function server() {
     const { DatabaseSync } = require('node:sqlite'), db = new DatabaseSync(':memory:');
     const sql = { exec: (q, ...a) => { if (!a.length && /^\s*CREATE/.test(q)) { db.exec(q); return { toArray: () => [] }; } const st = db.prepare(q); if (/^\s*SELECT/i.test(q)) { const rows = st.all(...a); return { toArray: () => rows }; } st.run(...a); return { toArray: () => [] }; } };
     const { StatsStore } = await import(pathToFileURL(path.join(ROOT, 'worker/src/index.js')).href), store = new StatsStore({ storage: { sql } });
-    let reads = 0; const qenv = { GOOGLE_CLIENT_ID: 'cid', ADMIN_EMAILS: 'boss@example.com', STATS: { idFromName: n => n, get: () => ({ fetch: (u, o) => store.fetch(new Request(u, o)) }) }, PLANNER: { get: async k => { reads++; return k === 'adm:smokesession_0123456789' ? 'boss@example.com' : null; } } };
+    let reads = 0; const qenv = { GOOGLE_CLIENT_ID: 'cid', ADMIN_EMAILS: 'boss@example.com', STATS: { idFromName: n => n, get: () => ({ fetch: (u, o) => store.fetch(new Request(u, o)) }) }, PLANNER: { get: async k => { reads++; return k === 'adm:smokesession_0123456789' ? 'boss@example.com' : k === 'u:in1' ? '{"rocks":[{"id":"r"}]}' : k === 'u:in2' ? '{"rocks":[{"id":"r","_deleted":1}]}' : null; } } };
     const kd = n => new Date(Date.now() + 9 * 36e5 + n * 864e5).toISOString().slice(0, 10), td = kd(0), yd = kd(-1);
     const e = (tok, first, day, x) => store.ev(Object.assign({ tok, first, day, s: {}, f: {} }, x));
     e('p1', yd, yd, { s: { dump: yd }, f: { a: 1 }, pay: [{ r: 'ok', price: '$14.99' }, { r: 'ok', price: '₩26,000' }, { r: 'ok', price: '₩26,000', code: 'code' }, { r: 'canceled', price: '$14.99' }] }); e('p1', yd, td); e('p2', yd, yd); e('p3', td, td);
@@ -481,8 +481,10 @@ async function server() {
     const a = await q({ spend: { day: yd, won: 1200 } }), [t0, t1] = a.d.days || [];
     C('빠른 관리자: 매출은 통화별로, 코드 사용·개발 기기는 뺀다', a.s === 200 && t0.paid === 2 && t0.sales['$'] === 14.99 && t0.sales['₩'] === 26000, t0);
     C('빠른 관리자: 광고비는 적은 날만, 다시 적으면 바뀐다', t0.spend === null && t1.spend === 1200 && (await q({ spend: { day: yd, won: 900 } })).d.days[1].spend === 900, t1);
-    C('빠른 관리자: 새 사람·쓴 사람·단계', t0.fresh === 1 && t0.active === 2 && t1.fresh === 2 && a.d.fresh === 3 && a.d.dump === 1 && a.d.agent === 1 && a.d.back.n === 1 && a.d.back.base === 2 && a.d.active7 === 3, a.d);
-    reads = 0; await q({}); C('빠른 관리자: 플래너를 읽지 않는다(출입증 한 번만)', reads === 1, reads);
+    C('빠른 관리자: 새 사람·쓴 사람·단계', t0.fresh === 1 && t0.active === 2 && t1.fresh === 2 && a.d.fresh === 3 && a.d.wrote === 1 && a.d.agent === 1 && a.d.back.n === 1 && a.d.back.base === 2 && a.d.active7 === 3, a.d);
+    reads = 0; await q({}); C('빠른 관리자: 물어볼 사람이 없으면 플래너를 읽지 않는다', reads === 1, reads);
+    e('in1', td, td, { acct: true, s: { intro: td } }); e('in2', td, td, { acct: true, s: { intro: td } }); e('in3', td, td, { acct: true, s: { intro: td }, lines: 2 }); e('out', td, td, { s: { intro: td } });
+    reads = 0; { const r = await q({}); C('빠른 관리자: 할 일 적음은 로그인만 한 사람을 빼고 센다', r.d.wrote === 4 && r.d.fresh === 7 && reads === 3 && !('ask' in r.d), [r.d.wrote, r.d.fresh, reads]); }
     C('빠른 관리자: 출입증이 없으면 막고, 틀린 광고비는 거른다', (await q({ session: 'wrongsession_0123456789' })).s === 401 && (await q({ spend: { day: yd, won: -1 } })).s === 400 && (await q({ spend: { day: 'x', won: 1 } })).s === 400);
   }
   { // Google 캘린더: 가짜 Google로 연결 → 일정 읽기 → 끊기
