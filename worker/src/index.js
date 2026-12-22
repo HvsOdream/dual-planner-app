@@ -29,6 +29,9 @@ const LOCKED = { ko: '한 달치 속지가 끝나 새로 적지 않았어요(아
 const empty = () => ({ v: 1, roles: [], rocks: [], days: {}, reviews: {}, seen: {}, vols: [], memos: [], plans: [], agent: null, _modified: '' });
 
 // ── 병합: rocks는 id별 u(수정시각) 최신, days/reviews는 키별 u 최신, roles는 최신 쪽, seen은 합집합 ──
+// 써 보기 시작일은 처음 것을 지킨다: 새 기기에서 로그인하면 그 기기의 갓 만든 설정(시작일뿐)이 더 새것이라, 계정의 시작일·테마·알림을 덮고 무료 한 달이 다시 시작되던 것(2026-12-22). 시계가 틀린 기기의 옛 날짜는 보지 않는다
+function mergeSettings(x, y) { x = x || {}; y = y || {}; const yNew = (y.u || '') >= (x.u || ''), n = yNew ? y : x, o = yNew ? x : y, blank = !Object.keys(n).some(k => !['trialFrom', 'useDays', 'u'].includes(k));
+  const out = blank ? Object.assign({}, o, n) : Object.assign({}, n), tf = [x.trialFrom, y.trialFrom].filter(d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) && d >= '2026-11-01').sort()[0]; if (tf) out.trialFrom = tf; return out; }
 function merge(a, b) {
   a = Object.assign(empty(), a || {}); b = Object.assign(empty(), b || {});
   const out = empty();
@@ -41,7 +44,7 @@ function merge(a, b) {
   const pm = new Map(); [...(a.plans || []), ...(b.plans || [])].forEach(v => { if (!v || !v.id) return; const q = pm.get(v.id); if (!q || (v.u || '') >= (q.u || '')) pm.set(v.id, v); }); out.plans = [...pm.values()];
   out.roles = ((b._modified || '') >= (a._modified || '') ? b : a).roles || [];
   out.seen = Object.assign({}, a.seen, b.seen);
-  out.settings = (((b.settings || {}).u || '') >= ((a.settings || {}).u || '') ? b.settings : a.settings) || {};
+  out.settings = mergeSettings(a.settings, b.settings);
   out.agent = [a.agent, b.agent].filter(Boolean).sort((x, y) => (x.at || '') < (y.at || '') ? -1 : 1).pop() || null;
   // 속지: 거래는 합치고(환불 표시는 한쪽이라도 있으면 남김) 날짜는 나중에 고친 쪽을 따른다
   if (a.sub || b.sub) { const x = a.sub || b.sub, y = b.sub || a.sub, m = new Map(); [...(x.tx || []), ...(y.tx || [])].forEach(t => { if (!t || !t.id) return; const p = m.get(t.id); m.set(t.id, p ? Object.assign({}, p, t, { rv: !!(p.rv || t.rv) }) : t); }); out.sub = Object.assign({}, (y.u || '') >= (x.u || '') ? y : x); if (m.size) out.sub.tx = [...m.values()]; }

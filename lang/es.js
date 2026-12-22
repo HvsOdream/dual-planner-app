@@ -958,7 +958,7 @@ window.DP_DICT = {
   "회색은 쓴 날, 노랑은 남은 날": "Gris: días usados · Amarillo: días restantes",
   "이 속지에 남은 것": "Tu recambio hasta hoy",
   "끝낸 일 {a} · 지킨 마감 {b} · 쓴 날 {c}": "Hechas: {a} · Vencimientos cumplidos: {b} · Días de uso: {c}",
-  "적어 둔 것은 모두 그대로 남아요. 지난 기록과 책장, 할 일과 메모, 내 AI 비서 연결과 기기 간 동기화도 계속 써요. 새 날짜의 장만 다음 속지를 끼우면 이어집니다. 마감 날짜는 속지 끝 뒤로도 적을 수 있어요": "Todo lo que escribiste se queda. Los registros anteriores y la estantería, las tareas y notas, la conexión con tu asistente de IA y la sincronización entre dispositivos siguen funcionando. Solo necesitas el próximo recambio para escribir en páginas con fechas nuevas. Los vencimientos se pueden poner incluso después del final del recambio.",
+  "적어 둔 것은 모두 그대로 남아요. 앱에서 지난 기록과 할 일, 메모를 계속 보고, 내 AI 비서도 읽을 수 있어요. 새로 적기와 웹은 다음 속지를 끼우면 이어집니다": "Todo lo que escribiste se queda. En la app puedes seguir viendo tus páginas anteriores, tareas y notas, y tu asistente de IA puede seguir leyéndolas. Para escribir cosas nuevas y usar la web, añade el próximo recambio",
   "의견 보내기": "Enviar comentarios",
   "저 같은 사람을 위해 만든 플래너입니다. 어떤 의견이든 남겨 주시면 하나씩 고쳐 가겠습니다.": "Hice esta agenda para gente como yo. Cuéntame lo que sea y lo iré arreglando poco a poco.",
   "안 되는 것 알리기": "Informar de un problema",

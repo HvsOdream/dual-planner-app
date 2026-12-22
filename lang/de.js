@@ -958,7 +958,7 @@ window.DP_DICT = {
   "회색은 쓴 날, 노랑은 남은 날": "Grau: genutzte Tage · Gelb: verbleibende Tage",
   "이 속지에 남은 것": "Bisher in dieser Einlage",
   "끝낸 일 {a} · 지킨 마감 {b} · 쓴 날 {c}": "Erledigt {a} · Fristen eingehalten {b} · Genutzte Tage {c}",
-  "적어 둔 것은 모두 그대로 남아요. 지난 기록과 책장, 할 일과 메모, 내 AI 비서 연결과 기기 간 동기화도 계속 써요. 새 날짜의 장만 다음 속지를 끼우면 이어집니다. 마감 날짜는 속지 끝 뒤로도 적을 수 있어요": "Alles, was du geschrieben hast, bleibt erhalten. Frühere Einträge, das Regal, Aufgaben und Notizen bleiben verfügbar, dein KI-Assistent bleibt verbunden und die Synchronisierung zwischen Geräten läuft weiter. Nur für neue datierte Seiten brauchst du die nächste Einlage. Fristen nach dem Ende der Einlage kannst du trotzdem setzen.",
+  "적어 둔 것은 모두 그대로 남아요. 앱에서 지난 기록과 할 일, 메모를 계속 보고, 내 AI 비서도 읽을 수 있어요. 새로 적기와 웹은 다음 속지를 끼우면 이어집니다": "Alles, was du geschrieben hast, bleibt erhalten. In der App kannst du frühere Seiten, Aufgaben und Notizen weiter ansehen, und dein KI-Assistent kann sie weiter lesen. Zum Weiterschreiben und für das Web brauchst du die nächste Einlage",
   "의견 보내기": "Feedback senden",
   "저 같은 사람을 위해 만든 플래너입니다. 어떤 의견이든 남겨 주시면 하나씩 고쳐 가겠습니다.": "Ich habe diesen Planer für Leute wie mich gebaut. Sag mir, was dir auffällt, und ich verbessere ihn Stück für Stück.",
   "안 되는 것 알리기": "Problem melden",

@@ -308,7 +308,7 @@ async function ui(browser, label, ctxOpts) {
   C('속지 밖: 새로 적으려 하면 속지 안내로 가고 아무것도 늘지 않는다', await ev(() => { const n = D.rocks.length; openWrite(); const noBox = !document.getElementById('wrBox'), t = (spread() ? rightTab : tab) === 'sub'; go('week'); return noBox && t && D.rocks.length === n; }));
   await ev(() => { D.plans.filter(p => !p._deleted).forEach(p => delete p.closedAt); openPlan('new'); });
   C('속지 밖: 새 계획도 속지 안내로 간다', await ev(() => (spread() ? rightTab : tab) === 'sub'));
-  C('속지 장: 1년 속지 한 가지, 날짜를 사는 설명, 구독이라는 말이 없다', await ev(() => { const t = document.getElementById('subP').textContent; return /1년치 속지 끼우기/.test(t) && /자동으로 다시 결제되지 않/.test(t) && /처음 한 달/.test(t) && /새 날짜의 장만 다음 속지를 끼우면 이어/.test(t) && !/구독|하루 한 장/.test(t) && document.querySelector('.cover').textContent.includes('속지'); }));
+  C('속지 장: 1년 속지 한 가지, 날짜를 사는 설명, 구독이라는 말이 없다', await ev(() => { const t = document.getElementById('subP').textContent; return /1년치 속지 끼우기/.test(t) && /자동으로 다시 결제되지 않/.test(t) && /처음 한 달/.test(t) && /새로 적기와 웹은 다음 속지를 끼우면 이어/.test(t) && !/구독|하루 한 장/.test(t) && document.querySelector('.cover').textContent.includes('속지'); }));
   await ev(() => { D.plans.forEach(p => p._deleted = true); D.preview = ''; D.settings = Object.assign({}, D.settings, { trialFrom: addDays(today(), -13) }); delete D.sub; go('week'); openPlan('new'); });
   C('써 보기 한 달: 마지막 날까지 다 쓰고, 다음 날부터 닫힌다. 속지를 사면 열두 달이 열린다', await ev(() => { const td = today(), te = trialEnd(), a = planView === 'new' && !!document.getElementById('plName') && te === addDays(addMonths(addDays(td, -13), 1), -1) && dgap(addDays(td, -13), te) >= 27 && trialLeft() === dgap(td, te) + 1 && !dayLocked(te) && dayLocked(addDays(te, 1)) && addMonths('2027-01-31', 1) === '2027-02-28'; D.sub = subRange(td); const r = D.sub.until, b = !dayLocked(addDays(td, 300)) && !dayLocked(r) && dayLocked(addDays(r, 1)) && dgap(td, r) >= 364; delete D.sub; D.settings.trialFrom = addDays(td, -40); const c = dayLocked(td) && !paid(); D.preview = 'free'; return a && b && c; }));
   C('속지 사기: 한 달치를 쓰는 중에 사면 끝난 다음 날부터 열두 달, 끝난 뒤에 사면 산 날부터. 환불된 것은 빠진다', await ev(() => { const td = today(); D.preview = ''; delete D.sub; D.settings = Object.assign({}, D.settings, { trialFrom: addDays(td, -5) }); const te = trialEnd();
@@ -332,6 +332,10 @@ async function ui(browser, label, ctxOpts) {
   await ev(() => { window._fake = { tx: [{ id: '777', d: addDays(today(), -2), rv: false }] }; return subRestore(); });
   C('구매 복원: 없으면 없다고, 있으면 다시 끼운다', none && await ev(() => /산 속지를 다시 끼웠어요/.test(document.getElementById('subP').textContent) && !!D.sub.until));
   C('속지 동기화: 두 기기의 거래를 합치고 환불 표시는 남는다', await ev(() => { const m = mergeState({ sub: { tx: [{ id: 'a', d: '2027-01-01' }], until: '2027-12-31', u: '1' } }, { sub: { tx: [{ id: 'a', d: '2027-01-01', rv: true }, { id: 'b', d: '2027-02-01' }], until: '2028-01-31', u: '2' } }).sub; return m.tx.length === 2 && m.tx.find(t => t.id === 'a').rv === true && m.until === '2028-01-31' && !('sub' in mergeState({}, {})); }));
+  C('속지: 다시 깔아 써 보기가 새로 시작돼도 산 속지는 산 날에서 한 달 넘게 밀리지 않는다', await ev(() => { const s0 = D.settings, d = addDays(today(), -300); D.settings = Object.assign({}, s0, { trialFrom: today() }); const c = subCalc([{ id: 'r1', d }]); D.settings = s0; return c.from === addMonths(d, 1) && c.until === subRange(addMonths(d, 1)).until; }));
+  C('속지 밖: 메모·메모에서 할 일로·오늘 칸 적기도 막히고, 켜 둔 채 날이 바뀌면 다시 그린다', await ev(() => { const s0 = D.settings, sub0 = D.sub, pv = D.preview, m0 = (D.memos || []).slice(), n0 = D.rocks.length; D.preview = ''; delete D.sub; D.settings = Object.assign({}, s0, { trialFrom: addDays(today(), -60) }); D.memos = m0.concat({ id: 'mlk', text: '잠긴 메모', at: '', u: '' }); go('memo');
+    const e = document.getElementById('memoIn'); if (e) e.value = '만료 뒤 메모'; addMemo(); memoToRock('mlk', 'light'); go('today'); const q = document.createElement('input'); q.id = 'quickIn'; q.value = '자정 뒤'; document.body.appendChild(q); addToday(); q.remove();
+    const ok = !!e && D.memos.length === m0.length + 1 && D.rocks.length === n0; go('today'); _drawnDay = '2000-01-01'; dayTurn(); const drawn = _drawnDay === today(); D.settings = s0; D.sub = sub0; D.preview = pv; D.memos = m0; save(); return ok && drawn; }));
   await pg.waitForTimeout(450); // 위젯 갱신(0.3초 뒤)이 가짜 기기에서 끝난 뒤에 되돌린다
   await ev(() => { nat = window._nat0; iap = window._iap0; delete D.sub; _subMsg = ''; D.settings.trialFrom = addDays(today(), -40); D.preview = 'free'; go('more'); });
   C('구독 안 한 화면에서도 탭이 열린다', (await ev(() => document.querySelector('#p-more .sheet').textContent.length)) > 10);
@@ -517,6 +521,11 @@ async function server() {
     C('속지: 한 달이 지나면 비서가 새로 적지 못하고 속지를 사라고 알린다', a2.result.isError === true && /속지/.test(a2.result.content[0].text) && n1 === n0, [n0, n1, JSON.stringify(a2).slice(0, 200)]);
     const r2 = await m3('planner_read', {}), up = await m3('planner_update', { items: [{ id: 'lk1', done: true }] });
     C('속지: 한 달이 지나도 읽기와 체크(고치기)는 된다', !r2.result.isError && !up.result.isError && (await j('state', 'GET')).rocks.find(r => r.id === 'lk1').done === true);
+    { const S0 = await j('state', 'GET'); await j('state', 'PUT', { settings: Object.assign({}, S0.settings, { theme: 'leather', u: new Date(Date.now() + 1500).toISOString() }) });
+      const S1 = await j('state', 'PUT', { settings: { trialFrom: ago(0), useDays: [ago(0)], u: new Date(Date.now() + 1800).toISOString() } });
+      C('속지: 새 기기에서 로그인해도 무료 한 달이 다시 시작되지 않고 계정 설정이 남는다', S1.settings.trialFrom === ago(40) && S1.settings.theme === 'leather', S1.settings);
+      const S2 = await j('state', 'PUT', { settings: { trialFrom: '2001-01-01', theme: 'x', u: new Date(Date.now() + 1900).toISOString() } });
+      C('속지: 시계가 틀린 기기의 옛 시작일은 따르지 않고, 새로 고른 설정은 따른다', S2.settings.trialFrom === ago(40) && S2.settings.theme === 'x', S2.settings); }
     const h = await w.fetch(new Request(u3('items'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ src: 'mcp', items: [{ text: '옛 길로 적기', kind: 'item' }] }) }), env);
     C('속지: 옛 적기 주소(/items)도 한 달 뒤엔 새로 적지 못한다', h.status === 402);
     await j('state', 'PUT', { sub: { until: ago(-300) }, _modified: new Date(Date.now() + 2000).toISOString() });
