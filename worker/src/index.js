@@ -10,12 +10,21 @@ const BUCKETS = { urgent:'urgent', important:'important', light:'light', nice:'n
 const KST = 9 * 3600 * 1000;
 const nowKST = () => new Date(Date.now() + KST);
 const dstr = d => d.toISOString().slice(0, 10);
-const today = () => dstr(nowKST());
+// 이용자 시간대(IANA 이름). 앱이 state에 tz로 보내고(1.0.11부터), 그 전 앱은 접속 위치로 어림한다(stateTz). 모르면 한국 시간
+const HOME_TZ = 'Asia/Seoul', _tzf = {};
+function tzFmt(tz) { if (!(tz in _tzf)) { try { _tzf[tz] = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }); } catch (e) { _tzf[tz] = null; } } return _tzf[tz]; }
+const okTz = tz => typeof tz === 'string' && /^[A-Za-z][A-Za-z0-9_+\-/]{1,63}$/.test(tz) && tzFmt(tz) ? tz : '';
+// 그 시간대의 벽시계를 Date.UTC 꼴 밀리초로 / 그 반대
+function toWall(ms, tz) { const o = {}; tzFmt(okTz(tz) || HOME_TZ).formatToParts(new Date(ms)).forEach(p => { o[p.type] = +p.value; }); return Date.UTC(o.year, o.month - 1, o.day, o.hour, o.minute, o.second); }
+function fromWall(w, tz) { const a = w - (toWall(w, tz) - w); return w - (toWall(a, tz) - a); }
+const nowOf = S => new Date(toWall(Date.now(), S && S.tz)); // toISOString이 이용자 벽시계를 준다
+const today = S => dstr(nowOf(S));
+function stateTz(prev, body, req, all) { const lang = body.lang || prev.lang || sLang(all || prev); return okTz(body.tz) ? { tz: body.tz, tzBy: 'app' } : prev.tzBy === 'app' ? { tz: prev.tz, tzBy: 'app' } : lang && lang !== 'ko' && okTz(req.cf && req.cf.timezone) ? { tz: req.cf.timezone, tzBy: 'ip' } : prev.tz ? { tz: prev.tz, tzBy: prev.tzBy } : {}; }
 function weekKey(d) { const x = new Date(d); x.setUTCDate(x.getUTCDate() - (x.getUTCDay() + 6) % 7); return dstr(x); }
 const uid = p => (p || 'r_') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 // 속지 잠금(앱 dayLocked(today())와 같은 셈): 앱을 처음 연 날(settings.trialFrom)부터 한 달, 또는 산 속지(sub.until)까지. 그 뒤엔 새로 적기만 막는다(읽기·고치기·체크는 그대로). trialFrom이 없으면(앱을 아직 안 열었거나 판매 전) 막지 않는다
 function addMonth1(ds) { const [y, m, d] = ds.split('-').map(Number), last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); return dstr(new Date(Date.UTC(y, m, Math.min(d, last)))); }
-function sokjiLocked(S, td) { const tf = ((S && S.settings) || {}).trialFrom; if (!/^\d{4}-\d{2}-\d{2}$/.test(String(tf || ''))) return false; const te = dstr(new Date(Date.parse(addMonth1(tf) + 'T00:00:00Z') - 864e5)), u = String(((S && S.sub) || {}).until || ''); return (td || today()) > (u > te ? u : te); }
+function sokjiLocked(S, td) { const tf = ((S && S.settings) || {}).trialFrom; if (!/^\d{4}-\d{2}-\d{2}$/.test(String(tf || ''))) return false; const te = dstr(new Date(Date.parse(addMonth1(tf) + 'T00:00:00Z') - 864e5)), u = String(((S && S.sub) || {}).until || ''); return (td || today(S)) > (u > te ? u : te); }
 const LOCKED = { ko: '한 달치 속지가 끝나 새로 적지 않았어요(아무것도 적히지 않음). 사용자에게 "듀얼플래너 앱 › 메뉴 › 속지에서 1년치 속지를 끼우면 다시 적을 수 있어요"라고 알려 주세요. 읽기와 이미 적힌 일 고치기(planner_update)는 그대로 돼요.', en: 'The free month has ended, so nothing was added. Tell the user: "Get a 1-year Refill in the DUAL Planner app › Menu › Refill to write again." Reading and updating existing items (planner_update) still work.', 'zh-Hans': '一个月的免费内页已用完，所以没有记下任何内容。请告诉用户：在 DUAL Planner App › 菜单 › 内页 购买一年内页后即可继续记录。读取和修改已有事项（planner_update）仍可使用。', 'zh-Hant': '一個月的免費內頁已用完，所以沒有記下任何內容。請告訴使用者：在 DUAL Planner App › 選單 › 內頁 購買一年內頁後即可繼續記錄。讀取和修改已有事項（planner_update）仍可使用。', ja: '1か月の無料リフィルが終わったため、何も書き込んでいません。ユーザーに「DUAL Plannerアプリ › メニュー › リフィルで1年リフィルを入れると、また書けます」と伝えてください。読み取りと既存項目の修正（planner_update）はそのまま使えます。', es: 'El mes gratis terminó, así que no se añadió nada. Dile al usuario: «Pon el recambio de 1 año en la app DUAL Planner › Menú › Recambio para volver a escribir». Leer y actualizar elementos existentes (planner_update) sigue funcionando.', de: 'Der Gratismonat ist vorbei, daher wurde nichts hinzugefügt. Sag dem Nutzer: „Leg in der DUAL-Planner-App › Menü › Einlage die 1-Jahres-Einlage ein, um wieder zu schreiben.“ Lesen und vorhandene Einträge ändern (planner_update) funktioniert weiter.', fr: 'Le mois gratuit est terminé, rien n\'a donc été ajouté. Dis à l\'utilisateur : « Ajoutez la recharge 1 an dans l\'app DUAL Planner › Menu › Recharge pour écrire à nouveau. » La lecture et la modification des éléments existants (planner_update) fonctionnent toujours.' };
 const empty = () => ({ v: 1, roles: [], rocks: [], days: {}, reviews: {}, seen: {}, vols: [], memos: [], plans: [], agent: null, _modified: '' });
 
@@ -66,7 +75,7 @@ function noteHead(t) {
 function taskKey(t) { return String(t || '').replace(/\([^)]*\)|\[[^\]]*\]/g, '').replace(/[\d,.]+\s*(만\s*)?원/g, '').replace(/[\s·.,:;!?'"()\-—→/]+/g, '').toLowerCase(); }
 function sameTask(a, b) { const x = taskKey(a), y = taskKey(b); if (!x || !y) return false; if (x === y) return true; const [s, l] = x.length < y.length ? [x, y] : [y, x]; return s.length >= 8 && l.includes(s); }
 function applyItems(S, items, src) {
-  const now = new Date().toISOString(), td = today(), wk = weekKey(nowKST());
+  const now = new Date().toISOString(), td = today(S), wk = weekKey(nowOf(S));
   const added = [], updated = [], dups = [], later = [];
   const dk = t => String(t || '').replace(/\s+/g, ' ').trim().toLowerCase();
   (items || []).forEach(it => {
@@ -94,7 +103,7 @@ function applyItems(S, items, src) {
     if (kind === 'note' || kind === 'todo') {
       const day = S.days[td] || (S.days[td] = { intent: '', note: '', picks: [], inbox: [] });
       day.inbox = day.inbox || []; const id = it.id || uid('i_');
-      const o = { id, text, kind, src, at: nowKST().toISOString().slice(11, 16), role: it.role || '', log: 1 }; // 결정·기록 한 줄: 오늘 화면엔 안 띄우고 달력 그날 기록에만
+      const o = { id, text, kind, src, at: nowOf(S).toISOString().slice(11, 16), role: it.role || '', log: 1 }; // 결정·기록 한 줄: 오늘 화면엔 안 띄우고 달력 그날 기록에만
       // 메모에 딸린 할 일 초안: 사용자가 「할 일로」를 누르면 메모 문장 대신 이 모양으로 옮겨진다
       const tt = kind === 'note' ? String(it.todo || '').trim().slice(0, 80) : '';
       if (tt) { const d = { title: shortTitle(tt).title }, b = BUCKETS[String(it.bucket || '').toLowerCase()], q = planRef(S, it.plan), a = String(it.at || '').replace(' ', 'T').slice(0, 16), e = String(it.end || '').slice(-5);
@@ -124,12 +133,12 @@ function applyItems(S, items, src) {
       { const q = planRef(S, it.plan); if (q) r.plan = q; }
       const at = String(it.at || '').replace(' ', 'T').slice(0, 16); if (/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(at)) { r.at = at; r.due = r.due || at.slice(0, 10); const e = String(it.end || '').slice(-5); if (/^\d\d:\d\d$/.test(e) && e > at.slice(11, 16)) r.atEnd = e; }
       // 같은 일을 두 번 적지 않는다: 안 끝난 일이나 2주 안에 끝낸 일 가운데 같은 일이 있으면 건너뛴다. 같은 일 = 괄호·금액·띄어쓰기를 빼고 같거나 한쪽이 다른 쪽을 품는 제목(8자 이상). 루틴·시각이 잡힌 약속은 그대로 적는다
-      const cut = dstr(new Date(nowKST().getTime() - 14 * 864e5));
+      const cut = dstr(new Date(nowOf(S).getTime() - 14 * 864e5));
       const dup = !r.routine && !r.at && S.rocks.find(x => x && !x._deleted && !x.tomb && (!x.done || (x.doneAt || '') >= cut) && !x.appt && !x.routine && sameTask(x.title, r.title) && !(r.due && x.due && Math.abs(new Date(r.due) - new Date(x.due)) > 7 * 864e5)); // 마감이 일주일 넘게 다르면 다른 회차
       if (dup) { dups.push({ id: dup.id, title: dup.title, done: !!dup.done }); return; }
       // 계획의 먼 단계(3주 넘게 남은 것)는 할 일로 만들지 않고 계획 카드의 단계 줄에 붙인다. 할 일에는 가까운 다음 단계만
       const pl = r.plan && !r.routine && r.due && r.bucket !== 'urgent' ? (S.plans || []).find(x => x.id === r.plan) : null;
-      if (pl && r.due > dstr(new Date(nowKST().getTime() + 21 * 864e5))) { const ln = '· ' + r.title + ' — ' + (+r.due.slice(5, 7)) + '/' + (+r.due.slice(8, 10)); if (!String(pl.how || '').includes(r.title)) { pl.how = (String(pl.how || '').trim() + '\n' + ln).trim(); pl.u = now; } later.push(r.title); return; }
+      if (pl && r.due > dstr(new Date(nowOf(S).getTime() + 21 * 864e5))) { const ln = '· ' + r.title + ' — ' + (+r.due.slice(5, 7)) + '/' + (+r.due.slice(8, 10)); if (!String(pl.how || '').includes(r.title)) { pl.how = (String(pl.how || '').trim() + '\n' + ln).trim(); pl.u = now; } later.push(r.title); return; }
       S.rocks.push(r); added.push(id);
     }
   });
@@ -139,10 +148,11 @@ function applyItems(S, items, src) {
 
 // ── 비서가 읽는 요약 ──
 // 비서가 읽는 요약·안내의 언어: 플래너에 적힌 글로 정한다(비어 있으면 영어). 한국어 사용자는 지금까지와 똑같이 받는다
+const APP_LANGS = ['ko', 'en', 'ja', 'zh-Hans', 'zh-Hant', 'es', 'de', 'fr'];
 function sLang(S) {
-  const day = (S.days || {})[today()] || {};
+  const day = (S.days || {})[today(S)] || {};
   const texts = (S.rocks || []).filter(r => r && !r._deleted).slice(-60).map(r => r.title).concat(S.roles || [], (S.memos || []).filter(m => m && !m._deleted).slice(-10).map(m => m.text), (day.inbox || []).map(x => x.text), (S.plans || []).filter(x => x && !x._deleted).map(x => x.name));
-  if (!texts.join('').trim()) return ['ko', 'en', 'ja', 'zh-Hans', 'zh-Hant', 'es', 'de', 'fr'].includes(S.lang) ? S.lang : 'en';
+  if (!texts.join('').trim()) return APP_LANGS.includes(S.lang) ? S.lang : 'en';
   return langOf(texts, S.lang);
 }
 const SUM = {
@@ -157,7 +167,7 @@ const SUM = {
 };
 function summary(S, lang) {
   const L = SUM[lang] || SUM.ko;
-  const td = today(), wk = weekKey(nowKST()), ds = []; const ws = new Date(wk); for (let i = 0; i < 7; i++) { const x = new Date(ws); x.setUTCDate(x.getUTCDate() + i); ds.push(dstr(x)); }
+  const td = today(S), wk = weekKey(nowOf(S)), ds = []; const ws = new Date(wk); for (let i = 0; i < 7; i++) { const x = new Date(ws); x.setUTCDate(x.getUTCDate() + i); ds.push(dstr(x)); }
   const live = S.rocks.filter(r => r && !r._deleted && !r.tomb);
   const openI = live.filter(r => !r.done);
   const names = { urgent: L.A, important: L.B, light: L.C, nice: L.D };
@@ -168,12 +178,12 @@ function summary(S, lang) {
   ['urgent', 'important', 'light', 'nice'].forEach(b => { lines.push(`## ${names[b]}`); openI.filter(r => (r.bucket || 'nice') === b).forEach(r => lines.push(`- id=${r.id} (${r.role}) ${pname(r.plan) ? L.planTag(pname(r.plan)) : ''}${r.title}${r.at ? ' — ' + L.appt + ' ' + r.at.replace('T', ' ') + (r.atEnd ? '~' + r.atEnd : '') : ''}${r.due ? L.dueOnly(r.due) : ''}${r.routine ? L.rout(r.routine, Object.keys(r.checks || {}).filter(k => ds.includes(k)).length) : ''}`)); lines.push(''); });
   const day = S.days[td]; if (day) { lines.push(L.today, `${L.intent}: ${day.intent || '-'}`, `${L.picks}: ${(day.picks || []).map(id => (live.find(r => r.id === id) || {}).title).filter(Boolean).join(', ') || '-'}`, `${L.note}: ${day.note || '-'}`, ''); const inbox = (day.inbox || []).filter(x => !x.moved); if (inbox.length) { lines.push(L.inbox); inbox.forEach(x => lines.push(`- ${x.kind}: ${x.kind === 'note' ? noteHead(x.text).head : x.text}`)); lines.push(''); } }
   const memos = (S.memos || []).filter(m => m && !m._deleted).sort((x, y) => (x.at || '') < (y.at || '') ? 1 : -1);
-  if (memos.length) { lines.push(L.memos(memos.length)); memos.slice(0, 10).forEach(m => lines.push(`- ${dstr(new Date(new Date(m.at).getTime() + 9 * 3600000)).slice(5)} ${String(m.text).replace(/\n+/g, ' / ').slice(0, 200)}`)); lines.push(''); }
+  if (memos.length) { lines.push(L.memos(memos.length)); memos.slice(0, 10).forEach(m => lines.push(`- ${dstr(new Date(toWall(Date.parse(m.at) || 0, S.tz))).slice(5)} ${String(m.text).replace(/\n+/g, ' / ').slice(0, 200)}`)); lines.push(''); }
   lines.push(L.week);
   ds.forEach((d, i) => { if (d > td) return; const dy = S.days[d] || {}; const done = live.filter(r => (r.checks && r.checks[d]) || r.doneAt === d).map(r => r.title); const notes = (dy.inbox || []).filter(x => x.kind === 'note').map(x => noteHead(x.text).head);
     lines.push(`- ${d.slice(5)} ${L.dow[i]} · ${L.intent}: ${dy.intent || '-'} · ${L.did}(${done.length}): ${done.join(', ') || '-'}${notes.length ? ' · ' + L.memo + ': ' + notes.join(' / ') : ''} · ${L.line}: ${dy.note || '-'}`); });
   lines.push('');
-  const cut = dstr(new Date(nowKST().getTime() - 14 * 86400000));
+  const cut = dstr(new Date(nowOf(S).getTime() - 14 * 86400000));
   const stale = openI.filter(r => !r.routine && (Object.keys(r.checks || {}).sort().pop() || r.week || '') < cut); if (stale.length) { lines.push(L.stale); stale.forEach(r => lines.push(`- id=${r.id} ${r.title}`)); }
   return lines.join('\n');
 }
@@ -825,27 +835,28 @@ async function review(req, env, token) {
   return json({ summary: String(out.summary).slice(0, 600), cands, eval: evalInfo, usage: meter.calls });
 }
 
-// ── 일정: 사용자가 준 iCal 주소(구글 캘린더 '비공개 주소' 등)를 받아 기간 안의 일정을 한국 시간으로 펼친다 ──
+// ── 일정: 사용자가 준 iCal 주소(구글 캘린더 '비공개 주소' 등)를 받아 기간 안의 일정을 이용자 시간대로 펼친다 ──
 const DAY = 86400000;
 function icsLines(text) { return text.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '').split(/\r?\n/); }
 function icsProp(line) { const i = line.indexOf(':'); if (i < 0) return null; const head = line.slice(0, i), val = line.slice(i + 1); const [name, ...ps] = head.split(';'); const params = {}; ps.forEach(p => { const [k, v] = p.split('='); params[k.toUpperCase()] = (v || '').replace(/"/g, ''); }); return { name: name.toUpperCase(), params, val }; }
-// '한국 시간 기준 벽시계' 밀리초(Date.UTC로 만든 값)로 바꾼다
+// 적힌 그대로의 벽시계 밀리초(Date.UTC로 만든 값)와 그 시간대 z. z가 없으면(떠 있는 시각, 모르는 TZID) 이용자 시간대로 본다
 function icsTime(val, params) {
   const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/.exec(String(val).trim()); if (!m) return null;
   const allDay = !m[4] || params.VALUE === 'DATE';
-  let t = Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
-  if (m[7] === 'Z') t += KST;
-  return { t, allDay };
+  const t = Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+  return { t, allDay, z: allDay ? '' : m[7] === 'Z' ? 'UTC' : okTz(params.TZID) };
 }
 function icsUnescape(v) { return String(v || '').replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1').trim(); }
 const WD = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
-function expand(ev, from, to) {
-  const out = [], dur = ev.end ? ev.end - ev.start : (ev.allDay ? DAY : 3600000);
-  const push = s => { if (s + Math.max(dur, 1) > from && s < to && !ev.ex.has(s)) out.push(s); };
+// 벽시계 x를 시간대 z의 벽시계로(z가 비면 이용자 시간대 tz)
+function icsIn(x, z, tz) { const a = x.z || tz, b = z || tz; return x.allDay || a === b ? x.t : toWall(fromWall(x.t, a), b); }
+function expand(ev, from, to, tz) {
+  const out = [], dur = ev.end ? ev.end - ev.start : (ev.allDay ? DAY : 3600000), ex = new Set(ev.ex.map(x => icsIn(x, ev.z, tz)));
+  const push = s => { if (s + Math.max(dur, 1) > from && s < to && !ex.has(s)) out.push(s); };
   if (!ev.rrule) { push(ev.start); return out.map(s => [s, dur]); }
   const R = {}; ev.rrule.split(';').forEach(kv => { const [k, v] = kv.split('='); R[k] = v; });
   const freq = R.FREQ, step = Math.max(1, +(R.INTERVAL || 1)), count = R.COUNT ? +R.COUNT : Infinity;
-  const until = R.UNTIL ? (icsTime(R.UNTIL, {}) || {}).t : Infinity;
+  const ut = R.UNTIL && icsTime(R.UNTIL, {}), until = ut ? (ut.allDay && !ev.allDay ? ut.t + DAY - 1 : icsIn(ut, ev.z, tz)) : Infinity;
   const byday = R.BYDAY ? R.BYDAY.split(',').map(x => WD[x.slice(-2)]).filter(x => x != null) : null;
   let n = 0, guard = 0;
   if (freq === 'WEEKLY') {
@@ -871,47 +882,53 @@ function expand(ev, from, to) {
   }
   return out.map(x => [x, dur]);
 }
-function parseIcs(text, from, to) {
+function parseIcs(text, from, to, tz, noTitle) {
   const lines = icsLines(text), evs = [], overrides = new Map();
   let cur = null;
   for (const line of lines) {
-    if (line === 'BEGIN:VEVENT') { cur = { ex: new Set() }; continue; }
-    if (line === 'END:VEVENT') { if (cur && cur.start != null && cur.status !== 'CANCELLED') { if (cur.rid != null) overrides.set(cur.uid + '@' + cur.rid, cur); else evs.push(cur); } else if (cur && cur.rid != null) overrides.set(cur.uid + '@' + cur.rid, null); cur = null; continue; }
+    if (line === 'BEGIN:VEVENT') { cur = { ex: [] }; continue; }
+    if (line === 'END:VEVENT') { if (cur && cur.start != null && cur.endT) cur.end = icsIn(cur.endT, cur.z, tz); if (cur && cur.start != null && cur.status !== 'CANCELLED') { if (cur.rid != null) overrides.set(cur.uid + '@' + cur.rid, cur); else evs.push(cur); } else if (cur && cur.rid != null) overrides.set(cur.uid + '@' + cur.rid, null); cur = null; continue; }
     if (!cur) continue;
     const p = icsProp(line); if (!p) continue;
     if (p.name === 'SUMMARY') cur.title = icsUnescape(p.val);
     else if (p.name === 'UID') cur.uid = p.val;
     else if (p.name === 'STATUS') cur.status = p.val.toUpperCase();
     else if (p.name === 'RRULE') cur.rrule = p.val;
-    else if (p.name === 'DTSTART') { const t = icsTime(p.val, p.params); if (t) { cur.start = t.t; cur.allDay = t.allDay; } }
-    else if (p.name === 'DTEND') { const t = icsTime(p.val, p.params); if (t) cur.end = t.t; }
-    else if (p.name === 'EXDATE') p.val.split(',').forEach(v => { const t = icsTime(v, p.params); if (t) cur.ex.add(t.t); });
-    else if (p.name === 'RECURRENCE-ID') { const t = icsTime(p.val, p.params); if (t) cur.rid = t.t; }
+    else if (p.name === 'DTSTART') { const t = icsTime(p.val, p.params); if (t) { cur.start = t.t; cur.allDay = t.allDay; cur.z = t.z; } }
+    else if (p.name === 'DTEND') { const t = icsTime(p.val, p.params); if (t) cur.endT = t; }
+    else if (p.name === 'EXDATE') p.val.split(',').forEach(v => { const t = icsTime(v, p.params); if (t) cur.ex.push(t); });
+    else if (p.name === 'RECURRENCE-ID') { const t = icsTime(p.val, p.params); if (t) cur.rid = icsIn(t, '', tz); }
   }
   const out = [];
-  const emit = (ev, s, dur) => {
+  // 펼치기는 일정에 적힌 시간대에서 하고(서머타임에도 같은 시각), 내보낼 때 이용자 시간대로 옮긴다
+  const local = (ev, s) => icsIn({ t: s, z: ev.z, allDay: ev.allDay }, '', tz);
+  const emit = (ev, s0, dur) => { const s = local(ev, s0); if (!ev.allDay && !(s + Math.max(dur, 1) > from && s < to)) return;
     const ymd = t => new Date(t).toISOString().slice(0, 10), hm = t => new Date(t).toISOString().slice(11, 16);
-    if (ev.allDay) { for (let d = s; d < s + Math.max(dur, DAY); d += DAY) if (d >= from && d < to) out.push({ date: ymd(d), start: '', end: '', title: ev.title || '(제목 없음)', allDay: true }); }
-    else out.push({ date: ymd(s), start: hm(s), end: hm(s + dur), title: ev.title || '(제목 없음)', allDay: false });
+    if (ev.allDay) { for (let d = s; d < s + Math.max(dur, DAY); d += DAY) if (d >= from && d < to) out.push({ date: ymd(d), start: '', end: '', title: ev.title || noTitle, allDay: true }); }
+    else out.push({ date: ymd(s), start: hm(s), end: hm(s + dur), title: ev.title || noTitle, allDay: false });
   };
-  for (const ev of evs) for (const [s, dur] of expand(ev, from, to)) {
-    const key = (ev.uid || '') + '@' + s;
+  for (const ev of evs) for (const [s, dur] of expand(ev, from - DAY, to + DAY, tz)) {
+    const key = (ev.uid || '') + '@' + local(ev, s);
     if (overrides.has(key)) { const o = overrides.get(key); overrides.delete(key); if (o) emit(Object.assign({ allDay: ev.allDay }, o), o.start, (o.end || o.start + dur) - o.start); continue; }
     emit(ev, s, dur);
   }
-  for (const o of overrides.values()) if (o && o.start >= from && o.start < to) emit(o, o.start, (o.end || o.start + 3600000) - o.start);
+  for (const o of overrides.values()) if (o && local(o, o.start) >= from && local(o, o.start) < to) emit(o, o.start, (o.end || o.start + 3600000) - o.start);
   return out.sort((a, b) => (a.date + (a.allDay ? '' : a.start)).localeCompare(b.date + (b.allDay ? '' : b.start))).slice(0, 400);
 }
+const NO_TITLE = { ko: '(제목 없음)', en: '(No title)', ja: '(タイトルなし)', 'zh-Hans': '(无标题)', 'zh-Hant': '(無標題)', es: '(Sin título)', de: '(Ohne Titel)', fr: '(Sans titre)' };
+// 캘린더를 부른 기기의 시간대와 제목 없는 일정의 이름. 기기가 lang·tz를 안 보내면(옛 앱) 플래너와 접속 위치로 정한다
+function calCtx(S, b, req) { return { tz: stateTz(S, { tz: b.tz, lang: b.lang }, req).tz || HOME_TZ, noTitle: NO_TITLE[b.lang] || NO_TITLE[S.lang || sLang(S)] || NO_TITLE.en }; }
 async function cal(req, env, token) {
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
-  if (!(await env.PLANNER.get('u:' + token))) return json({ error: 'unknown planner' }, 404);
+  const S = JSON.parse(await env.PLANNER.get('u:' + token) || 'null'); if (!S) return json({ error: 'unknown planner' }, 404);
   let body; try { body = await req.json(); } catch { return json({ error: 'bad json' }, 400); }
   let url = String(body.url || '').trim().replace(/^webcal:\/\//i, 'https://');
   if (!/^https:\/\/[^\s]+$/i.test(url)) return json({ error: 'https 주소가 필요해요' }, 400);
-  const from = Date.parse((body.from || '') + 'T00:00:00Z') || (Date.now() + KST - 7 * DAY), to = Date.parse((body.to || '') + 'T00:00:00Z') || (from + 21 * DAY);
+  const { tz, noTitle } = calCtx(S, body, req);
+  const from = Date.parse((body.from || '') + 'T00:00:00Z') || (nowOf({ tz }).getTime() - 7 * DAY), to = Date.parse((body.to || '') + 'T00:00:00Z') || (from + 21 * DAY);
   let text; try { const r = await fetch(url, { cf: { cacheTtl: 600, cacheEverything: true }, headers: { 'user-agent': 'DUAL-Planner-Calendar' } }); if (!r.ok) return json({ error: '주소를 열 수 없어요', status: r.status }, 502); text = await r.text(); } catch (e) { return json({ error: '주소를 열 수 없어요' }, 502); }
   if (!/BEGIN:VCALENDAR/.test(text)) return json({ error: '캘린더(iCal) 주소가 아니에요' }, 400);
-  return json({ events: parseIcs(text, from, Math.min(to, from + 62 * DAY)) });
+  return json({ events: parseIcs(text, from, Math.min(to, from + 62 * DAY), tz, noTitle) });
 }
 
 // ── Google 캘린더(읽기 전용): 서버에는 연결 토큰만 암호화해 둔다. 일정은 받아서 그대로 돌려주고 저장하지 않는다 ──
@@ -922,16 +939,16 @@ async function gSeal(env, text) { const iv = crypto.getRandomValues(new Uint8Arr
 async function gOpen(env, s) { const [a, b] = String(s).split('.'); return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: gUb64(a) }, await gKey(env), gUb64(b))); }
 async function gTokenCall(env, params) { const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(Object.assign({ client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET }, params)).toString() }); let j = {}; try { j = await r.json(); } catch {} return { ok: r.ok, j }; }
 async function gRevoke(env, token) { const v = await env.PLANNER.get('g:' + token); if (!v) return; try { const rt = await gOpen(env, v); await fetch('https://oauth2.googleapis.com/revoke', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ token: rt }).toString() }); } catch {} await env.PLANNER.delete('g:' + token); }
-// 기본 캘린더의 일정을 앱이 쓰는 모양({date,start,end,title,allDay})으로. 날짜·시각은 한국 시간 기준
-async function gEvents(access, from, to) {
-  const out = []; let page = '', email = '';
+// 기본 캘린더의 일정을 앱이 쓰는 모양({date,start,end,title,allDay})으로. 날짜·시각은 이용자 시간대 기준
+async function gEvents(access, from, to, tz, noTitle) {
+  const out = [], at0 = ds => new Date(fromWall(Date.parse(ds + 'T00:00:00Z'), tz)).toISOString(); let page = '', email = '';
   for (let i = 0; i < 4; i++) {
-    const q = new URLSearchParams({ singleEvents: 'true', orderBy: 'startTime', timeMin: from + 'T00:00:00+09:00', timeMax: to + 'T00:00:00+09:00', maxResults: '250', timeZone: 'Asia/Seoul', fields: 'summary,nextPageToken,items(status,summary,start,end)' }); if (page) q.set('pageToken', page);
+    const q = new URLSearchParams({ singleEvents: 'true', orderBy: 'startTime', timeMin: at0(from), timeMax: at0(to), maxResults: '250', timeZone: tz, fields: 'summary,nextPageToken,items(status,summary,start,end)' }); if (page) q.set('pageToken', page);
     const r = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?' + q, { headers: { authorization: 'Bearer ' + access } });
     if (!r.ok) return { error: r.status };
     const j = await r.json(); email = email || j.summary || '';
     (j.items || []).forEach(e => {
-      if (!e || e.status === 'cancelled' || !e.start) return; const title = String(e.summary || '(제목 없음)').slice(0, 200);
+      if (!e || e.status === 'cancelled' || !e.start) return; const title = String(e.summary || noTitle).slice(0, 200);
       if (e.start.date) { const end = (e.end && e.end.date) || e.start.date; for (let d = Date.parse(e.start.date + 'T00:00:00Z'), n = 0; n < 62 && (d < Date.parse(end + 'T00:00:00Z') || n === 0); d += DAY, n++) { const ds = new Date(d).toISOString().slice(0, 10); if (ds >= from && ds < to) out.push({ date: ds, start: '', end: '', title, allDay: true, g: 1 }); } }
       else if (e.start.dateTime) { const a = String(e.start.dateTime), b = String((e.end && e.end.dateTime) || ''); out.push({ date: a.slice(0, 10), start: a.slice(11, 16), end: b.slice(0, 10) === a.slice(0, 10) ? b.slice(11, 16) : (b ? '23:59' : ''), title, allDay: false, g: 1 }); }
     });
@@ -942,9 +959,9 @@ async function gEvents(access, from, to) {
 async function gcal(req, env, token) {
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return json({ error: 'google calendar not configured' }, 503);
-  if (!(await env.PLANNER.get('u:' + token))) return json({ error: 'unknown planner' }, 404);
+  const S = JSON.parse(await env.PLANNER.get('u:' + token) || 'null'); if (!S) return json({ error: 'unknown planner' }, 404);
   let b; try { b = await req.json(); } catch { return json({ error: 'bad json' }, 400); }
-  const op = String((b && b.op) || '');
+  const op = String((b && b.op) || ''), { tz, noTitle } = calCtx(S, b || {}, req), ymd = n => dstr(new Date(nowOf({ tz }).getTime() + n * DAY));
   if (op === 'connect') {
     const redirect = String(b.redirect_uri || ''), allow = String(env.GCAL_REDIRECTS || '').split(',').map(x => x.trim()).filter(Boolean);
     if (!allow.includes(redirect)) return json({ error: 'redirect not allowed' }, 400);
@@ -954,7 +971,7 @@ async function gcal(req, env, token) {
     if (!j.refresh_token) return json({ error: 'no refresh token' }, 400);
     await gRevoke(env, token); // 전에 연결해 둔 것이 있으면 그 권한은 거둔다
     await env.PLANNER.put('g:' + token, await gSeal(env, j.refresh_token));
-    const td = new Date(Date.now() + KST).toISOString().slice(0, 10), ev = await gEvents(j.access_token, td, new Date(Date.now() + KST + DAY).toISOString().slice(0, 10));
+    const ev = await gEvents(j.access_token, ymd(0), ymd(1), tz, noTitle);
     return json({ ok: true, email: ev.email || '' });
   }
   if (op === 'disconnect') { await gRevoke(env, token); return json({ ok: true }); }
@@ -963,10 +980,10 @@ async function gcal(req, env, token) {
     let rt; try { rt = await gOpen(env, v); } catch { await env.PLANNER.delete('g:' + token); return json({ error: 'not connected' }, 404); }
     const { ok, j } = await gTokenCall(env, { grant_type: 'refresh_token', refresh_token: rt });
     if (!ok || !j.access_token) { if (j.error === 'invalid_grant') { await env.PLANNER.delete('g:' + token); return json({ error: 'revoked' }, 410); } return json({ error: 'google unavailable' }, 502); }
-    const from = /^\d{4}-\d\d-\d\d$/.test(b.from || '') ? b.from : new Date(Date.now() + KST - 7 * DAY).toISOString().slice(0, 10);
+    const from = /^\d{4}-\d\d-\d\d$/.test(b.from || '') ? b.from : ymd(-7);
     let to = /^\d{4}-\d\d-\d\d$/.test(b.to || '') ? b.to : new Date(Date.parse(from) + 42 * DAY).toISOString().slice(0, 10);
     if (Date.parse(to) - Date.parse(from) > 62 * DAY) to = new Date(Date.parse(from) + 62 * DAY).toISOString().slice(0, 10);
-    const ev = await gEvents(j.access_token, from, to);
+    const ev = await gEvents(j.access_token, from, to, tz, noTitle);
     if (ev.error) return json({ error: 'google unavailable', status: ev.error }, 502);
     return json({ email: ev.email, events: ev.events });
   }
@@ -1036,26 +1053,42 @@ async function oaRegister(req, env) {
   await oaStore(env, { op: 'put', k: 'cl:' + client.client_id, v: client, ttl: 400 * 86400 });
   return oaJson(client, 201);
 }
-function oaLinkPage(rid, rq, msg) {
+// 연결 창·오류 화면의 글. 브라우저 언어(Accept-Language)로 고른다
+const OA_T = {
+  ko: {"t": "듀얼플래너 — 비서 연결", "h": "연결 주소로 연결", "ai": "AI 비서", "app": "{a} 앱이 내 플래너를 읽고 할 일·메모를 적을 수 있게 됩니다.", "back": "돌아갈 곳", "p": "앱에서 「허용」을 누를 수 없을 때 쓰는 방법이에요. 전에 비서에 넣어 둔 연결 주소(…/u/…/mcp)를 붙여 넣으세요.", "l": "연결 주소", "b": "연결", "s": "붙여 넣은 주소는 내 플래너를 확인하는 데만 쓰고, 비서에는 언제든 끊을 수 있는 연결 열쇠만 건넵니다.", "no": "연결할 수 없어요", "e1": "알 수 없는 앱이에요. 비서에서 커넥터를 지우고 다시 추가해 주세요.", "e2": "돌아갈 주소가 등록된 것과 달라요.", "e3": "연결 요청이 끝났어요. 비서에서 「연결」을 다시 눌러 주세요.", "e4": "여러 번 틀렸어요. 10분 뒤에 다시 해 주세요.", "e5": "이 주소의 플래너를 찾지 못했어요. 연결 주소를 그대로 붙여 넣어 주세요."},
+  en: {"t": "DUAL Planner — Connect an AI assistant", "h": "Connect with your connection address", "ai": "AI assistant", "app": "{a} will be able to read your planner and write to-dos and notes in it.", "back": "Returns to", "p": "Use this when you can’t tap Allow in the app. Paste the connection address you gave your assistant before (…/u/…/mcp).", "l": "Connection address", "b": "Connect", "s": "The address is used only to find your planner. Your assistant gets a separate key that you can revoke at any time.", "no": "Can’t connect", "e1": "We don’t recognize this app. Remove the connector in your assistant and add it again.", "e2": "The return address doesn’t match the registered one.", "e3": "This connection request has expired. Choose Connect in your assistant again.", "e4": "Too many attempts. Please try again in 10 minutes.", "e5": "We couldn’t find a planner at this address. Paste the connection address exactly as it is."},
+  ja: {"t": "DUAL Planner — AI連携", "h": "接続アドレスで連携する", "ai": "AIアシスタント", "app": "{a}が、あなたの手帳を読み、やることやメモを書けるようになります。", "back": "戻り先", "p": "アプリで「許可」を押せないときの方法です。以前アシスタントに入れた接続アドレス(…/u/…/mcp)を貼り付けてください。", "l": "接続アドレス", "b": "連携する", "s": "貼り付けたアドレスは手帳を確認するためだけに使います。アシスタントには、いつでも解除できる接続キーだけを渡します。", "no": "連携できませんでした", "e1": "不明なアプリです。アシスタント側でコネクタを削除し、もう一度追加してください。", "e2": "戻り先のアドレスが登録されたものと違います。", "e3": "連携リクエストの有効期限が切れました。アシスタントでもう一度「連携」を押してください。", "e4": "何度か間違えました。10分後にもう一度お試しください。", "e5": "このアドレスの手帳が見つかりませんでした。接続アドレスをそのまま貼り付けてください。"},
+  "zh-Hans": {"t": "DUAL Planner — 连接 AI 助理", "h": "用连接地址连接", "ai": "AI 助理", "app": "{a} 将可以读取你的计划本，并写入待办和备忘。", "back": "返回到", "p": "无法在应用里点“允许”时使用此方法。请粘贴之前填到助理里的连接地址（…/u/…/mcp）。", "l": "连接地址", "b": "连接", "s": "粘贴的地址只用来确认你的计划本。助理只会拿到一把可以随时断开的连接密钥。", "no": "无法连接", "e1": "无法识别此应用。请在助理中删除连接器后重新添加。", "e2": "返回地址与登记的不一致。", "e3": "连接请求已过期。请在助理中重新点“连接”。", "e4": "错误次数过多。请 10 分钟后再试。", "e5": "没有找到这个地址的计划本。请原样粘贴连接地址。"},
+  "zh-Hant": {"t": "DUAL Planner — 連接 AI 助理", "h": "用連接位址連接", "ai": "AI 助理", "app": "{a} 將可以讀取你的手帳，並寫入待辦和備忘。", "back": "返回到", "p": "無法在 App 裡點「允許」時使用此方法。請貼上之前填到助理裡的連接位址（…/u/…/mcp）。", "l": "連接位址", "b": "連接", "s": "貼上的位址只用來確認你的手帳。助理只會拿到一把可以隨時中斷的連接金鑰。", "no": "無法連接", "e1": "無法識別此 App。請在助理中刪除連接器後重新加入。", "e2": "返回位址與登記的不一致。", "e3": "連接要求已過期。請在助理中重新點「連接」。", "e4": "錯誤次數過多。請 10 分鐘後再試。", "e5": "找不到這個位址的手帳。請原樣貼上連接位址。"},
+  es: {"t": "DUAL Planner — Conectar un asistente de IA", "h": "Conectar con tu dirección de conexión", "ai": "Asistente de IA", "app": "{a} podrá leer tu agenda y anotar en ella tareas y notas.", "back": "Vuelve a", "p": "Usa esta opción si no puedes pulsar Permitir en la app. Pega la dirección de conexión que le diste antes a tu asistente (…/u/…/mcp).", "l": "Dirección de conexión", "b": "Conectar", "s": "La dirección solo se usa para encontrar tu agenda. Tu asistente recibe una clave aparte que puedes revocar cuando quieras.", "no": "No se puede conectar", "e1": "No reconocemos esta app. Elimina el conector en tu asistente y añádelo de nuevo.", "e2": "La dirección de retorno no coincide con la registrada.", "e3": "La solicitud de conexión ha caducado. Pulsa Conectar otra vez en tu asistente.", "e4": "Demasiados intentos. Prueba de nuevo en 10 minutos.", "e5": "No encontramos ninguna agenda en esta dirección. Pega la dirección de conexión tal cual."},
+  de: {"t": "DUAL Planner — KI-Assistent verbinden", "h": "Mit deiner Verbindungsadresse verbinden", "ai": "KI-Assistent", "app": "{a} kann dann deinen Planer lesen und Aufgaben und Notizen eintragen.", "back": "Zurück zu", "p": "Nutze diesen Weg, wenn du in der App nicht auf „Erlauben“ tippen kannst. Füge die Verbindungsadresse ein, die du deinem Assistenten früher gegeben hast (…/u/…/mcp).", "l": "Verbindungsadresse", "b": "Verbinden", "s": "Die Adresse dient nur dazu, deinen Planer zu finden. Dein Assistent bekommt einen eigenen Schlüssel, den du jederzeit widerrufen kannst.", "no": "Verbindung nicht möglich", "e1": "Diese App ist unbekannt. Entferne den Connector in deinem Assistenten und füge ihn neu hinzu.", "e2": "Die Rücksprungadresse stimmt nicht mit der registrierten überein.", "e3": "Die Verbindungsanfrage ist abgelaufen. Wähle in deinem Assistenten erneut „Verbinden“.", "e4": "Zu viele Versuche. Bitte versuche es in 10 Minuten noch einmal.", "e5": "Unter dieser Adresse wurde kein Planer gefunden. Füge die Verbindungsadresse unverändert ein."},
+  fr: {"t": "DUAL Planner — Connecter un assistant IA", "h": "Se connecter avec votre adresse de connexion", "ai": "Assistant IA", "app": "{a} pourra lire votre agenda et y noter des tâches et des notes.", "back": "Retour vers", "p": "À utiliser si vous ne pouvez pas toucher Autoriser dans l’app. Collez l’adresse de connexion donnée auparavant à votre assistant (…/u/…/mcp).", "l": "Adresse de connexion", "b": "Connecter", "s": "L’adresse sert uniquement à retrouver votre agenda. Votre assistant reçoit une clé distincte, révocable à tout moment.", "no": "Connexion impossible", "e1": "Cette app est inconnue. Supprimez le connecteur dans votre assistant, puis ajoutez-le à nouveau.", "e2": "L’adresse de retour ne correspond pas à celle enregistrée.", "e3": "La demande de connexion a expiré. Choisissez à nouveau Connecter dans votre assistant.", "e4": "Trop de tentatives. Réessayez dans 10 minutes.", "e5": "Aucun agenda trouvé à cette adresse. Collez l’adresse de connexion telle quelle."},
+};
+function reqLang(req) {
+  for (const x of String(req.headers.get('accept-language') || '').toLowerCase().split(',')) { const c = x.split(';')[0].trim();
+    if (c.startsWith('zh')) return /hant|-tw|-hk|-mo/.test(c) ? 'zh-Hant' : 'zh-Hans'; const b = c.slice(0, 2); if (OA_T[b] && !/^[a-z]{3}/.test(c)) return b; }
+  return 'en'; }
+function oaLinkPage(req, rid, rq, err) {
+  const lg = reqLang(req), L = OA_T[lg], msg = err ? L[err] : '';
   let host = ''; try { host = new URL(rq.redirect_uri).host; } catch {}
-  return new Response(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>듀얼플래너 — 비서 연결</title>
+  return new Response(`<!doctype html><html lang="${lg}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${L.t}</title>
 <style>*{box-sizing:border-box}body{margin:0;background:#F3F1EA;color:#1D2330;font:15px/1.6 -apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:20px}
 main{width:100%;max-width:420px;background:#fff;border:1px solid #E2DED2;border-radius:16px;padding:28px 26px}h1{font-size:20px;margin:0 0 6px}p{margin:0 0 14px;color:#4A5160;font-size:14px}
 .app{background:#FFF8D6;border:1px solid #EFDF9A;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:16px}ol{margin:0 0 14px;padding-left:20px;font-size:14px;color:#4A5160}
 label{display:block;font-size:13px;color:#5F6670;margin:10px 0 4px}input[type=text]{width:100%;font:inherit;padding:10px 12px;border:1px solid #D5D9DF;border-radius:10px}
 button{width:100%;margin-top:18px;font:inherit;font-weight:600;padding:11px;border:0;border-radius:10px;background:#1F2A44;color:#fff;cursor:pointer}
 .err{background:#FDECEC;border:1px solid #F3B9B9;color:#8A1C1C;border-radius:10px;padding:9px 12px;font-size:13px;margin-bottom:12px}small{display:block;margin-top:14px;color:#6B727C;font-size:12px;line-height:1.6}</style></head>
-<body><main><h1>듀얼플래너 — 연결 주소로 연결</h1><p lang="en" style="margin-top:-2px">DUAL Planner — connect with a planner key</p>
-<div class="app"><b>${oaEsc(rq.client_name || 'AI 비서')}</b>가 내 플래너를 읽고 할 일·메모를 적을 수 있게 됩니다.<br>돌아갈 곳: <b>${oaEsc(host)}</b></div>
+<body><main><h1>${L.h}</h1>
+<div class="app">${L.app.replace('{a}', () => '<b>' + oaEsc(rq.client_name || L.ai) + '</b>')}<br>${L.back}: <b>${oaEsc(host)}</b></div>
 ${msg ? `<div class="err">${oaEsc(msg)}</div>` : ''}
-<p>앱에서 「허용」을 누를 수 없을 때 쓰는 방법이에요. 전에 비서에 넣어 둔 연결 주소(…/u/…/mcp)를 붙여 넣으세요.</p><p lang="en">For when you can't tap Allow in the app: paste your planner key or connection address (…/u/…/mcp), then press the button.</p>
+<p>${L.p}</p>
 <form method="post" action="/oauth/link"><input type="hidden" name="rid" value="${oaEsc(rid)}">
-<label for="l">연결 주소 · Planner key</label><input id="l" type="text" name="link" autocomplete="off" autocapitalize="off" spellcheck="false" required autofocus placeholder="https://…/u/…/mcp">
-<button type="submit">연결 · Connect</button></form>
-<small>붙여 넣은 주소는 내 플래너를 확인하는 데만 쓰고, 비서에는 언제든 끊을 수 있는 연결 열쇠만 건넵니다.</small></main></body></html>`,
+<label for="l">${L.l}</label><input id="l" type="text" name="link" autocomplete="off" autocapitalize="off" spellcheck="false" required autofocus placeholder="https://…/u/…/mcp">
+<button type="submit">${L.b}</button></form>
+<small>${L.s}</small></main></body></html>`,
     { status: msg ? 400 : 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer' } });
 }
-const oaPlain = (t, st) => new Response(`<!doctype html><meta charset="utf-8"><title>듀얼플래너</title><body style="font:15px/1.6 sans-serif;padding:40px;max-width:520px;margin:auto"><h3>연결할 수 없어요</h3><p>${oaEsc(t)}</p>`, { status: st || 400, headers: { 'content-type': 'text/html; charset=utf-8' } });
+const oaPlain = (req, err) => { const lg = reqLang(req), L = OA_T[lg]; return new Response(`<!doctype html><html lang="${lg}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DUAL Planner</title><body style="font:15px/1.6 sans-serif;padding:40px;max-width:520px;margin:auto"><h3>${L.no}</h3><p>${oaEsc(L[err])}</p>`, { status: 400, headers: { 'content-type': 'text/html; charset=utf-8' } }); };
 const oaAppUrl = env => String(env.APP_URL || 'https://app.contenthibi.com').replace(/\/+$/, '');
 // 돌아갈 때 iss(이 서버 주소)를 붙인다(RFC 9207). ChatGPT는 이게 있어야 앱마다 바뀌지 않는 콜백 주소를 쓴다
 const oaBackUrl = (rq, params) => { const u = new URL(rq.redirect_uri); Object.entries(Object.assign({}, params, { iss: rq.iss })).forEach(([k, v]) => { if (v != null && v !== '') u.searchParams.set(k, v); }); return u.toString(); };
@@ -1065,8 +1098,8 @@ async function oaAuthorize(req, env) {
   const q = Object.fromEntries(new URL(req.url).searchParams);
   // 클라이언트와 돌아갈 주소가 확인되기 전에는 그 주소로 보내지 않는다
   const client = (await oaStore(env, { op: 'get', k: 'cl:' + String(q.client_id || '') })).v;
-  if (!client) return oaPlain('알 수 없는 앱이에요. 비서에서 커넥터를 지우고 다시 추가해 주세요.');
-  if (!oaRedirectMatches(client.redirect_uris, String(q.redirect_uri || '')) || !oaOkRedirect(q.redirect_uri, env)) return oaPlain('돌아갈 주소가 등록된 것과 달라요.');
+  if (!client) return oaPlain(req, 'e1');
+  if (!oaRedirectMatches(client.redirect_uris, String(q.redirect_uri || '')) || !oaOkRedirect(q.redirect_uri, env)) return oaPlain(req, 'e2');
   const rq = { client_id: client.client_id, client_name: client.client_name, redirect_uri: q.redirect_uri, state: q.state || '', cc: q.code_challenge || '', iss: new URL(req.url).origin };
   if (q.response_type !== 'code') return oa302(oaBackUrl(rq, { error: 'unsupported_response_type', state: rq.state }));
   if (!rq.cc || (q.code_challenge_method || 'plain') !== 'S256') return oa302(oaBackUrl(rq, { error: 'invalid_request', error_description: 'PKCE S256 required', state: rq.state }));
@@ -1125,16 +1158,16 @@ async function oaLink(req, env) {
   let rid, form = null;
   if (req.method === 'POST') { form = Object.fromEntries((await req.formData()).entries()); rid = String(form.rid || ''); } else rid = new URL(req.url).searchParams.get('rid') || '';
   const rq = (await oaStore(env, { op: 'get', k: 'rq:' + rid })).v;
-  if (!rq) return oaPlain('연결 요청이 끝났어요. 비서에서 「연결」을 다시 눌러 주세요.');
-  if (!form) return oaLinkPage(rid, rq);
+  if (!rq) return oaPlain(req, 'e3');
+  if (!form) return oaLinkPage(req, rid, rq);
   const ip = req.headers.get('cf-connecting-ip') || 'x';
   const fails = (await oaStore(env, { op: 'get', k: 'fail:' + ip })).v || 0;
-  if (fails >= 10) return oaLinkPage(rid, rq, '여러 번 틀렸어요. 10분 뒤에 다시 해 주세요.');
+  if (fails >= 10) return oaLinkPage(req, rid, rq, 'e4');
   const raw = String(form.link || '').trim(), m = raw.match(/\/u\/([A-Za-z0-9_-]{16,64})\/mcp/);
   const pt = m ? m[1] : (TOKEN_RE.test(raw) ? raw : '');
   if (!pt || !(await env.PLANNER.get('u:' + pt))) {
     await oaStore(env, { op: 'put', k: 'fail:' + ip, v: fails + 1, ttl: 600 });
-    return oaLinkPage(rid, rq, '이 주소의 플래너를 찾지 못했어요. 연결 주소를 그대로 붙여 넣어 주세요.');
+    return oaLinkPage(req, rid, rq, 'e5');
   }
   return oa302(await oaGrant(env, rid, rq, pt));
 }
@@ -1407,7 +1440,7 @@ export default {
     const cur = Object.assign(empty(), JSON.parse(await env.PLANNER.get(key) || 'null') || {});
     if (kind === 'state') {
       if (req.method === 'GET') return json(cur);
-      if (req.method === 'PUT') { let body; try { body = await req.json(); } catch { return json({ error: 'bad json' }, 400); } const S = merge(cur, body); await env.PLANNER.put(key, JSON.stringify(S)); return json(S); }
+      if (req.method === 'PUT') { let body; try { body = await req.json(); } catch { return json({ error: 'bad json' }, 400); } const S = merge(cur, body); Object.assign(S, stateTz(cur, body, req, S)); { const lg = APP_LANGS.includes(body.lang) ? body.lang : cur.lang; if (lg) S.lang = lg; } await env.PLANNER.put(key, JSON.stringify(S)); return json(S); }
       return json({ error: 'method' }, 405);
     }
     if (kind === 'items') {

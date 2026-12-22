@@ -114,7 +114,7 @@ public class DualNativePlugin extends Plugin {
             while (c != null && c.moveToNext() && n < 400) {
                 if (!c.isNull(4) && c.getInt(4) == CalendarContract.Events.STATUS_CANCELED) continue;
                 String title = c.getString(0);
-                if (title == null || title.isEmpty()) title = "(제목 없음)";
+                if (title == null) title = ""; // 빈 제목은 웹 쪽이 기기 언어로 채운다
                 long begin = c.getLong(1), end = c.isNull(2) ? begin : c.getLong(2);
                 boolean allDay = c.getInt(3) != 0;
                 if (allDay) {
