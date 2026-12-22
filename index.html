@@ -1966,7 +1966,7 @@ function subMsgHtml() { const m = _subMsg; if (!m) return '';
 // 속지 장: 메뉴 안의 노트 한 장. 지금 끼운 속지 / 다음 속지 / 속지가 끝나면
 function renderSubPage() {
   const el = document.getElementById('subP'); if (!el) return;
-  const td = today(), run = subRunning(), ahead = subAhead(), tl = trialLeft(), te = trialEnd();
+  const td = today(), run = subRunning(), ahead = subAhead(), tl = trialLeft(), te = trialEnd(), inApp = isNative() || iap();
   // 지금 끼운 속지
   const nowT = run ? T('1년치 속지') : tl > 0 ? (ahead ? T('한 달치 속지 · 무료, 다음은 1년치') : T('한 달치 속지 · 무료')) : T('끼운 속지가 없어요');
   const tf = trialFrom() || td, cal = !run && tl > 0 && dgap(td, te) >= 1 ? `<div class="pvb" style="border-bottom:0;padding:6px 0 0">${pathCalSvg({ pts: [{ d: te, t: T('마지막 날'), k: 'goal' }], start: tf, end: te, td, span: dgap(tf, te), maxRows: 6, used: tf < td })}</div>${tf < td ? `<div class="subst" style="font-size:11px">${T('회색은 쓴 날, 노랑은 남은 날')}</div>` : ''}` : '';
@@ -1987,7 +1987,7 @@ function renderSubPage() {
     <div class="sjnote" onclick="sjTap()">${T('자동으로 다시 결제되지 않아요')}</div>
     <div class="sjlegal"><button onclick="subRestore()" ${_buy ? 'disabled' : ''}>${_buy === 'restore' ? T('찾는 중…') : T('구매 복원')}</button>${canRedeem() ? `<button onclick="subRedeem()" ${_buy ? 'disabled' : ''}>${T('코드 입력')}</button>` : ''}<a href="legal/terms.html" target="_blank">${T('이용약관')}</a><a href="legal/privacy.html" target="_blank">${T('개인정보처리방침')}</a></div>`}</div>`;
   const nextH = ahead ? `<div class="lbl" style="margin-top:8px">${T('다음 속지')}</div>${card(D.sub.from, D.sub.until, true)}`
-    : `<div class="lbl" style="margin-top:8px">${T('다음 속지')}</div>${queued ? `${card(base, nx.until, true)}<div class="subst" style="font-size:12px">${T('다음 속지는 지금 속지가 한 해 안으로 남았을 때 살 수 있어요')}</div>` : card(base, nx.until, false)}`;
+    : `<div class="lbl" style="margin-top:8px">${T('다음 속지')}</div>${queued ? `${card(base, nx.until, true)}<div class="subst" style="font-size:12px">${T('다음 속지는 지금 속지가 한 해 안으로 남았을 때 살 수 있어요')}</div>` : inApp ? card(base, nx.until, false) : `<div class="subst">${T('속지는 앱에서 살 수 있어요')}</div>`}`; // 웹에서는 속지를 팔지 않는다: 누를 수 없는 구매 단추 대신 한 줄
   const logH = !(D.settings && D.settings.iapDebug) ? '<pre id="sjLog" hidden></pre>' : _iapLog.length ? `<pre id="sjLog" style="font-size:10.5px;color:var(--muted);white-space:pre-wrap;margin:6px 0 0">${esc(_iapLog.join('\n'))}</pre>` : '<pre id="sjLog" style="font-size:10.5px;color:var(--muted);white-space:pre-wrap;margin:6px 0 0"></pre>';
   el.innerHTML = `${subMsgHtml()}<div class="lbl">${T('지금 끼운 속지')}</div><div class="subst" style="font-size:16px;font-weight:700;color:var(--ink);margin-bottom:2px">${nowT}</div><div class="subst">${subStatus()}</div>${cal}${recH}
     ${nextH}${logH}
@@ -1995,7 +1995,7 @@ function renderSubPage() {
     <div class="subst" style="font-size:13px;line-height:1.8">${T('오늘 장과 달력, 비서 포스트잇과 알림, 계획까지 전부 써요. 처음 한 달치 속지는 값 없이 끼워 드려요')}</div>
     <div class="lbl" style="margin-top:8px">${T('속지가 끝나면')}</div>
     <div class="subst" style="font-size:13px;line-height:1.8">${T('적어 둔 것은 모두 그대로 남아요. 앱에서 지난 기록과 할 일, 메모를 계속 보고, 내 AI 비서도 읽을 수 있어요. 새로 적기와 웹은 다음 속지를 끼우면 이어집니다')}</div>
-    <div class="acts" style="padding:12px 0;gap:20px"><button class="cta ghost" style="width:auto;margin:0" ${_buy ? 'disabled' : ''} onclick="subRestore()">${_buy === 'restore' ? T('찾는 중…') : T('구매 복원')}</button></div>
+    ${inApp ? `<div class="acts" style="padding:12px 0;gap:20px"><button class="cta ghost" style="width:auto;margin:0" ${_buy ? 'disabled' : ''} onclick="subRestore()">${_buy === 'restore' ? T('찾는 중…') : T('구매 복원')}</button></div>` : ''}
     <div class="legal"><a href="legal/terms.html" target="_blank">${T('이용약관')}</a><a href="legal/privacy.html" target="_blank">${T('개인정보처리방침')}</a></div>`;
 }
 function renderSubBox() {
@@ -3508,6 +3508,8 @@ function mergeSub(x, y) { if (!x || !y) return x || y || null; const m = new Map
 // 써 보기 시작일은 처음 것을 지킨다: 새 기기에서 로그인하면 그 기기의 갓 만든 설정(시작일뿐)이 더 새것이라, 계정의 시작일·테마·알림을 덮고 무료 한 달이 다시 시작되던 것(2026-12-22). 시계가 틀린 기기의 옛 날짜는 보지 않는다
 function mergeSettings(x, y) { x = x || {}; y = y || {}; const yNew = (y.u || '') >= (x.u || ''), n = yNew ? y : x, o = yNew ? x : y, blank = !Object.keys(n).some(k => !['trialFrom', 'useDays', 'u'].includes(k));
   const out = blank ? Object.assign({}, o, n) : Object.assign({}, n), tf = [x.trialFrom, y.trialFrom].filter(d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) && d >= '2026-11-01').sort()[0]; if (tf) out.trialFrom = tf; return out; }
+// 역할 목록: 나중에 정한(rolesAt) 쪽을 따른다. 같으면 나중에 고친 쪽이되, 한 번도 정한 적 없는 빈 목록은 있던 목록을 덮지 않는다. 새 브라우저에서 로그인하면 갓 만든 빈 목록이 더 새것이라 계정의 역할이 지워지던 것(2026-12-22)
+function mergeRoles(a, b) { const at = s => String((s.settings || {}).rolesAt || ''), x = a.roles || [], y = b.roles || []; if (at(a) !== at(b)) return at(b) > at(a) ? y : x; const yNew = (b._modified || '') >= (a._modified || ''), n = yNew ? y : x, o = yNew ? x : y; return n.length || at(a) ? n : o; }
 function mergeState(a, b) {
   const em = () => ({ roles: [], rocks: [], days: {}, reviews: {}, seen: {}, vols: [], memos: [], plans: [], settings: {}, _modified: '' });
   a = Object.assign(em(), a || {}); b = Object.assign(em(), b || {}); const out = em();
@@ -3517,7 +3519,7 @@ function mergeState(a, b) {
   const vm = new Map(); [...(a.vols||[]), ...(b.vols||[])].forEach(v => { if (!v || !v.id) return; const p = vm.get(v.id); if (!p || (v.u || '') >= (p.u || '')) vm.set(v.id, v); }); out.vols = [...vm.values()];
   const mm = new Map(); [...(a.memos||[]), ...(b.memos||[])].forEach(v => { if (!v || !v.id) return; const p = mm.get(v.id); if (!p || (v.u || '') >= (p.u || '')) mm.set(v.id, v); }); out.memos = [...mm.values()];
   const pm = new Map(); [...(a.plans||[]), ...(b.plans||[])].forEach(v => { if (!v || !v.id) return; const q = pm.get(v.id); if (!q || (v.u || '') >= (q.u || '')) pm.set(v.id, v); }); out.plans = [...pm.values()];
-  out.roles = ((b._modified || '') >= (a._modified || '') ? b : a).roles || [];
+  out.roles = mergeRoles(a, b);
   out.settings = mergeSettings(a.settings, b.settings);
   out.seen = Object.assign({}, a.seen, b.seen); out._modified = [a._modified, b._modified].sort().pop() || '';
   const sb = mergeSub(a.sub, b.sub); if (sb) out.sub = sb;
@@ -3541,7 +3543,7 @@ function isDirty() { try { return localStorage.getItem('dpa_dirty') === '1'; } c
 save = function() { const ch = stamp(); _save0(); if (ch && baseUrl()) { setDirty(true); clearTimeout(save._t); save._t = setTimeout(pushState, 1500); } };
 const DEV_TZ = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } }; // 서버가 비서에게 줄 '오늘'과 캘린더 시각을 이용자 시간대로 셈한다
 function pickState() { return { v: 1, lang: LANG, tz: DEV_TZ() || undefined, settings: D.settings || {}, roles: D.roles, rocks: D.rocks, days: D.days, reviews: D.reviews, seen: D.seen, vols: D.vols, memos: D.memos || [], plans: D.plans || [], sub: D.sub || undefined, _modified: D._modified }; }
-function applyState(S) { setTimeout(() => { try { if (document.getElementById('webGate')) webGate(!connectRid()); } catch(e) {} }, 0); /* 웹 문: 받아 온 기록에 속지가 있으면 문을 연다 */ if (S && S.agent) D.agent = S.agent; const m = mergeState(pickState(), S); D.roles = m.roles.length ? m.roles : D.roles; const calBefore = (D.settings || {}).calUrl; D.settings = m.settings || {}; if ((D.settings.calUrl || '') !== (calBefore || '')) setTimeout(() => loadCal(true), 0); D.rocks = m.rocks; D.days = m.days; D.reviews = m.reviews; D.seen = m.seen; D.vols = m.vols.length ? m.vols : (D.vols||[]); D.memos = m.memos; D.plans = m.plans; if (m.sub) { D.sub = m.sub; if (m.sub.tx && m.sub.tx.length) { const c = subCalc(m.sub.tx); if (c) { D.sub.from = c.from; D.sub.until = c.until; } else { delete D.sub.from; delete D.sub.until; } } } D._modified = m._modified; _sig = sigOf(); _save0(); }
+function applyState(S) { setTimeout(() => { try { if (document.getElementById('webGate')) webGate(!connectRid()); } catch(e) {} }, 0); /* 웹 문: 받아 온 기록에 속지가 있으면 문을 연다 */ if (S && S.agent) D.agent = S.agent; const m = mergeState(pickState(), S); D.roles = m.roles; const calBefore = (D.settings || {}).calUrl; D.settings = m.settings || {}; if ((D.settings.calUrl || '') !== (calBefore || '')) setTimeout(() => loadCal(true), 0); D.rocks = m.rocks; D.days = m.days; D.reviews = m.reviews; D.seen = m.seen; D.vols = m.vols.length ? m.vols : (D.vols||[]); D.memos = m.memos; D.plans = m.plans; if (m.sub) { D.sub = m.sub; if (m.sub.tx && m.sub.tx.length) { const c = subCalc(m.sub.tx); if (c) { D.sub.from = c.from; D.sub.until = c.until; } else { delete D.sub.from; delete D.sub.until; } } } D._modified = m._modified; _sig = sigOf(); _save0(); }
 async function pushState(keep) { if (!baseUrl()) return; clearTimeout(save._t); try { const r = await fetch(stateUrl(), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(pickState()), keepalive: !!keep }); if (r.ok) { setDirty(false); applyState(await r.json()); if (!typing()) render(); setConn(''); } } catch(e) { setConn(''); } }
 function typing() { const a = document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)); }
 async function pullState(manual) { if (!baseUrl()) { if (manual) toast(T('서버 주소를 먼저 넣어 주세요')); return; } if (isDirty()) return pushState(); /* 못 보낸 게 있으면 보내기로 받기까지 한다(서버가 합친 것을 돌려준다) */ try { const r = await fetch(stateUrl() + '?_=' + Date.now()); if (!r.ok) throw 0; const before = JSON.stringify(pickState()); applyState(await r.json()); if (JSON.stringify(pickState()) !== before) { render(); if (manual) toast(T('비서가 적은 게 들어왔어요')); } else if (manual) toast(T('새 항목 없음')); setConn(''); if (_setup) setupCheck(); } catch(e) { if (manual) toast(T('연결 실패')); setConn(''); } }

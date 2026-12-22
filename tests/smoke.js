@@ -35,6 +35,11 @@ function seed(LONG) {
   } catch (e) {}
 }
 
+// 역할 병합: 화면(mergeState)과 서버(PUT)가 같은 규칙인지 같은 경우로 본다
+const ROLE_CASES = `(m => { const S = (roles, at, mod) => ({ roles, settings: at ? { rolesAt: at, u: mod } : { trialFrom: '2026-12-22', u: mod }, _modified: mod });
+  const had = S(['교수', '아빠'], '2026-12-01', '2026-12-10'), t = (a, b, want) => m(a, b).roles.join() === want && m(b, a).roles.join() === want;
+  return t(had, S([], '', '2026-12-22'), '교수,아빠') && t(S(['교수'], '', '2026-12-10'), S([], '', '2026-12-22'), '교수') && t(had, S([], '2026-12-01', '2026-12-22'), '') && t(had, S(['교수'], '2026-12-22', '2026-12-22'), '교수'); })`;
+
 async function ui(browser, label, ctxOpts) {
   const ctx = await browser.newContext(Object.assign({ timezoneId: 'Asia/Seoul', locale: 'ko-KR' }, ctxOpts)), pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('dialog', d => d.accept());
@@ -308,7 +313,8 @@ async function ui(browser, label, ctxOpts) {
   C('속지 밖: 새로 적으려 하면 속지 안내로 가고 아무것도 늘지 않는다', await ev(() => { const n = D.rocks.length; openWrite(); const noBox = !document.getElementById('wrBox'), t = (spread() ? rightTab : tab) === 'sub'; go('week'); return noBox && t && D.rocks.length === n; }));
   await ev(() => { D.plans.filter(p => !p._deleted).forEach(p => delete p.closedAt); openPlan('new'); });
   C('속지 밖: 새 계획도 속지 안내로 간다', await ev(() => (spread() ? rightTab : tab) === 'sub'));
-  C('속지 장: 1년 속지 한 가지, 날짜를 사는 설명, 구독이라는 말이 없다', await ev(() => { const t = document.getElementById('subP').textContent; return /1년치 속지 끼우기/.test(t) && /자동으로 다시 결제되지 않/.test(t) && /처음 한 달/.test(t) && /새로 적기와 웹은 다음 속지를 끼우면 이어/.test(t) && !/구독|하루 한 장/.test(t) && document.querySelector('.cover').textContent.includes('속지'); }));
+  C('속지 장(웹): 살 수 없는 구매·복원 단추 대신 앱에서 산다는 한 줄만 보인다', await ev(() => { const e = document.getElementById('subP'); return /다음 속지/.test(e.textContent) && /속지는 앱에서 살 수 있어요/.test(e.textContent) && !document.getElementById('subBuy') && !/구매 복원|26,000/.test(e.textContent); }));
+  C('속지 장: 1년 속지 한 가지, 날짜를 사는 설명, 구독이라는 말이 없다', await ev(() => { const i0 = iap; iap = () => true; renderSubPage(); iap = i0; const t = document.getElementById('subP').textContent; return /1년치 속지 끼우기/.test(t) && /자동으로 다시 결제되지 않/.test(t) && /처음 한 달/.test(t) && /새로 적기와 웹은 다음 속지를 끼우면 이어/.test(t) && !/구독|하루 한 장/.test(t) && document.querySelector('.cover').textContent.includes('속지'); }));
   await ev(() => { D.plans.forEach(p => p._deleted = true); D.preview = ''; D.settings = Object.assign({}, D.settings, { trialFrom: addDays(today(), -13) }); delete D.sub; go('week'); openPlan('new'); });
   C('써 보기 한 달: 마지막 날까지 다 쓰고, 다음 날부터 닫힌다. 속지를 사면 열두 달이 열린다', await ev(() => { const td = today(), te = trialEnd(), a = planView === 'new' && !!document.getElementById('plName') && te === addDays(addMonths(addDays(td, -13), 1), -1) && dgap(addDays(td, -13), te) >= 27 && trialLeft() === dgap(td, te) + 1 && !dayLocked(te) && dayLocked(addDays(te, 1)) && addMonths('2027-01-31', 1) === '2027-02-28'; D.sub = subRange(td); const r = D.sub.until, b = !dayLocked(addDays(td, 300)) && !dayLocked(r) && dayLocked(addDays(r, 1)) && dgap(td, r) >= 364; delete D.sub; D.settings.trialFrom = addDays(td, -40); const c = dayLocked(td) && !paid(); D.preview = 'free'; return a && b && c; }));
   C('속지 사기: 한 달치를 쓰는 중에 사면 끝난 다음 날부터 열두 달, 끝난 뒤에 사면 산 날부터. 환불된 것은 빠진다', await ev(() => { const td = today(); D.preview = ''; delete D.sub; D.settings = Object.assign({}, D.settings, { trialFrom: addDays(td, -5) }); const te = trialEnd();
@@ -331,6 +337,7 @@ async function ui(browser, label, ctxOpts) {
   const none = await ev(() => /이 Apple 계정으로 산 속지가 없어요/.test(document.getElementById('subP').textContent));
   await ev(() => { window._fake = { tx: [{ id: '777', d: addDays(today(), -2), rv: false }] }; return subRestore(); });
   C('구매 복원: 없으면 없다고, 있으면 다시 끼운다', none && await ev(() => /산 속지를 다시 끼웠어요/.test(document.getElementById('subP').textContent) && !!D.sub.until));
+  C('역할 동기화: 새 브라우저의 빈 목록은 계정의 역할을 지우지 않고, 직접 다 뺀 것은 따른다', await ev(ROLE_CASES + '(mergeState)'));
   C('속지 동기화: 두 기기의 거래를 합치고 환불 표시는 남는다', await ev(() => { const m = mergeState({ sub: { tx: [{ id: 'a', d: '2027-01-01' }], until: '2027-12-31', u: '1' } }, { sub: { tx: [{ id: 'a', d: '2027-01-01', rv: true }, { id: 'b', d: '2027-02-01' }], until: '2028-01-31', u: '2' } }).sub; return m.tx.length === 2 && m.tx.find(t => t.id === 'a').rv === true && m.until === '2028-01-31' && !('sub' in mergeState({}, {})); }));
   C('속지: 다시 깔아 써 보기가 새로 시작돼도 산 속지는 산 날에서 한 달 넘게 밀리지 않는다', await ev(() => { const s0 = D.settings, d = addDays(today(), -300); D.settings = Object.assign({}, s0, { trialFrom: today() }); const c = subCalc([{ id: 'r1', d }]); D.settings = s0; return c.from === addMonths(d, 1) && c.until === subRange(addMonths(d, 1)).until; }));
   C('속지 밖: 메모·메모에서 할 일로·오늘 칸 적기도 막히고, 켜 둔 채 날이 바뀌면 다시 그린다', await ev(() => { const s0 = D.settings, sub0 = D.sub, pv = D.preview, m0 = (D.memos || []).slice(), n0 = D.rocks.length; D.preview = ''; delete D.sub; D.settings = Object.assign({}, s0, { trialFrom: addDays(today(), -60) }); D.memos = m0.concat({ id: 'mlk', text: '잠긴 메모', at: '', u: '' }); go('memo');
@@ -500,6 +507,11 @@ async function server() {
     const pg = async l => (await w.fetch(new Request('https://x/oauth/link?rid=none', { headers: { 'accept-language': l } }), Object.assign({}, env, { OAUTH: { idFromName: () => 1, get: () => ({ fetch: async () => Response.json({ v: null }) }) } }))).text();
     const r = {}; for (const l of ['ko-KR', 'en-US', 'ja', 'zh-TW', 'zh-CN', 'es-MX', 'de', 'fr', 'pt-BR']) r[l] = await pg(l);
     C('연결 오류 화면: 여덟 언어, 그 밖은 영어(한국어가 새지 않는다)', /연결할 수 없어요/.test(r['ko-KR']) && Object.keys(r).filter(l => l !== 'ko-KR').every(l => !/[가-힣]/.test(r[l])) && /連携できません/.test(r.ja) && /無法連接/.test(r['zh-TW']) && /无法连接/.test(r['zh-CN']) && r['pt-BR'] === r['en-US'], r.ja); }
+  { // 새 브라우저에서 로그인: 빈 역할 목록이 계정의 역할을 덮지 않는다
+    const u = `https://x/u/rl${T.slice(2)}/state`, put = async b => (await w.fetch(new Request(u, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }), env)).json();
+    await put({ roles: ['교수', '아빠'], settings: { rolesAt: '2026-12-01', u: '2026-12-10T00:00:00Z' }, _modified: '2026-12-10T00:00:00Z' });
+    const a = await put({ roles: [], settings: { trialFrom: '2026-12-22', u: '2026-12-22T00:00:00Z' }, _modified: '2026-12-22T00:00:00Z' }), b = await put({ roles: [], settings: { rolesAt: '2026-12-01', u: '2026-12-23T00:00:00Z' }, _modified: '2026-12-23T00:00:00Z' });
+    C('역할: 새 브라우저의 빈 목록은 덮지 않고, 직접 다 뺀 것은 따른다', a.roles.join() === '교수,아빠' && b.roles.length === 0, [a.roles, b.roles]); }
   C('비서가 메모장에 적는다(kind=memo)', S.memos.some(m => m.text === '비서가 적은 메모' && m.by));
   C('그날 결정·기록은 달력 기록 한 줄로(kind=note, log)', Object.values(S.days).some(d => (d.inbox || []).some(x => x.text === '그날 메모' && x.kind === 'note' && x.log)));
   C('약속 끝 시각(end)', !!ap && ap.at === '2030-01-02T10:00' && ap.atEnd === '11:00', ap);

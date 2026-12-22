@@ -32,6 +32,8 @@ const empty = () => ({ v: 1, roles: [], rocks: [], days: {}, reviews: {}, seen: 
 // 써 보기 시작일은 처음 것을 지킨다: 새 기기에서 로그인하면 그 기기의 갓 만든 설정(시작일뿐)이 더 새것이라, 계정의 시작일·테마·알림을 덮고 무료 한 달이 다시 시작되던 것(2026-12-22). 시계가 틀린 기기의 옛 날짜는 보지 않는다
 function mergeSettings(x, y) { x = x || {}; y = y || {}; const yNew = (y.u || '') >= (x.u || ''), n = yNew ? y : x, o = yNew ? x : y, blank = !Object.keys(n).some(k => !['trialFrom', 'useDays', 'u'].includes(k));
   const out = blank ? Object.assign({}, o, n) : Object.assign({}, n), tf = [x.trialFrom, y.trialFrom].filter(d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) && d >= '2026-11-01').sort()[0]; if (tf) out.trialFrom = tf; return out; }
+// 역할 목록: 나중에 정한(rolesAt) 쪽을 따른다. 같으면 나중에 고친 쪽이되, 한 번도 정한 적 없는 빈 목록은 있던 목록을 덮지 않는다. 새 브라우저에서 로그인하면 갓 만든 빈 목록이 더 새것이라 계정의 역할이 지워지던 것(2026-12-22)
+function mergeRoles(a, b) { const at = s => String((s.settings || {}).rolesAt || ''), x = a.roles || [], y = b.roles || []; if (at(a) !== at(b)) return at(b) > at(a) ? y : x; const yNew = (b._modified || '') >= (a._modified || ''), n = yNew ? y : x, o = yNew ? x : y; return n.length || at(a) ? n : o; }
 function merge(a, b) {
   a = Object.assign(empty(), a || {}); b = Object.assign(empty(), b || {});
   const out = empty();
@@ -42,7 +44,7 @@ function merge(a, b) {
   const vm = new Map(); [...(a.vols || []), ...(b.vols || [])].forEach(v => { if (!v || !v.id) return; const p = vm.get(v.id); if (!p || (v.u || '') >= (p.u || '')) vm.set(v.id, v); }); out.vols = [...vm.values()];
   const mm = new Map(); [...(a.memos || []), ...(b.memos || [])].forEach(v => { if (!v || !v.id) return; const p = mm.get(v.id); if (!p || (v.u || '') >= (p.u || '')) mm.set(v.id, v); }); out.memos = [...mm.values()];
   const pm = new Map(); [...(a.plans || []), ...(b.plans || [])].forEach(v => { if (!v || !v.id) return; const q = pm.get(v.id); if (!q || (v.u || '') >= (q.u || '')) pm.set(v.id, v); }); out.plans = [...pm.values()];
-  out.roles = ((b._modified || '') >= (a._modified || '') ? b : a).roles || [];
+  out.roles = mergeRoles(a, b);
   out.seen = Object.assign({}, a.seen, b.seen);
   out.settings = mergeSettings(a.settings, b.settings);
   out.agent = [a.agent, b.agent].filter(Boolean).sort((x, y) => (x.at || '') < (y.at || '') ? -1 : 1).pop() || null;
