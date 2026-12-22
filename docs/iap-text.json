@@ -1,0 +1,40 @@
+{
+ "sokji1y": {
+  "ko": {
+   "name": "1년치 속지",
+   "description": "열두 달 치 속지입니다. 자동으로 갱신되지 않습니다."
+  },
+  "en-US": {
+   "name": "1-Year Refill",
+   "description": "Twelve months of pages. Does not auto-renew."
+  },
+  "ja": {
+   "name": "1年分リフィル",
+   "description": "12か月分のリフィルです。自動更新はありません。"
+  },
+  "zh-Hans": {
+   "name": "一年份内页",
+   "description": "十二个月的内页。不会自动续订。"
+  },
+  "zh-Hant": {
+   "name": "一年份內頁",
+   "description": "十二個月的內頁。不會自動續訂。"
+  },
+  "es-ES": {
+   "name": "Recambio anual",
+   "description": "Doce meses de páginas. No se renueva solo."
+  },
+  "es-MX": {
+   "name": "Recambio anual",
+   "description": "Doce meses de páginas. No se renueva solo."
+  },
+  "de-DE": {
+   "name": "Jahreseinlage",
+   "description": "Zwölf Monate Seiten. Keine Verlängerung."
+  },
+  "fr-FR": {
+   "name": "Recharge annuelle",
+   "description": "Douze mois de pages. Sans renouvellement."
+  }
+ }
+}
