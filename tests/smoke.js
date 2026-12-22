@@ -604,6 +604,28 @@ async function lang(browser) {
   for (const [q, want] of [['?lang=zh-Hans', '今天|待办|备忘|日历|菜单'], ['?lang=zh-TW', '今天|待辦|備忘|月曆|選單']]) { const { ctx, pg, errs } = await open(q); C(q + ' 탭 이름', (await tabs(pg)) === want && !errs.length, [await tabs(pg), errs]); await ctx.close(); }
 }
 
+// 다른 나라의 날짜: 날짜 글자를 UTC로 읽으면 미주에서만 하루 밀린다(12/22에 났던 사고). 세 시간대에서 같은 날이면 같은 답이어야 한다
+async function abroad(browser) {
+  const open = async (tz, locale) => { const ctx = await browser.newContext({ ...devices['iPhone 14'], timezoneId: tz, locale }); await ctx.route('**/*', r => (r.request().url().startsWith('file:') ? r.continue() : r.abort())); const pg = await ctx.newPage(), errs = []; pg.on('pageerror', e => errs.push(e.message)); await pg.clock.install({ time: new Date('2026-12-27T17:00:00Z') }); await pg.goto(PAGE); await pg.clock.runFor(1500); return { ctx, pg, errs }; };
+  for (const tz of ['America/Los_Angeles', 'America/New_York', 'Europe/London']) { const C = (n, ok, d) => check(`[${tz}] ` + n, ok, d), { ctx, pg, errs } = await open(tz, 'en-US');
+    const r = await pg.evaluate(async () => { document.querySelectorAll('#tour,.intro,.login').forEach(e => e.remove()); const out = {};
+      D.rocks = [['mon', '2026-12-21'], ['sun', '2026-12-27'], ['before', '2026-12-20']].map(([t, d]) => ({ id: t, title: t, bucket: 'urgent', done: true, doneAt: d, checks: { [d]: true }, week: '2026-12-14', role: '' })).concat([{ id: 'x', title: 'Tax form', bucket: 'urgent', due: '2026-12-29', done: false, checks: {}, week: '2026-12-21', role: '' }]);
+      go('review'); const m = () => document.querySelector('#review b').textContent, sel = () => document.getElementById('review').innerText; const a = [m()]; moveMonth(1); a.push(m()); moveMonth(1); a.push(m()); moveMonth(-3); a.push(m()); out.months = a.join('|'); calMonth = null; selDay('2026-12-24'); out.day = /Thu 24 Dec/.test(sel()); out.wno = /W52/.test(sel()) && /W52/.test(document.body.innerText) && !/W51/.test(document.body.innerText);
+      const f = weekFacts(reviewWeek()); out.facts = f.done.map(x => x.title).join() + ' ' + f.next;
+      const pend = []; window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { LocalNotifications: { schedule: async x => { pend.push(...x.notifications); }, cancel: async () => {}, getPending: async () => ({ notifications: pend }) } } };
+      D.settings = Object.assign({}, D.settings, { notify: { on: true, off: {} } }); await scheduleNotifs(); const at = n => { const d = new Date(n.schedule.at); return dstr(d) + ' ' + d.getHours(); };
+      out.sun = pend.filter(n => /week/i.test(n.title)).map(at).join(); out.tmr = pend.filter(n => /Due tomorrow: Tax/.test(n.body)).map(at).join(); return out; });
+    C('달력 달 이름과 앞뒤로 넘기기', r.months === 'December 2026|January 2027|February 2027|November 2026', r.months);
+    C('고른 날과 주 번호가 밀리지 않는다', r.day && r.wno, r);
+    C('주간 리뷰는 월~일, 다음 주는 다음 월요일', r.facts === 'mon,sun 2026-12-28', r.facts);
+    C('회고 알림은 일요일, 「내일까지」는 마감 전날에만', r.sun === '2026-12-27 20' && r.tmr === '2026-12-28 8,2026-12-28 21', [r.sun, r.tmr]); C('오류가 없다', !errs.length, errs); await ctx.close(); }
+  for (const [loc, want] of [['en-US', '2027-01-05'], ['en-GB', '2027-05-01']]) { const { ctx, pg } = await open('America/New_York', loc); const d = await pg.evaluate(() => (parseDue('Dentist 1/5', true) || {}).due); check(`[${loc}] 1/5를 그 나라 순서로 읽는다`, d === want, d); await ctx.close(); }
+  for (const loc of ['es-ES', 'fr-FR', 'de-DE', 'ja-JP', 'zh-TW']) { const { ctx, pg } = await open('Europe/Paris', loc);
+    const r = await pg.evaluate(() => { document.querySelectorAll('#tour,.intro,.login').forEach(e => e.remove()); const ph = document.getElementById('dumpIn').placeholder; ph.split('\n').forEach(putLine); const names = D.rocks.map(x => x.title); D.rocks = [{ id: 'q', title: 'Rapport annuel', bucket: 'urgent', due: addDays(today(), 3), done: false, checks: {}, week: today(), role: '' }]; _dump = null; go('today');
+      const row = [...document.querySelectorAll('#today .row.ruled')].find(e => /Rapport/.test(e.textContent)), t = row && row.children[1]; toast(T('허용했어요. 비서 앱으로 돌아가면 연결이 끝나요')); const b = document.getElementById('toast').getBoundingClientRect(); return { names, w: t ? t.clientWidth : 0, full: t && t.scrollWidth, d3: /D-\d/.test(document.getElementById('today').innerText), toast: b.left >= 0 && b.right <= innerWidth }; });
+    check(`[${loc}] 후보 줄에 제목이 보이고, D-3이 없고, 알림 글이 화면 안에 있다`, r.w >= 90 && !r.d3 && r.toast, r); check(`[${loc}] 예시를 적으면 제목 끝에 잇는 말이 남지 않는다`, !r.names.some(n => /\s(a las|à|um|at)$/.test(n)), r.names); await ctx.close(); }
+}
+
 // 처음 켠 기기: 소개 다섯 장 → 쏟아 적기 → 「오늘 할 것」 짚기. 씨앗 데이터 없이 연다
 async function firstRun(browser) {
   const ctx = await browser.newContext(Object.assign({ timezoneId: 'Asia/Seoul', locale: 'ko-KR' }, devices['iPhone 14'])), pg = await ctx.newPage();
@@ -655,6 +677,7 @@ async function firstRun(browser) {
     await ui(browser, '펼친 화면', { viewport: { width: 1100, height: 800 } });
     await lang(browser);
     await firstRun(browser);
+    await abroad(browser);
     await server();
   } catch (e) { fails.push('점검이 중간에 멈춤 → ' + (e && e.message || e).toString().split('\n').slice(0, 3).join(' ') + ' / 마지막 통과: ' + passed[passed.length - 1]); }
   await browser.close();
