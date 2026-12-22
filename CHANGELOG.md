@@ -3,7 +3,7 @@
 버전은 루트 `VERSION` 한 곳에서 올린다. iOS 빌드 번호는 GitHub Actions 실행 번호라 자동으로 올라간다.
 빌드 전 규칙: `VERSION` 올리고 → 아래에 한 줄 적고 → Actions에서 iOS TestFlight 실행.
 
-## 다음 빌드 (일본 상점 · 위젯 언어)
+## 1.0.10 — 2026-12-22 심사 제출 (일본 상점 · 위젯 언어)
 - 위젯·공유·시리 글이 모든 나라에서 한국어로 나오던 것을 기기 언어로(8개 언어, `app/native/ios/strings.json`). 카메라·사진·캘린더 권한 문구도 언어별로
 - App Store 「언어」 줄이 「한국어」만 뜨던 것: 앱에 언어별 `.lproj`를 넣음(`CFBundleLocalizations`만으로는 안 뜸)
 - 일본 상점: 이름 「DUAL Planner - AI手帳」, 부제·키워드·홍보 문구 검색용으로 다시 씀
