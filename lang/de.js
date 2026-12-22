@@ -9,6 +9,7 @@ window.DP_DICT = {
   "기다리는 중 ·": "Wartet ·",
   "주 {routine}회": "{routine}× pro Woche",
   "{due}{b}까지만": "bis {due}{b}",
+  "(제목 없음)": "(Ohne Titel)",
   "오늘 브리핑": "Morgen-Briefing",
   "오늘 닫기": "Tag abschließen",
   "한 주 돌아보기": "Wochenrückblick",

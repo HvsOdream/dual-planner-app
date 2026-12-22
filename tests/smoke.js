@@ -477,6 +477,25 @@ async function server() {
       r = await call('gcal', 'POST', { op: 'events' }); C('끊은 뒤에는 일정을 주지 않는다', r.error === 'not connected', r);
     } finally { globalThis.fetch = realFetch; }
   }
+  { // 이용자 시간대: 비서가 보는 '오늘'과 캘린더 시각은 한국 시간이 아니라 이용자 시간대로 셈한다
+    const U = (t, k, m, b, o) => { const r = new Request(`https://x/u/${t}/${k}`, { method: m, headers: { 'content-type': 'application/json' }, body: b ? JSON.stringify(b) : undefined }); if (o) Object.defineProperty(r, 'cf', { value: { timezone: o } }); return w.fetch(r, env).then(x => x.json()); };
+    const read = async t => (await U(t, 'mcp', 'POST', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'planner_read', arguments: {} } })).result.content[0].text.split('\n')[0];
+    const put = (t, title, x, o) => U(t, 'state', 'PUT', Object.assign({ rocks: [{ id: 'z1', title, bucket: 'urgent', u: '2026-11-01T00:00:00Z' }] }, x), o), N = 'tzny' + T, K = 'tzkr' + T, V = 'tzvp' + T;
+    const s1 = await put(N, 'Finish the report', {}, 'America/New_York'), s2 = await put(V, '보고서 쓰기', {}, 'America/New_York'), s3 = await put(K, '보고서 쓰기', { tz: 'Asia/Seoul', lang: 'ko' }, 'America/New_York');
+    C('시간대: 옛 앱은 접속 위치로 어림하되 한국어 플래너는 그대로, 새 앱이 보낸 것이 이긴다', s1.tz === 'America/New_York' && !s2.tz && s3.tz === 'Asia/Seoul' && s3.lang === 'ko', [s1.tz, s2.tz, s3.tz]);
+    const now0 = Date.now; let a, b; try { Date.now = () => Date.parse('2026-12-22T20:30:00Z'); a = await read(N); b = await read(K); } finally { Date.now = now0; }
+    C('시간대: 같은 순간 뉴욕은 22일, 서울은 23일로 읽힌다', /2026-12-22/.test(a) && /2026-12-23/.test(b), [a, b]);
+    const f0 = globalThis.fetch, ics = ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'UID:1', 'DTSTART:20261222T150000Z', 'DTEND:20261222T160000Z', 'END:VEVENT', 'BEGIN:VEVENT', 'UID:2', 'DTSTART;TZID=America/New_York:20261026T090000', 'DTEND;TZID=America/New_York:20261026T100000', 'RRULE:FREQ=WEEKLY;COUNT=3', 'EXDATE;TZID=America/New_York:20261109T090000', 'SUMMARY:sync', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    try { globalThis.fetch = async () => new Response(ics);
+      const c = async (t, tz, from, to) => (await U(t, 'cal', 'POST', { url: 'https://e.example/a.ics', from, to, tz })).events.map(e => e.date.slice(5) + ' ' + e.start + ' ' + e.title).join(' | ');
+      const x1 = await c(N, 'America/New_York', '2026-12-20', '2026-12-30'), x2 = await c(K, 'Asia/Seoul', '2026-12-20', '2026-12-30'), x3 = await c(N, 'America/New_York', '2026-10-20', '2026-11-20'), x4 = await c(N, 'Asia/Seoul', '2026-10-20', '2026-11-20');
+      C('구독 캘린더: 이용자 시간대 시각과 그 언어의 「제목 없음」', x1 === '12-22 10:00 (No title)' && x2 === '12-23 00:00 (제목 없음)', [x1, x2]);
+      C('구독 캘린더: 반복 일정은 일정의 시간대로 펼친 뒤 옮긴다(서머타임)', x3 === '10-26 09:00 sync | 11-02 09:00 sync' && x4 === '10-26 22:00 sync | 11-02 23:00 sync', [x3, x4]);
+    } finally { globalThis.fetch = f0; } }
+  { // 연결 오류 화면은 브라우저 언어로
+    const pg = async l => (await w.fetch(new Request('https://x/oauth/link?rid=none', { headers: { 'accept-language': l } }), Object.assign({}, env, { OAUTH: { idFromName: () => 1, get: () => ({ fetch: async () => Response.json({ v: null }) }) } }))).text();
+    const r = {}; for (const l of ['ko-KR', 'en-US', 'ja', 'zh-TW', 'zh-CN', 'es-MX', 'de', 'fr', 'pt-BR']) r[l] = await pg(l);
+    C('연결 오류 화면: 여덟 언어, 그 밖은 영어(한국어가 새지 않는다)', /연결할 수 없어요/.test(r['ko-KR']) && Object.keys(r).filter(l => l !== 'ko-KR').every(l => !/[가-힣]/.test(r[l])) && /連携できません/.test(r.ja) && /無法連接/.test(r['zh-TW']) && /无法连接/.test(r['zh-CN']) && r['pt-BR'] === r['en-US'], r.ja); }
   C('비서가 메모장에 적는다(kind=memo)', S.memos.some(m => m.text === '비서가 적은 메모' && m.by));
   C('그날 결정·기록은 달력 기록 한 줄로(kind=note, log)', Object.values(S.days).some(d => (d.inbox || []).some(x => x.text === '그날 메모' && x.kind === 'note' && x.log)));
   C('약속 끝 시각(end)', !!ap && ap.at === '2030-01-02T10:00' && ap.atEnd === '11:00', ap);

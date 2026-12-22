@@ -103,6 +103,38 @@
     "de": "(Ohne Titel)",
     "fr": "(Sans titre)"
    }
+  },
+  "AppShortcuts": {
+   "${applicationName}에 적어": {
+    "ko": "${applicationName}에 적어",
+    "en": "Write in ${applicationName}",
+    "ja": "${applicationName}に書いて",
+    "zh-Hans": "写到${applicationName}",
+    "zh-Hant": "寫到${applicationName}",
+    "es": "Escribe en ${applicationName}",
+    "de": "In ${applicationName} eintragen",
+    "fr": "Note dans ${applicationName}"
+   },
+   "${applicationName}에 할 일 추가": {
+    "ko": "${applicationName}에 할 일 추가",
+    "en": "Add a to-do in ${applicationName}",
+    "ja": "${applicationName}にやることを追加",
+    "zh-Hans": "在${applicationName}添加待办",
+    "zh-Hant": "在${applicationName}新增待辦",
+    "es": "Añade una tarea en ${applicationName}",
+    "de": "Aufgabe in ${applicationName} hinzufügen",
+    "fr": "Ajoute une tâche dans ${applicationName}"
+   },
+   "${applicationName}에 메모": {
+    "ko": "${applicationName}에 메모",
+    "en": "Make a note in ${applicationName}",
+    "ja": "${applicationName}にメモ",
+    "zh-Hans": "在${applicationName}记一下",
+    "zh-Hant": "在${applicationName}記一下",
+    "es": "Toma nota en ${applicationName}",
+    "de": "Notiz in ${applicationName}",
+    "fr": "Prends une note dans ${applicationName}"
+   }
   }
  },
  "DualWidget": {

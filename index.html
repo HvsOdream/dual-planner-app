@@ -2116,7 +2116,7 @@ function calDone() { const st = D.settings || {}; return !!(st.calUrl || st.gcal
 async function loadCal(force) {
   if (nat() && (D.settings || {}).calNative) {
     try { const from = addDays(today(), -7), to = addDays(today(), 35); const r = await nat().calendarEvents({ from, to }); _calNeed = r.status !== 'granted';
-      D.calCache = { url: 'native', at: Date.now(), from, events: r.events || [], error: r.status === 'granted' ? '' : T('아이폰 설정에서 캘린더 접근을 허용해 주세요') }; _save0(); render(); renderCalBox(); } catch(e) {}
+      D.calCache = { url: 'native', at: Date.now(), from, events: (r.events || []).map(e => e.title ? e : Object.assign(e, { title: T('(제목 없음)') })), error: r.status === 'granted' ? '' : T('아이폰 설정에서 캘린더 접근을 허용해 주세요') }; _save0(); render(); renderCalBox(); } catch(e) {}
     return;
   }
   const url = (D.settings || {}).calUrl, g = gcal(), want = calWant(); if ((!url && !g) || !baseUrl() || _calLoading) return;
@@ -2124,7 +2124,7 @@ async function loadCal(force) {
   if (!force && c && c.url === want && c.from <= addDays(today(), -1) && Date.now() - c.at < 15 * 60000) return;
   _calLoading = true;
   try {
-    const from = addDays(today(), -7), to = addDays(today(), 35), post = (kind, body) => fetch(baseUrl() + '/u/' + D.token + '/' + kind, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const from = addDays(today(), -7), to = addDays(today(), 35), post = (kind, body) => fetch(baseUrl() + '/u/' + D.token + '/' + kind, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ lang: LANG, tz: DEV_TZ() }, body)) });
     let events = [], error = '';
     if (g) { const r = await post('gcal', { op: 'events', from, to }), j = await r.json();
       if (r.ok) events = (j.events || []).map(e => Object.assign(e, { g: 1 }));
@@ -3530,7 +3530,8 @@ const _save0 = save;
 function setDirty(v) { try { if (v) localStorage.setItem('dpa_dirty', '1'); else localStorage.removeItem('dpa_dirty'); } catch(e) {} }
 function isDirty() { try { return localStorage.getItem('dpa_dirty') === '1'; } catch(e) { return false; } }
 save = function() { const ch = stamp(); _save0(); if (ch && baseUrl()) { setDirty(true); clearTimeout(save._t); save._t = setTimeout(pushState, 1500); } };
-function pickState() { return { v: 1, settings: D.settings || {}, roles: D.roles, rocks: D.rocks, days: D.days, reviews: D.reviews, seen: D.seen, vols: D.vols, memos: D.memos || [], plans: D.plans || [], sub: D.sub || undefined, _modified: D._modified }; }
+const DEV_TZ = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } }; // 서버가 비서에게 줄 '오늘'과 캘린더 시각을 이용자 시간대로 셈한다
+function pickState() { return { v: 1, lang: LANG, tz: DEV_TZ() || undefined, settings: D.settings || {}, roles: D.roles, rocks: D.rocks, days: D.days, reviews: D.reviews, seen: D.seen, vols: D.vols, memos: D.memos || [], plans: D.plans || [], sub: D.sub || undefined, _modified: D._modified }; }
 function applyState(S) { setTimeout(() => { try { if (document.getElementById('webGate')) webGate(!connectRid()); } catch(e) {} }, 0); /* 웹 문: 받아 온 기록에 속지가 있으면 문을 연다 */ if (S && S.agent) D.agent = S.agent; const m = mergeState(pickState(), S); D.roles = m.roles.length ? m.roles : D.roles; const calBefore = (D.settings || {}).calUrl; D.settings = m.settings || {}; if ((D.settings.calUrl || '') !== (calBefore || '')) setTimeout(() => loadCal(true), 0); D.rocks = m.rocks; D.days = m.days; D.reviews = m.reviews; D.seen = m.seen; D.vols = m.vols.length ? m.vols : (D.vols||[]); D.memos = m.memos; D.plans = m.plans; if (m.sub) { D.sub = m.sub; if (m.sub.tx && m.sub.tx.length) { const c = subCalc(m.sub.tx); if (c) { D.sub.from = c.from; D.sub.until = c.until; } else { delete D.sub.from; delete D.sub.until; } } } D._modified = m._modified; _sig = sigOf(); _save0(); }
 async function pushState(keep) { if (!baseUrl()) return; clearTimeout(save._t); try { const r = await fetch(stateUrl(), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(pickState()), keepalive: !!keep }); if (r.ok) { setDirty(false); applyState(await r.json()); if (!typing()) render(); setConn(''); } } catch(e) { setConn(''); } }
 function typing() { const a = document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)); }
