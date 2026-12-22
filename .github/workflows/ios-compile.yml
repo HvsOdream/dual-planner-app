@@ -50,7 +50,15 @@ jobs:
           done
           plutil -p "$APP/PlugIns/DualWidget.appex/ja.lproj/Localizable.strings"
           plutil -p "$APP/ja.lproj/AppShortcuts.strings"
-          grep -iE "AppShortcut|appintents.*(warning|error)" /tmp/build.log | head -20 || true
+          grep -E "ExtractAppIntentsMetadata|AppShortcut|appintents.*(warning|error)" /tmp/build.log | grep -v "No AppShortcuts found\|extraction skipped" | tail -20 | cut -c1-300 || true
+          python3 - "$APP" <<'E'  # 시리 부르는 말: 앱이 실제로 담은 문장과 번역 열쇠가 같은지
+          import json, plistlib, re, sys
+          app = sys.argv[1]; m = json.load(open(app + '/Metadata.appintents/extract.actionsdata'))
+          have = set(re.findall(r'"([^"]*\{applicationName\}[^"]*)"', json.dumps(m, ensure_ascii=False)))
+          keys = set(plistlib.load(open(app + '/ja.lproj/AppShortcuts.strings', 'rb')))
+          print('앱 문장', have); print('번역 열쇠', keys)
+          sys.exit(0 if have and have <= keys else 1)
+          E
       - name: Errors only
         if: failure()
         run: grep -E "error:" -A3 /tmp/build.log | head -120 || true
