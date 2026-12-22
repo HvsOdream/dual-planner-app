@@ -40,6 +40,15 @@ jobs:
           set -o pipefail
           xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build 2>&1 | tee /tmp/build.log | grep -E "error:|warning: .*Swift|BUILD (SUCCEEDED|FAILED)|Compiling|Ld " | tail -80
+      - name: Check languages (App Store 「언어」 줄과 위젯 글)
+        run: |
+          APP=$(ls -d ~/Library/Developer/Xcode/DerivedData/App-*/Build/Products/Debug-iphonesimulator/App.app | head -1)
+          for l in ko en ja zh-Hans zh-Hant es de fr; do
+            for f in "$APP/$l.lproj/InfoPlist.strings" "$APP/$l.lproj/Localizable.strings" "$APP/PlugIns/DualWidget.appex/$l.lproj/Localizable.strings" "$APP/PlugIns/DualShare.appex/$l.lproj/Localizable.strings"; do
+              test -f "$f" || { echo "없음: $f"; exit 1; }
+            done
+          done
+          plutil -p "$APP/PlugIns/DualWidget.appex/ja.lproj/Localizable.strings"
       - name: Errors only
         if: failure()
         run: grep -E "error:" -A3 /tmp/build.log | head -120 || true

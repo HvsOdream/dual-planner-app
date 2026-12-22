@@ -6,11 +6,11 @@ class ShareViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = UIColor(red: 0xFC/255, green: 0xFB/255, blue: 0xF7/255, alpha: 0.98)
-        let label = UILabel(); label.text = "DUAL에 붙이는 중"; label.font = .systemFont(ofSize: 17, weight: .semibold)
+        let label = UILabel(); label.text = NSLocalizedString("DUAL에 붙이는 중", comment: ""); label.font = .systemFont(ofSize: 17, weight: .semibold)
         label.textColor = UIColor(red: 0x1E/255, green: 0x2F/255, blue: 0x4F/255, alpha: 1)
         label.translatesAutoresizingMaskIntoConstraints = false; view.addSubview(label)
         NSLayoutConstraint.activate([label.centerXAnchor.constraint(equalTo: view.centerXAnchor), label.centerYAnchor.constraint(equalTo: view.centerYAnchor)])
-        Task { await collect(); label.text = "붙여 뒀어요 ✓"; try? await Task.sleep(nanoseconds: 600_000_000); done() }
+        Task { await collect(); label.text = NSLocalizedString("붙여 뒀어요 ✓", comment: ""); try? await Task.sleep(nanoseconds: 600_000_000); done() }
     }
 
     private func collect() async {

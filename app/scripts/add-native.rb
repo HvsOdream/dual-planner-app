@@ -2,6 +2,7 @@
 # 실행: (app/ 에서) ruby scripts/add-native.rb   ※ pod install 다음에
 require 'xcodeproj'
 require 'fileutils'
+require 'json'
 
 ROOT = File.expand_path('..', __dir__)
 IOS = File.join(ROOT, 'ios', 'App')
@@ -72,6 +73,28 @@ copy_into(File.join(SRC, 'DualWidget'), File.join(IOS, 'DualWidget'))
 copy_into(File.join(SRC, 'DualShare'), File.join(IOS, 'DualShare'))
 add_extension(proj, app, 'DualWidget', "#{APP_ID}.widget", ['DualWidget.swift'], shared_ref)
 add_extension(proj, app, 'DualShare', "#{APP_ID}.share", ['ShareViewController.swift'], shared_ref)
+
+# 3) 언어별 글: native/ios/strings.json → <타깃>/<언어>.lproj/*.strings
+# App Store의 「언어」 줄은 CFBundleLocalizations가 아니라 앱 안의 .lproj 폴더를 보고 적힌다(1.0.9까지 「한국어」만 떴다).
+STRINGS = JSON.parse(File.read(File.join(SRC, 'strings.json'), encoding: 'UTF-8'))
+LANGS = STRINGS.values.flat_map(&:values).flat_map(&:values).flat_map(&:keys).uniq
+esc = ->(s) { s.gsub('\\') { '\\\\' }.gsub('"') { '\\"' } }
+STRINGS.each do |target, files|
+  t = proj.targets.find { |x| x.name == target } or abort "#{target} 타깃 없음"
+  grp = proj.main_group[target] or abort "#{target} 그룹 없음"
+  files.each do |file, keys|
+    name = "#{file}.strings"
+    next if grp.children.any? { |c| c.display_name == name }
+    vg = grp.new_variant_group(name)
+    LANGS.each do |lang|
+      dir = File.join(IOS, target, "#{lang}.lproj"); FileUtils.mkdir_p(dir)
+      File.write(File.join(dir, name), keys.map { |k, v| %("#{esc.(k)}" = "#{esc.(v.fetch(lang))}";\n) }.join)
+      ref = vg.new_reference("#{lang}.lproj/#{name}"); ref.name = lang; ref.last_known_file_type = 'text.plist.strings'
+    end
+    t.resources_build_phase.add_file_reference(vg, true)
+  end
+end
+proj.root_object.known_regions = (proj.root_object.known_regions + LANGS).uniq
 
 # 앱 버전과 확장 버전 맞추기(App Store 규칙)
 proj.build_configuration_list.build_configurations.each { |c| c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = DEPLOY }

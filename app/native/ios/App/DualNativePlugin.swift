@@ -143,7 +143,7 @@ public class DualNativePlugin: CAPPlugin, CAPBridgedPlugin {
             if e.status == .canceled { continue }
             guard let st: Date = e.startDate else { continue }
             let en: Date = e.endDate ?? st
-            let title = (e.title ?? "").isEmpty ? "(제목 없음)" : e.title!
+            let title = (e.title ?? "").isEmpty ? NSLocalizedString("(제목 없음)", comment: "") : e.title!
             if e.isAllDay {
                 var d = cal.startOfDay(for: st)
                 let end = en

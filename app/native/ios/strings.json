@@ -1,0 +1,256 @@
+{
+ "App": {
+  "InfoPlist": {
+   "NSCalendarsFullAccessUsageDescription": {
+    "ko": "오늘 일정을 플래너 맨 위 일정 칸에 보여 줘요",
+    "en": "Shows your events for today at the top of the planner",
+    "ja": "今日の予定を手帳のいちばん上に表示します",
+    "zh-Hans": "在计划本最上方显示今天的日程",
+    "zh-Hant": "在計劃本最上方顯示今天的行程",
+    "es": "Muestra tus eventos de hoy en la parte superior de la agenda",
+    "de": "Zeigt deine heutigen Termine ganz oben im Planer",
+    "fr": "Affiche vos événements du jour en haut de l’agenda"
+   },
+   "NSCalendarsUsageDescription": {
+    "ko": "오늘 일정을 플래너 맨 위 일정 칸에 보여 줘요",
+    "en": "Shows your events for today at the top of the planner",
+    "ja": "今日の予定を手帳のいちばん上に表示します",
+    "zh-Hans": "在计划本最上方显示今天的日程",
+    "zh-Hant": "在計劃本最上方顯示今天的行程",
+    "es": "Muestra tus eventos de hoy en la parte superior de la agenda",
+    "de": "Zeigt deine heutigen Termine ganz oben im Planer",
+    "fr": "Affiche vos événements du jour en haut de l’agenda"
+   },
+   "NSCameraUsageDescription": {
+    "ko": "오늘 사진 한 장을 찍어 그날 기록에 붙여요",
+    "en": "Takes one photo to attach to the record of the day",
+    "ja": "写真を1枚撮って、その日の記録に貼ります",
+    "zh-Hans": "拍一张照片，贴到当天的记录里",
+    "zh-Hant": "拍一張照片，貼到當天的記錄裡",
+    "es": "Hace una foto para añadirla al registro del día",
+    "de": "Nimmt ein Foto auf und fügt es dem Tageseintrag hinzu",
+    "fr": "Prend une photo à joindre à la page du jour"
+   },
+   "NSPhotoLibraryUsageDescription": {
+    "ko": "앨범에서 고른 사진을 그날 기록에 붙여요",
+    "en": "Attaches a photo you pick to the record of the day",
+    "ja": "選んだ写真を、その日の記録に貼ります",
+    "zh-Hans": "把你选的照片贴到当天的记录里",
+    "zh-Hant": "把你選的照片貼到當天的記錄裡",
+    "es": "Añade la foto que elijas al registro del día",
+    "de": "Fügt ein ausgewähltes Foto dem Tageseintrag hinzu",
+    "fr": "Joint la photo choisie à la page du jour"
+   }
+  },
+  "Localizable": {
+   "DUAL에 적기": {
+    "ko": "DUAL에 적기",
+    "en": "Write in DUAL",
+    "ja": "DUALに書く",
+    "zh-Hans": "写到 DUAL",
+    "zh-Hant": "寫到 DUAL",
+    "es": "Escribir en DUAL",
+    "de": "In DUAL eintragen",
+    "fr": "Noter dans DUAL"
+   },
+   "한 줄을 DUAL 플래너 오늘 쪽에 붙여 둡니다.": {
+    "ko": "한 줄을 DUAL 플래너 오늘 쪽에 붙여 둡니다.",
+    "en": "Adds a line to today’s page in DUAL Planner.",
+    "ja": "DUAL Plannerの今日のページに一行貼ります。",
+    "zh-Hans": "把一行字贴到 DUAL Planner 的今天页。",
+    "zh-Hant": "把一行字貼到 DUAL Planner 的今天頁。",
+    "es": "Añade una línea a la página de hoy de DUAL Planner.",
+    "de": "Fügt der heutigen Seite in DUAL Planner eine Zeile hinzu.",
+    "fr": "Ajoute une ligne à la page du jour de DUAL Planner."
+   },
+   "내용": {
+    "ko": "내용",
+    "en": "Text",
+    "ja": "内容",
+    "zh-Hans": "内容",
+    "zh-Hant": "內容",
+    "es": "Texto",
+    "de": "Text",
+    "fr": "Texte"
+   },
+   "뭐라고 적을까요?": {
+    "ko": "뭐라고 적을까요?",
+    "en": "What should I write?",
+    "ja": "何と書きますか？",
+    "zh-Hans": "要写什么？",
+    "zh-Hant": "要寫什麼？",
+    "es": "¿Qué escribo?",
+    "de": "Was soll ich eintragen?",
+    "fr": "Que dois-je noter ?"
+   },
+   "적어 뒀어요": {
+    "ko": "적어 뒀어요",
+    "en": "Written down",
+    "ja": "書いておきました",
+    "zh-Hans": "已写下",
+    "zh-Hant": "已寫下",
+    "es": "Anotado",
+    "de": "Eingetragen",
+    "fr": "C’est noté"
+   },
+   "(제목 없음)": {
+    "ko": "(제목 없음)",
+    "en": "(No title)",
+    "ja": "(タイトルなし)",
+    "zh-Hans": "(无标题)",
+    "zh-Hant": "(無標題)",
+    "es": "(Sin título)",
+    "de": "(Ohne Titel)",
+    "fr": "(Sans titre)"
+   }
+  }
+ },
+ "DualWidget": {
+  "Localizable": {
+   "체크": {
+    "ko": "체크",
+    "en": "Check",
+    "ja": "チェック",
+    "zh-Hans": "勾选",
+    "zh-Hant": "勾選",
+    "es": "Marcar",
+    "de": "Abhaken",
+    "fr": "Cocher"
+   },
+   "오늘로": {
+    "ko": "오늘로",
+    "en": "To today",
+    "ja": "今日へ",
+    "zh-Hans": "移到今天",
+    "zh-Hant": "移到今天",
+    "es": "A hoy",
+    "de": "Auf heute",
+    "fr": "À aujourd’hui"
+   },
+   "오늘 할 것": {
+    "ko": "오늘 할 것",
+    "en": "Today’s list",
+    "ja": "今日やること",
+    "zh-Hans": "今天要做的",
+    "zh-Hant": "今天要做的",
+    "es": "Lista de hoy",
+    "de": "Heute dran",
+    "fr": "Au programme aujourd’hui"
+   },
+   "적기": {
+    "ko": "적기",
+    "en": "Write",
+    "ja": "書く",
+    "zh-Hans": "输入",
+    "zh-Hant": "輸入",
+    "es": "Escribir",
+    "de": "Eintragen",
+    "fr": "Noter"
+   },
+   "오늘": {
+    "ko": "오늘",
+    "en": "Today",
+    "ja": "今日",
+    "zh-Hans": "今天",
+    "zh-Hant": "今天",
+    "es": "Hoy",
+    "de": "Heute",
+    "fr": "Aujourd’hui"
+   },
+   "D-%lld": {
+    "ko": "D-%lld",
+    "en": "D-%lld",
+    "ja": "あと%lld日",
+    "zh-Hans": "D-%lld",
+    "zh-Hant": "D-%lld",
+    "es": "D-%lld",
+    "de": "D-%lld",
+    "fr": "J-%lld"
+   },
+   "다음 마감 %@": {
+    "ko": "다음 마감 %@",
+    "en": "Next due %@",
+    "ja": "次の締切 %@",
+    "zh-Hans": "下个截止 %@",
+    "zh-Hant": "下個截止 %@",
+    "es": "Próximo: %@",
+    "de": "Nächste Frist: %@",
+    "fr": "Échéance : %@"
+   },
+   "오늘 %lld/%lld": {
+    "ko": "오늘 %lld/%lld",
+    "en": "Today %lld/%lld",
+    "ja": "今日 %lld/%lld",
+    "zh-Hans": "今天 %lld/%lld",
+    "zh-Hant": "今天 %lld/%lld",
+    "es": "Hoy %lld/%lld",
+    "de": "Heute %lld/%lld",
+    "fr": "Aujourd’hui %lld/%lld"
+   },
+   "앱에서 오늘 할 것 적기": {
+    "ko": "앱에서 오늘 할 것 적기",
+    "en": "Write today’s list in the app",
+    "ja": "アプリで今日やることを書く",
+    "zh-Hans": "在应用里写下今天要做的",
+    "zh-Hant": "在 App 裡寫下今天要做的",
+    "es": "Escribe tu lista de hoy en la app",
+    "de": "Heutige Liste in der App eintragen",
+    "fr": "Notez votre journée dans l’app"
+   },
+   "오늘 할 것은 아직 비어 있어요": {
+    "ko": "오늘 할 것은 아직 비어 있어요",
+    "en": "Nothing on today’s list yet",
+    "ja": "今日やることはまだありません",
+    "zh-Hans": "今天要做的还是空的",
+    "zh-Hant": "今天要做的還是空的",
+    "es": "La lista de hoy está vacía",
+    "de": "Für heute ist noch nichts eingetragen",
+    "fr": "Rien au programme pour l’instant"
+   },
+   "DUAL 오늘": {
+    "ko": "DUAL 오늘",
+    "en": "DUAL Today",
+    "ja": "DUAL 今日",
+    "zh-Hans": "DUAL 今天",
+    "zh-Hant": "DUAL 今天",
+    "es": "DUAL Hoy",
+    "de": "DUAL Heute",
+    "fr": "DUAL Aujourd’hui"
+   },
+   "오늘 할 것과 체크칸, 곧 마감, 떠오른 것 바로 적기": {
+    "ko": "오늘 할 것과 체크칸, 곧 마감, 떠오른 것 바로 적기",
+    "en": "Today’s list with checkboxes, upcoming deadlines and quick writing",
+    "ja": "今日やることのチェック、近い締切、思いついたことのメモ",
+    "zh-Hans": "今天要做的与勾选框、临近截止、随手记",
+    "zh-Hant": "今天要做的與勾選框、即將截止、隨手記",
+    "es": "Lista de hoy con casillas, próximos vencimientos y nota rápida",
+    "de": "Heutige Liste zum Abhaken, nahe Fristen und schnelles Eintragen",
+    "fr": "Liste du jour à cocher, échéances proches et note rapide"
+   }
+  }
+ },
+ "DualShare": {
+  "Localizable": {
+   "DUAL에 붙이는 중": {
+    "ko": "DUAL에 붙이는 중",
+    "en": "Adding to DUAL",
+    "ja": "DUALに貼っています",
+    "zh-Hans": "正在贴到 DUAL",
+    "zh-Hant": "正在貼到 DUAL",
+    "es": "Añadiendo a DUAL",
+    "de": "Wird zu DUAL hinzugefügt",
+    "fr": "Ajout à DUAL"
+   },
+   "붙여 뒀어요 ✓": {
+    "ko": "붙여 뒀어요 ✓",
+    "en": "Added ✓",
+    "ja": "貼りました ✓",
+    "zh-Hans": "已贴好 ✓",
+    "zh-Hant": "已貼好 ✓",
+    "es": "Añadido ✓",
+    "de": "Hinzugefügt ✓",
+    "fr": "Ajouté ✓"
+   }
+  }
+ }
+}
