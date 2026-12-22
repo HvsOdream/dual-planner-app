@@ -36,7 +36,7 @@ struct PickTodayIntent: AppIntent {
 struct Entry: TimelineEntry { let date: Date; let today: SharedStore.Today? }
 
 struct Provider: TimelineProvider {
-    func placeholder(in context: Context) -> Entry { Entry(date: Date(), today: SharedStore.Today(date: "", items: [.init(id: "a", title: "오늘 할 것", done: false)], first: nil)) }
+    func placeholder(in context: Context) -> Entry { Entry(date: Date(), today: SharedStore.Today(date: "", items: [.init(id: "a", title: tr("오늘 할 것"), done: false)], first: nil)) }
     func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) { completion(Entry(date: Date(), today: SharedStore.loadToday())) }
     func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
         let next = Calendar.current.date(byAdding: .minute, value: 30, to: Date())!
@@ -79,13 +79,16 @@ struct Row: View {
     }
 }
 
-// 마감까지 남은 날: 오늘 / D-n / 지남
+// 글자는 한국어 원문이 열쇠이고, 언어별 글은 native/ios/strings.json에서 나온다. Text("…")는 저절로 바뀌고, String은 tr로 감싼다
+func tr(_ key: String) -> String { NSLocalizedString(key, comment: "") }
+
+// 마감까지 남은 날: 오늘 / D-n. 지난 것은 빈 글(위젯에서 뺀다)
 func dueLabel(_ due: String) -> String {
     let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.timeZone = .current
     guard let d = f.date(from: due) else { return "" }
     let cal = Calendar.current
     let n = cal.dateComponents([.day], from: cal.startOfDay(for: Date()), to: cal.startOfDay(for: d)).day ?? 0
-    return n < 0 ? "지남" : n == 0 ? "오늘" : "D-\(n)"
+    return n < 0 ? "" : n == 0 ? tr("오늘") : String(format: tr("D-%lld"), n)
 }
 
 struct SoonRow: View {
@@ -117,7 +120,7 @@ struct DualWidgetView: View {
     }
     // 곧 마감: 이미 지난 것은 빼고 가까운 순서로
     var soon: [SharedStore.Soon] {
-        (entry.today?.soon ?? []).filter { dueLabel($0.due) != "지남" && dueLabel($0.due) != "" }
+        (entry.today?.soon ?? []).filter { dueLabel($0.due) != "" }
     }
     var body: some View {
         switch family {
@@ -151,7 +154,7 @@ struct DualWidgetView: View {
                     if small { WriteLabel() } else { Link(destination: writeURL) { WriteLabel() } }
                 }.padding(.bottom, 6)
                 if items.isEmpty {
-                    Text(entry.today?.first.flatMap { $0.isEmpty ? nil : $0 } ?? (soon.isEmpty ? "앱에서 오늘 할 것 적기" : "오늘 할 것은 아직 비어 있어요")).font(.system(size: 13)).foregroundColor(navy.opacity(0.5)).padding(.bottom, 4)
+                    Text(entry.today?.first.flatMap { $0.isEmpty ? nil : $0 } ?? (tr(soon.isEmpty ? "앱에서 오늘 할 것 적기" : "오늘 할 것은 아직 비어 있어요"))).font(.system(size: 13)).foregroundColor(navy.opacity(0.5)).padding(.bottom, 4)
                 } else {
                     ForEach(items.prefix(n), id: \.id) { i in
                         Row(item: i).padding(.vertical, 4)
