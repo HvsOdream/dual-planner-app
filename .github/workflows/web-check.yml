@@ -2,7 +2,7 @@ name: web-check
 # index.html 안의 스크립트에 문법 오류가 있으면 바로 빨간불(0.7.2에서 앱이 통째로 안 뜬 사고 재발 방지)
 on:
   push:
-    paths: ['index.html', 'lang/**', 'tools/**', 'worker/**', 'tests/**', 'VERSION', '.github/workflows/web-check.yml']
+    paths: ['index.html', 'quick.html', 'lang/**', 'tools/**', 'worker/**', 'tests/**', 'VERSION', '.github/workflows/web-check.yml']
 jobs:
   syntax:
     runs-on: ubuntu-latest

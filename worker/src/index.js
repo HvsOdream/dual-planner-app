@@ -442,23 +442,42 @@ async function playindexStats(env) {
   return out;
 }
 
-async function adminStats(req, env) {
-  if (req.method !== 'POST') return json({ error: 'method' }, 405);
-  const conf = PROVIDERS.google(env); if (!conf) return json({ error: 'google not configured' }, 503);
-  let body; try { body = await req.json(); } catch { return json({ error: 'bad json' }, 400); }
+// 관리자 확인: 두 관리자 화면(전체·빠른)이 같이 쓴다. 통과하면 { body, email, session }, 아니면 { res }
+async function adminAuth(req, env) {
+  const conf = PROVIDERS.google(env); if (!conf) return { res: json({ error: 'google not configured' }, 503) };
+  let body; try { body = await req.json(); } catch { return { res: json({ error: 'bad json' }, 400) }; }
   const admins = String(env.ADMIN_EMAILS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
   // 관리자 출입증: 구글 로그인 표(1시간)는 처음 한 번만 확인하고, 30일짜리 출입증을 내준다. 다음부터는 출입증만 보여 주면 된다
   let claims, session = '';
   if (body.session && TOKEN_RE.test(String(body.session))) {
     let em = null; try { em = await env.PLANNER.get('adm:' + body.session); } catch (e) {}
-    if (!em || !admins.includes(em)) return json({ error: 'login failed' }, 401);
+    if (!em || !admins.includes(em)) return { res: json({ error: 'login failed' }, 401) };
     claims = { email: em };
   } else {
-    try { claims = await verifyJwt(body.credential, conf.jwks, conf.iss, conf.aud); } catch (e) { return json({ error: 'login failed' }, 401); }
-    if (!claims.email || !claims.email_verified || !admins.includes(String(claims.email).toLowerCase())) return json({ error: 'not admin' }, 403);
+    try { claims = await verifyJwt(body.credential, conf.jwks, conf.iss, conf.aud); } catch (e) { return { res: json({ error: 'login failed' }, 401) }; }
+    if (!claims.email || !claims.email_verified || !admins.includes(String(claims.email).toLowerCase())) return { res: json({ error: 'not admin' }, 403) };
     // 출입증 저장이 실패해도(KV 쓰기 한도 등) 이번 화면은 연다. 출입증만 못 줄 뿐
     try { const t = newToken(); await env.PLANNER.put('adm:' + t, String(claims.email).toLowerCase(), { expirationTtl: 86400 * 30 }); session = t; } catch (e) {}
   }
+  return { body, email: claims.email, session };
+}
+// 빠른 관리자 화면(quick.html): 계정별 플래너는 읽지 않고 사용 기록 저장소만 한 번 부른다. spend가 오면 그날 광고비를 적고 새 숫자를 돌려준다
+async function adminQuick(req, env) {
+  if (req.method !== 'POST') return json({ error: 'method' }, 405);
+  const who = await adminAuth(req, env); if (who.res) return who.res;
+  if (!env.STATS) return json({ error: 'off' }, 503);
+  const { body, session } = who, sp = body.spend;
+  if (sp) {
+    const won = Number(sp.won);
+    if (!DAY_RE.test(sp.day || '') || sp.won === '' || sp.won == null || !Number.isInteger(won) || won < 0 || won > 1e9) return json({ error: 'bad spend' }, 400);
+    await statsCall(env, { op: 'spend', day: sp.day, won });
+  }
+  return json(Object.assign({ now: new Date().toISOString(), session }, await statsCall(env, { op: 'quick', days: Number(body.days) || 7 })));
+}
+async function adminStats(req, env) {
+  if (req.method !== 'POST') return json({ error: 'method' }, 405);
+  const who = await adminAuth(req, env); if (who.res) return who.res;
+  const { body, email, session } = who;
   const acctKeys = await kvKeys(env, 'a:', 2000), userKeys = await kvKeys(env, 'u:', 5000), fbKeys = await kvKeys(env, 'f:', 5000);
   const bound = new Set(), accounts = [], seen = new Map();
   for (const k of acctKeys) {
@@ -474,7 +493,7 @@ async function adminStats(req, env) {
   if (stats && Array.isArray(stats.board)) { for (const x of stats.board) { const k = seen.get(x.id), S = k ? k.S : (JSON.parse(await env.PLANNER.get('u:' + x.id) || 'null') || {}); const rocks = (S.rocks || []).filter(r => r && !r._deleted);
     x.who = (k && k.who) || x.id.slice(0, 6); x.items = rocks.length; x.done = rocks.filter(r => r.done).length; x.agent = S.agent && !S.agent.off ? { name: S.agent.name || '', at: S.agent.at || '' } : null; delete x.id; } }
   let playindex = null; try { playindex = await playindexStats(env); } catch (e) { playindex = { error: String(e && e.message || e) }; }
-  return json({ now: new Date().toISOString(), playindex, accounts, planners: userKeys.length, anonymous: userKeys.filter(k => !bound.has(k.slice(2))).length, feedback: fbKeys.length, admin: claims.email, session, stats });
+  return json({ now: new Date().toISOString(), playindex, accounts, planners: userKeys.length, anonymous: userKeys.filter(k => !bound.has(k.slice(2))).length, feedback: fbKeys.length, admin: email, session, stats });
 }
 
 async function feedback(req, env, token) {
@@ -1217,18 +1236,27 @@ const kstDay = (ms) => new Date((ms || Date.now()) + 9 * 3600000).toISOString().
 const dayAdd = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const EV_STEPS = ['open', 'go', 'type', 'intro', 'lask', 'lgo', 'lno', 'dump', 'aw3', 'pick', 'subview', 'buytap', 'buy', 'redeem'];
+// 상점이 준 값 글자("₩26,000", "$14.99", "14,99 €")를 통화 기호와 수로 나눈다. 끝이 두 자리면 소수점으로 읽는다. 못 읽으면 cur가 빈칸
+const priceOf = p => {
+  const m = String(p || '').match(/\d[\d.,\s]*/); if (!m) return { cur: '', n: 0 };
+  const num = m[0].trim(), dec = num.match(/[.,](\d{2})$/), whole = (dec ? num.slice(0, -3) : num).replace(/\D/g, '');
+  return { cur: String(p).replace(m[0], '').trim(), n: Number(whole + (dec ? '.' + dec[1] : '')) };
+};
 export class StatsStore {
   constructor(state) {
     this.sql = state.storage.sql;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS trace (id TEXT PRIMARY KEY, first TEXT, last TEXT, acct INTEGER DEFAULT 0, dev INTEGER DEFAULT 0, d TEXT);
       CREATE TABLE IF NOT EXISTS pay (n INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, tok TEXT, r TEXT, code TEXT, st TEXT, price TEXT, ver TEXT, dev INTEGER DEFAULT 0, acct TEXT);
-      CREATE TABLE IF NOT EXISTS opinion (n INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, tok TEXT, text TEXT, ver TEXT, plat TEXT, day INTEGER, email TEXT, log TEXT);`);
+      CREATE TABLE IF NOT EXISTS opinion (n INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, tok TEXT, text TEXT, ver TEXT, plat TEXT, day INTEGER, email TEXT, log TEXT);
+      CREATE TABLE IF NOT EXISTS spend (day TEXT PRIMARY KEY, won INTEGER);`);
   }
   async fetch(req) {
     const b = await req.json();
     if (b.op === 'ev') return Response.json(this.ev(b));
     if (b.op === 'opinion') { this.sql.exec('INSERT INTO opinion (at, tok, text, ver, plat, day, email, log) VALUES (?,?,?,?,?,?,?,?)', new Date().toISOString(), b.tok, b.text, b.ver || '', b.plat || '', b.day || 0, b.email || '', b.log || ''); return Response.json({ ok: true }); }
     if (b.op === 'stats') return Response.json(this.stats(b));
+    if (b.op === 'quick') return Response.json(this.quick(b));
+    if (b.op === 'spend') { this.sql.exec('INSERT INTO spend (day, won) VALUES (?,?) ON CONFLICT(day) DO UPDATE SET won = excluded.won', b.day, b.won); return Response.json({ ok: true }); }
     if (b.op === 'drop') { this.sql.exec('DELETE FROM trace WHERE id = ?', b.tok); this.sql.exec('DELETE FROM pay WHERE tok = ?', b.tok); this.sql.exec('DELETE FROM opinion WHERE tok = ?', b.tok); return Response.json({ ok: true }); }
     return new Response('bad op', { status: 400 });
   }
@@ -1248,6 +1276,22 @@ export class StatsStore {
       b.tok, first, b.day, b.acct ? 1 : 0, b.dev ? 1 : 0, JSON.stringify(d));
     for (const p of (b.pay || []).slice(0, 10)) this.sql.exec('INSERT INTO pay (at, tok, r, code, st, price, ver, dev, acct) VALUES (?,?,?,?,?,?,?,?,?)', new Date().toISOString(), b.tok, String(p.r || '').slice(0, 12), String(p.code || '').slice(0, 90), String(p.st || '').slice(0, 4), String(p.price || '').slice(0, 16), b.ver || '', b.dev ? 1 : 0, b.email || '');
     return { ok: true };
+  }
+  // 빠른 화면: 날마다 매출(결제 완료, 코드 사용 제외)·광고비·처음 연 사람·쓴 사람과, 그 기간에 처음 연 사람의 핵심 단계. 개발 기기는 뺀다
+  quick(b) {
+    const td = kstDay(), n = Math.min(90, Math.max(1, b.days || 7)), from = dayAdd(td, 1 - n);
+    const rows = this.sql.exec('SELECT first, d FROM trace WHERE dev = 0').toArray().map(r => Object.assign({ first: r.first }, JSON.parse(r.d)));
+    const spend = {}; this.sql.exec('SELECT day, won FROM spend WHERE day >= ?', from).toArray().forEach(r => { spend[r.day] = r.won; });
+    const days = [...Array(n)].map((_, i) => ({ day: dayAdd(td, -i), sales: {}, paid: 0, spend: null, fresh: 0, active: 0 })), by = Object.fromEntries(days.map(x => [x.day, x]));
+    for (const x of days) if (x.day in spend) x.spend = spend[x.day];
+    for (const t of rows) { if (by[t.first]) by[t.first].fresh++; for (const d of t.days || []) if (by[d]) by[d].active++; }
+    for (const p of this.sql.exec("SELECT at, price FROM pay WHERE r = 'ok' AND code <> 'code' AND dev = 0").toArray()) {
+      const x = by[kstDay(Date.parse(p.at))]; if (!x) continue; x.paid++;
+      const m = priceOf(p.price); x.sales[m.cur] = Math.round(((x.sales[m.cur] || 0) + m.n) * 100) / 100;
+    }
+    const N = rows.filter(t => t.first >= from), ret = N.filter(t => dayAdd(t.first, 1) <= td), w7 = dayAdd(td, -6);
+    return { days, active7: rows.filter(t => (t.days || []).some(d => d >= w7)).length, fresh: N.length, dump: N.filter(t => t.s.dump).length, agent: N.filter(t => t.f && t.f.a).length,
+      back: { n: ret.filter(t => (t.days || []).some(d => d > t.first)).length, base: ret.length } };
   }
   stats(b) {
     const td = kstDay(), from = DAY_RE.test(b.since || '') && b.since <= td ? b.since : dayAdd(td, -(Math.min(365, Math.max(1, b.days || 30)) - 1));
@@ -1427,6 +1471,7 @@ export default {
     const am = url.pathname.match(/^\/auth\/(config|google|apple|account|apple\/return)\/?$/);
     if (am) return auth(req, env, am[1]);
     if (url.pathname.replace(/\/$/, '') === '/admin/stats') { try { return await adminStats(req, env); } catch (e) { return json({ error: String(e && e.message || e) }, 500); } }
+    if (url.pathname.replace(/\/$/, '') === '/admin/quick') { try { return await adminQuick(req, env); } catch (e) { return json({ error: String(e && e.message || e) }, 500); } }
     const m = url.pathname.match(/^\/u\/([A-Za-z0-9_-]{16,64})\/(state|items|mcp|group|cal|gcal|feedback|review|plan|scan|bundle|ev|opinion|handoff)\/?$/);
     if (!m) return json({ ok: true, name: 'dual-planner-api', usage: '/u/:token/state | /u/:token/items | /u/:token/mcp | /auth/config | /auth/google | /auth/apple | /auth/account' });
     const token = m[1], kind = m[2], key = 'u:' + token;

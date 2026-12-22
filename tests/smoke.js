@@ -468,6 +468,23 @@ async function server() {
   { const S2 = await call('state', 'GET'), r = S2.rocks.find(x => x.title === '학지사 Zoom 회의'), n = Object.values(S2.days).flatMap(d => d.inbox || []).find(x => /학지사/.test(x.text)); C('할 만한 일은 메모가 아니라 할 일로 바로 적힌다(kind=note + todo)', !!r && !n && r.bucket === 'urgent' && r.at === '2030-01-02T16:00' && r.role === '교수' && /회의 ID/.test(r.why || ''), r); }
   await call('items', 'POST', { src: 'mcp', items: [{ text: '발표자료 PDF 받기 (메일 첨부)', kind: 'todo' }] });
   { const S2 = await call('state', 'GET'), r = S2.rocks.find(x => x.title === '발표자료 PDF 받기'); C('kind=todo도 할 일(C)로 바로, 괄호 속은 비서 메모로', !!r && r.bucket === 'light' && /메일 첨부/.test(r.why || ''), r); }
+  { // 빠른 관리자 화면: 사용 기록 저장소를 진짜 SQLite로 띄워 매출·광고비·지표를 센다
+    const { DatabaseSync } = require('node:sqlite'), db = new DatabaseSync(':memory:');
+    const sql = { exec: (q, ...a) => { if (!a.length && /^\s*CREATE/.test(q)) { db.exec(q); return { toArray: () => [] }; } const st = db.prepare(q); if (/^\s*SELECT/i.test(q)) { const rows = st.all(...a); return { toArray: () => rows }; } st.run(...a); return { toArray: () => [] }; } };
+    const { StatsStore } = await import(pathToFileURL(path.join(ROOT, 'worker/src/index.js')).href), store = new StatsStore({ storage: { sql } });
+    let reads = 0; const qenv = { GOOGLE_CLIENT_ID: 'cid', ADMIN_EMAILS: 'boss@example.com', STATS: { idFromName: n => n, get: () => ({ fetch: (u, o) => store.fetch(new Request(u, o)) }) }, PLANNER: { get: async k => { reads++; return k === 'adm:smokesession_0123456789' ? 'boss@example.com' : null; } } };
+    const kd = n => new Date(Date.now() + 9 * 36e5 + n * 864e5).toISOString().slice(0, 10), td = kd(0), yd = kd(-1);
+    const e = (tok, first, day, x) => store.ev(Object.assign({ tok, first, day, s: {}, f: {} }, x));
+    e('p1', yd, yd, { s: { dump: yd }, f: { a: 1 }, pay: [{ r: 'ok', price: '$14.99' }, { r: 'ok', price: '₩26,000' }, { r: 'ok', price: '₩26,000', code: 'code' }, { r: 'canceled', price: '$14.99' }] }); e('p1', yd, td); e('p2', yd, yd); e('p3', td, td);
+    e('dev', td, td, { dev: 1, pay: [{ r: 'ok', price: '$14.99' }] });
+    const q = async b => { const r = await w.fetch(new Request('https://x/admin/quick', { method: 'POST', body: JSON.stringify(Object.assign({ session: 'smokesession_0123456789' }, b)) }), qenv); return { s: r.status, d: await r.json() }; };
+    const a = await q({ spend: { day: yd, won: 1200 } }), [t0, t1] = a.d.days || [];
+    C('빠른 관리자: 매출은 통화별로, 코드 사용·개발 기기는 뺀다', a.s === 200 && t0.paid === 2 && t0.sales['$'] === 14.99 && t0.sales['₩'] === 26000, t0);
+    C('빠른 관리자: 광고비는 적은 날만, 다시 적으면 바뀐다', t0.spend === null && t1.spend === 1200 && (await q({ spend: { day: yd, won: 900 } })).d.days[1].spend === 900, t1);
+    C('빠른 관리자: 새 사람·쓴 사람·단계', t0.fresh === 1 && t0.active === 2 && t1.fresh === 2 && a.d.fresh === 3 && a.d.dump === 1 && a.d.agent === 1 && a.d.back.n === 1 && a.d.back.base === 2 && a.d.active7 === 3, a.d);
+    reads = 0; await q({}); C('빠른 관리자: 플래너를 읽지 않는다(출입증 한 번만)', reads === 1, reads);
+    C('빠른 관리자: 출입증이 없으면 막고, 틀린 광고비는 거른다', (await q({ session: 'wrongsession_0123456789' })).s === 401 && (await q({ spend: { day: yd, won: -1 } })).s === 400 && (await q({ spend: { day: 'x', won: 1 } })).s === 400);
+  }
   { // Google 캘린더: 가짜 Google로 연결 → 일정 읽기 → 끊기
     Object.assign(env, { GOOGLE_CLIENT_ID: 'cid', GOOGLE_CLIENT_SECRET: 'sec', GCAL_REDIRECTS: 'https://app.contenthibi.com/' });
     const realFetch = globalThis.fetch, seen = [];
