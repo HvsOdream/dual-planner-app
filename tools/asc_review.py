@@ -55,6 +55,17 @@ if ACTION == 'meta':  # 상점 글 읽기: 앱 정보(이름·부제)와 최근 
     for v in versions()[:2]:
         for L in api('GET', f'/v1/appStoreVersions/{v[0]}/appStoreVersionLocalizations?limit=50')['data']: print('VER', v[1], json.dumps({'id': L['id'], **L['attributes']}, ensure_ascii=False))
     sys.exit(0)
+if ACTION == 'iap':  # 읽기만: 결제 상품의 언어별 이름·설명(애플 결제 창에 보이는 글)
+    for p in api('GET', f'/v1/apps/{APP}/inAppPurchasesV2?limit=50')['data']:
+        print('IAP', p['attributes'].get('productId'), p['attributes'].get('state'), p['attributes'].get('name'))
+        for L in api('GET', f"/v2/inAppPurchases/{p['id']}/inAppPurchaseLocalizations?limit=50")['data']: print('  ', json.dumps(L['attributes'], ensure_ascii=False))
+    for g in api('GET', f'/v1/apps/{APP}/subscriptionGroups?limit=50')['data']:
+        print('GROUP', g['attributes'].get('referenceName'))
+        for L in api('GET', f"/v1/subscriptionGroups/{g['id']}/subscriptionGroupLocalizations?limit=50")['data']: print('  ', json.dumps(L['attributes'], ensure_ascii=False))
+        for p in api('GET', f"/v1/subscriptionGroups/{g['id']}/subscriptions?limit=50")['data']:
+            print('SUB', p['attributes'].get('productId'), p['attributes'].get('state'), p['attributes'].get('name'))
+            for L in api('GET', f"/v1/subscriptions/{p['id']}/subscriptionLocalizations?limit=50")['data']: print('  ', json.dumps(L['attributes'], ensure_ascii=False))
+    sys.exit(0)
 if ACTION == 'release':  # 심사 통과한 버전을 스토어에 낸다(수동 출시)
     v = next((x for x in versions() if x[1] == VER), None)
     if not v or v[2] != 'PENDING_DEVELOPER_RELEASE': print('출시할 수 없는 상태', v and v[2]); sys.exit(1)
