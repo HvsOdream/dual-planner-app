@@ -40,7 +40,7 @@ a { color:var(--ink-2); }
 <main id="main"></main>
 <script>
 'use strict';
-// 빠른 관리자 화면: 매출·광고비·핵심 지표만. 서버는 사용 기록 저장소를 한 번만 읽는다(/admin/quick). 자세한 것은 admin.html
+// 빠른 관리자 화면: 매출·광고비·핵심 지표만. 서버는 /admin/quick. 자세한 것은 admin.html
 const API = 'https://api.contenthibi.com', SKEY = 'dpa_admin_session', CKEY = 'dpa_admin_quick'; // 출입증은 admin.html과 같이 쓴다
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -88,7 +88,7 @@ function render(d) {
     <div class="box"><span>광고비${any && d.fresh ? ' · 1명당 ' + won(Math.round(spend / d.fresh)) : ''}</span><b>${any ? won(spend) : '–'}</b></div>
     <div class="box"><span>새로 온 사람 · 오늘 ${t.fresh}</span><b>${d.fresh}</b></div>
     <div class="box"><span>7일 안에 쓴 사람 · 오늘 ${t.active}</span><b>${d.active7}</b></div></div>
-  <div class="grid steps"><div class="box"><span>첫 적기</span><b>${pc(d.dump, d.fresh)}</b></div><div class="box"><span>다시 옴</span><b>${pc(d.back.n, d.back.base)}</b></div>
+  <div class="grid steps"><div class="box"><span>할 일 적음</span><b>${pc(d.wrote, d.fresh)}</b></div><div class="box"><span>다시 옴</span><b>${pc(d.back.n, d.back.base)}</b></div>
     <div class="box"><span>Claude 연결</span><b>${pc(d.agent, d.fresh)}</b></div></div>
   <table><tr><th>날짜</th><th>매출</th><th>광고비</th><th>새 사람</th><th>쓴 사람</th></tr>${d.days.map(x => `<tr><td>${Number(x.day.slice(5, 7))}/${Number(x.day.slice(8))}</td><td>${money(x.sales) || (x.paid ? x.paid + '건' : '–')}</td><td>${x.spend === null ? '–' : won(x.spend)}</td><td>${x.fresh}</td><td>${x.active}</td></tr>`).join('')}</table>
   <form onsubmit="saveSpend(event)"><label for="won">광고비 적기</label><input id="day" type="date" aria-label="날짜" value="${t.day}" required><input id="won" inputmode="numeric" placeholder="원" required><button>저장</button></form>
@@ -105,7 +105,7 @@ async function saveSpend(e) {
 (function start() {
   if (!get(SKEY)) { gate('관리자 구글 계정으로 로그인하세요'); return; }
   let c = null; try { c = JSON.parse(get(CKEY)); } catch (e) {}
-  if (c && c.d && Array.isArray(c.d.days)) { days = c.days; render(c.d); } else $('main').innerHTML = '<div class="gate"><div id="msg">불러오는 중…</div></div>';
+  if (c && c.d && 'wrote' in c.d) { days = c.days; render(c.d); } else $('main').innerHTML = '<div class="gate"><div id="msg">불러오는 중…</div></div>';
   load();
 })();
 </script>

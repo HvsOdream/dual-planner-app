@@ -461,7 +461,7 @@ async function adminAuth(req, env) {
   }
   return { body, email: claims.email, session };
 }
-// 빠른 관리자 화면(quick.html): 계정별 플래너는 읽지 않고 사용 기록 저장소만 한 번 부른다. spend가 오면 그날 광고비를 적고 새 숫자를 돌려준다
+// 빠른 관리자 화면(quick.html): 사용 기록 저장소를 한 번 부르고, 플래너는 그 기간에 새로 로그인한 사람 가운데 필요한 것만 읽는다. spend가 오면 그날 광고비를 적고 새 숫자를 돌려준다
 async function adminQuick(req, env) {
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
   const who = await adminAuth(req, env); if (who.res) return who.res;
@@ -472,7 +472,11 @@ async function adminQuick(req, env) {
     if (!DAY_RE.test(sp.day || '') || sp.won === '' || sp.won == null || !Number.isInteger(won) || won < 0 || won > 1e9) return json({ error: 'bad spend' }, 400);
     await statsCall(env, { op: 'spend', day: sp.day, won });
   }
-  return json(Object.assign({ now: new Date().toISOString(), session }, await statsCall(env, { op: 'quick', days: Number(body.days) || 7 })));
+  const { ask, ...d } = await statsCall(env, { op: 'quick', days: Number(body.days) || 7 });
+  // 로그인만 한 것인지 할 일도 적었는지 기록으로 모르는 사람은 그 플래너에 할 일이 있는지만 한꺼번에 본다
+  const has = await Promise.all(ask.map(async id => { const S = JSON.parse(await env.PLANNER.get('u:' + id) || 'null'); return !!S && (S.rocks || []).some(r => r && !r._deleted); }));
+  d.wrote += has.filter(Boolean).length;
+  return json(Object.assign({ now: new Date().toISOString(), session }, d));
 }
 async function adminStats(req, env) {
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
@@ -1280,7 +1284,7 @@ export class StatsStore {
   // 빠른 화면: 날마다 매출(결제 완료, 코드 사용 제외)·광고비·처음 연 사람·쓴 사람과, 그 기간에 처음 연 사람의 핵심 단계. 개발 기기는 뺀다
   quick(b) {
     const td = kstDay(), n = Math.min(90, Math.max(1, b.days || 7)), from = dayAdd(td, 1 - n);
-    const rows = this.sql.exec('SELECT first, d FROM trace WHERE dev = 0').toArray().map(r => Object.assign({ first: r.first }, JSON.parse(r.d)));
+    const rows = this.sql.exec('SELECT id, first, acct, d FROM trace WHERE dev = 0').toArray().map(r => Object.assign({ id: r.id, first: r.first, acct: r.acct }, JSON.parse(r.d)));
     const spend = {}; this.sql.exec('SELECT day, won FROM spend WHERE day >= ?', from).toArray().forEach(r => { spend[r.day] = r.won; });
     const days = [...Array(n)].map((_, i) => ({ day: dayAdd(td, -i), sales: {}, paid: 0, spend: null, fresh: 0, active: 0 })), by = Object.fromEntries(days.map(x => [x.day, x]));
     for (const x of days) if (x.day in spend) x.spend = spend[x.day];
@@ -1290,7 +1294,9 @@ export class StatsStore {
       const m = priceOf(p.price); x.sales[m.cur] = Math.round(((x.sales[m.cur] || 0) + m.n) * 100) / 100;
     }
     const N = rows.filter(t => t.first >= from), ret = N.filter(t => dayAdd(t.first, 1) <= td), w7 = dayAdd(td, -6);
-    return { days, active7: rows.filter(t => (t.days || []).some(d => d >= w7)).length, fresh: N.length, dump: N.filter(t => t.s.dump).length, agent: N.filter(t => t.f && t.f.a).length,
+    // 할 일을 적었나: dump는 첫 적기 칸만, intro는 할 일 추가나 로그인 때 찍힌다. 로그인 안 한 사람의 intro는 할 일 추가다
+    const wrote = t => t.s.dump || t.lines > 0 || (t.s.intro && !t.acct);
+    return { days, active7: rows.filter(t => (t.days || []).some(d => d >= w7)).length, fresh: N.length, wrote: N.filter(wrote).length, ask: N.filter(t => t.acct && !wrote(t)).map(t => t.id), agent: N.filter(t => t.f && t.f.a).length,
       back: { n: ret.filter(t => (t.days || []).some(d => d > t.first)).length, base: ret.length } };
   }
   stats(b) {
