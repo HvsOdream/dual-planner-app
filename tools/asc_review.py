@@ -168,11 +168,12 @@ if v[2] not in ('WAITING_FOR_REVIEW', 'PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJEC
 bj = api('GET', f'/v1/builds?filter[app]={APP}&filter[version]={BUILD}&filter[preReleaseVersion.version]={VER}&limit=1')['data']
 if not bj or bj[0]['attributes'].get('processingState') != 'VALID': print('빌드가 준비되지 않음', BUILD); sys.exit(1)
 draft = next((sid for sid, st in subs() if st == 'READY_FOR_REVIEW' and not api('GET', f'/v1/reviewSubmissions/{sid}/items?limit=5')['data']), None)  # 앞선 실패로 남은 빈 제출은 취소가 안 되니 그대로 이어 쓴다
+keep = set()  # 앱 버전이 없는 제출(결제 상품 등)은 그대로 둔다
 for sid, st in subs():
-    if sid != draft and not api('GET', f'/v1/reviewSubmissions/{sid}/items?limit=5&include=appStoreVersion').get('included'): print('앱 버전이 없는 제출(결제 상품 등)은 둠', st); continue
+    if sid != draft and not api('GET', f'/v1/reviewSubmissions/{sid}/items?limit=5&include=appStoreVersion').get('included'): print('앱 버전이 없는 제출(결제 상품 등)은 둠', st); keep.add(sid); continue
     if sid != draft and st in ('WAITING_FOR_REVIEW', 'READY_FOR_REVIEW', 'UNRESOLVED_ISSUES'): api('PATCH', f'/v1/reviewSubmissions/{sid}', {'data': {'type': 'reviewSubmissions', 'id': sid, 'attributes': {'canceled': True}}}); print('취소', st)
 for _ in range(40):
-    if not [x for x in subs() if x[0] != draft]: break
+    if not [x for x in subs() if x[0] != draft and x[0] not in keep]: break
     time.sleep(6)
 else: print('취소가 끝나지 않음'); show(); sys.exit(1)
 api('PATCH', f'/v1/appStoreVersions/{v[0]}/relationships/build', {'data': {'type': 'builds', 'id': bj[0]['id']}})
