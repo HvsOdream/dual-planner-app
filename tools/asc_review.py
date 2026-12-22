@@ -66,13 +66,29 @@ if ACTION == 'iap':  # 읽기만: 결제 상품의 언어별 이름·설명(애�
             print('SUB', p['attributes'].get('productId'), p['attributes'].get('state'), p['attributes'].get('name'))
             for L in api('GET', f"/v1/subscriptions/{p['id']}/subscriptionLocalizations?limit=50")['data']: print('  ', json.dumps(L['attributes'], ensure_ascii=False))
     sys.exit(0)
-if ACTION == 'iaptext':  # docs/iap-text.json의 결제 상품 이름·설명을 빠진 언어에만 만든다(있는 글은 안 건드림). 애플 심사를 거쳐야 보인다
+if ACTION in ('iaptext', 'iapsubmit'):  # 결제 상품의 이름·설명(docs/iap-text.json)을 새 상품 버전에 담는다. iapsubmit이면 그 버전만 따로 심사에 낸다(앱 버전과 무관, 승인된 글은 심사 동안 그대로 보인다)
     T = json.load(open(os.path.join(os.path.dirname(__file__), '..', 'docs', 'iap-text.json')))
     for p in api('GET', f'/v1/apps/{APP}/inAppPurchasesV2?limit=50')['data']:
-        have = {L['attributes']['locale'] for L in api('GET', f"/v2/inAppPurchases/{p['id']}/inAppPurchaseLocalizations?limit=50")['data']}
-        for loc, x in T.get(p['attributes']['productId'], {}).items():
-            if loc in have: print('있음', loc); continue
-            api('POST', '/v1/inAppPurchaseLocalizations', {'data': {'type': 'inAppPurchaseLocalizations', 'attributes': {'locale': loc, 'name': x['name'], 'description': x['description']}, 'relationships': {'inAppPurchaseV2': {'data': {'type': 'inAppPurchases', 'id': p['id']}}}}}); print('만듦', loc)
+        want = T.get(p['attributes']['productId']); print('IAP', p['attributes'].get('productId'), p['attributes'].get('inAppPurchaseType'), p['attributes'].get('state'))
+        if not want: continue
+        vs = api('GET', f"/v2/inAppPurchases/{p['id']}/versions?limit=50")['data']; print('  상품 버전', [x['attributes'].get('state') for x in vs])
+        if any(x['attributes'].get('state') in ('READY_FOR_REVIEW', 'WAITING_FOR_REVIEW', 'IN_REVIEW') for x in vs): print('  이미 심사에 있음'); continue
+        d = next((x for x in vs if x['attributes'].get('state') == 'PREPARE_FOR_SUBMISSION'), None)
+        if not d: d = api('POST', '/v1/inAppPurchaseVersions', {'data': {'type': 'inAppPurchaseVersions', 'relationships': {'inAppPurchase': {'data': {'type': 'inAppPurchases', 'id': p['id']}}}}})['data']; print('  새 상품 버전 만듦')
+        locs = lambda: {L['attributes']['locale']: L for L in api('GET', f"/v1/inAppPurchaseVersions/{d['id']}/localizations?limit=50")['data']}
+        have = locs()
+        for loc, x in want.items():
+            if loc in have: continue
+            api('POST', '/v2/inAppPurchaseLocalizations', {'data': {'type': 'inAppPurchaseLocalizations', 'attributes': {'locale': loc, **x}, 'relationships': {'version': {'data': {'type': 'inAppPurchaseVersions', 'id': d['id']}}}}})
+        have = locs()
+        for loc, L in have.items(): print('  ', loc, L['attributes'].get('name'), '|', L['attributes'].get('description'))
+        bad = [l for l, x in want.items() if l not in have or have[l]['attributes'].get('name') != x['name'] or have[l]['attributes'].get('description') != x['description']]
+        if bad: print('  글이 다름', bad); sys.exit(1)
+        if ACTION == 'iaptext': continue
+        r = api('POST', '/v1/reviewSubmissions', {'data': {'type': 'reviewSubmissions', 'attributes': {'platform': 'IOS'}, 'relationships': {'app': {'data': {'type': 'apps', 'id': APP}}}}})['data']['id']
+        api('POST', '/v1/reviewSubmissionItems', {'data': {'type': 'reviewSubmissionItems', 'relationships': {'reviewSubmission': {'data': {'type': 'reviewSubmissions', 'id': r}}, 'inAppPurchaseVersion': {'data': {'type': 'inAppPurchaseVersions', 'id': d['id']}}}}})
+        api('PATCH', f'/v1/reviewSubmissions/{r}', {'data': {'type': 'reviewSubmissions', 'id': r, 'attributes': {'submitted': True}}}); time.sleep(5)
+        print('  심사 냄', api('GET', f"/v1/inAppPurchaseVersions/{d['id']}")['data']['attributes'].get('state')); show()
     sys.exit(0)
 if ACTION == 'release':  # 심사 통과한 버전을 스토어에 낸다(수동 출시)
     v = next((x for x in versions() if x[1] == VER), None)

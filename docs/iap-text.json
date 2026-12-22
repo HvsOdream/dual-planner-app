@@ -1,5 +1,9 @@
 {
  "sokji1y": {
+  "ko": {
+   "name": "1년치 속지",
+   "description": "열두 달 치 속지입니다. 자동으로 갱신되지 않습니다."
+  },
   "en-US": {
    "name": "1-Year Refill",
    "description": "Twelve months of pages. Does not auto-renew."
