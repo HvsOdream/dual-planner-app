@@ -444,7 +444,7 @@ html.edge-r body.kb .tabbar { display: none; }
 .more .mi span { font-size: 12px; color: var(--muted); }
 .roles-ed { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 12px; }
 .roles-ed .tag { height: 28px; line-height: 26px; padding: 0 10px; font-size: 12px; }
-.toast { z-index: 200 !important; position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--accent); color: var(--paper); padding: 9px 16px; border-radius: 8px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 90; white-space: nowrap; }
+.toast { z-index: 200 !important; position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--accent); color: var(--paper); padding: 9px 16px; border-radius: 8px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 90; width: max-content; max-width: calc(100vw - 32px); text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
 .toast.on { opacity: 1; } .toast.ask.on { pointer-events: auto; } .toast button { margin-left: 8px; padding: 3px 10px; border: 1.5px solid currentColor; border-radius: 12px; font-size: 12px; font-weight: 700; color: inherit; }
 
 /* 빅록 추가 폼 */
@@ -516,7 +516,7 @@ body.spread .page.on { overflow-y: auto; overscroll-behavior: contain; -webkit-o
 body.spread #p-today { grid-column: 1; box-shadow: inset -14px 0 16px -14px rgba(31,42,68,.22); }
 body.spread .page:not(#p-today) { grid-column: 2; box-shadow: inset 14px 0 16px -14px rgba(31,42,68,.22); }
 body.spread .sheet { max-width: none; min-height: 100%; }
-body.spread .toast { bottom: calc(20px + env(safe-area-inset-bottom)); left: 75%; }
+body.spread .toast { bottom: calc(20px + env(safe-area-inset-bottom)); left: 75%; max-width: calc(50vw - 32px); }
 body.spread .more .box { max-width: calc(50% - var(--gutter) / 2); margin: 0 0 0 auto; border-radius: 16px 0 0 0; }
 .ptabs { display: flex; border: 1px solid rgba(252,251,247,.35); border-radius: 8px; overflow: hidden; flex-shrink: 0; }
 .ptabs button { color: rgba(252,251,247,.75); font-size: 13px; padding: 0 12px; height: 34px; }
@@ -831,7 +831,7 @@ function liveVols() { return (D.vols||[]).filter(v => v && !v._deleted).sort((a,
 function curVol() { const vs = liveVols().filter(v => !v.closedAt); return vs[vs.length-1]; }
 function ensureVol() { D.vols = D.vols || []; if (!curVol()) { D.vols.push({ id: 'v_' + ym(new Date()), start: ym(new Date()), design: 'oxford', goals: [] }); save(); } }
 function applyDesign() { const v = curVol(); document.body.classList.toggle('d-grid', !!v && v.design === 'grid'); document.body.classList.toggle('d-night', !!v && v.design === 'night'); }
-function datesIn(a, b) { const out = []; const d = new Date(a); const e = new Date(b); while (d <= e) { out.push(dstr(d)); d.setDate(d.getDate()+1); } return out; }
+function datesIn(a, b) { const out = []; const d = dOf(a), e = dOf(b); while (d <= e) { out.push(dstr(d)); d.setDate(d.getDate()+1); } return out; }
 function weeksLeft(v) { return Math.max(0, Math.ceil((new Date(volLast(v)) - new Date()) / (7*86400000))); }
 function volProgress(v) { const a = new Date(volFirst(v)), b = new Date(volLast(v)); return Math.min(100, Math.max(0, Math.round((Date.now() - a) / (b - a) * 100))); }
 function newToken() { const a = new Uint8Array(18); crypto.getRandomValues(a); return btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
@@ -841,6 +841,7 @@ function uid(p) { return (p||'r_') + Date.now().toString(36) + Math.random().toS
 function esc(s) { return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function dstr(d) { return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function today() { return dstr(new Date()); }
+function dOf(ds) { return new Date(ds + 'T00:00:00'); } // 날짜 글자를 이 기기의 그날 0시로. new Date('2026-12-22')는 UTC 0시라 미주에서는 하루 전이 된다 — 요일·날·달을 꺼낼 때는 꼭 이걸 쓴다
 function weekStart(d) { const x = new Date(d); x.setHours(0,0,0,0); x.setDate(x.getDate() - (x.getDay()+6)%7); return x; }
 function weekKey(d) { return dstr(weekStart(d)); }
 function weekDates(ws) { return Array.from({length:7},(_,i)=>{ const x=new Date(ws); x.setDate(x.getDate()+i); return dstr(x); }); }
@@ -852,7 +853,7 @@ const EU = { es: { mon: ['ene','feb','mar','abr','may','jun','jul','ago','sept',
   fr: { mon: ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'], ml: ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'], dt: n => n === 1 ? 'demain' : 'dans ' + n + ' jours', ym: (y, m) => m + ' ' + y, ymd: (y, m, d) => d + ' ' + m + ' ' + y } }[LANG];
 const cap = x => x.charAt(0).toUpperCase() + x.slice(1);
 function md(ds) { const [y,m,d] = ds.split('-').map(Number); return LANG === 'en' ? d + ' ' + MON_EN[m - 1] : EU ? d + (EU.dot ? '. ' : ' ') + EU.mon[m - 1] : m+'/'+d; }
-function dTag(n) { return LANG === 'en' ? (n === 1 ? 'tomorrow' : 'in ' + n + ' days') : EU ? EU.dt(n) : 'D-' + n; } // 남은 날: 영어권은 D-3을 쓰지 않는다
+function dTag(n) { return LANG === 'en' ? (n === 1 ? 'tomorrow' : 'in ' + n + ' days') : EU ? EU.dt(n) : LANG === 'ja' ? (n === 1 ? '明日' : 'あと' + n + '日') : LANG === 'zh-Hans' ? (n === 1 ? '明天' : '还有' + n + '天') : LANG === 'zh-Hant' ? (n === 1 ? '明天' : '還有' + n + '天') : 'D-' + n; } // 남은 날: D-3은 한국어에서만 쓴다
 function mdw(ds) { const w = wdn(new Date(ds + 'T00:00').getDay()); return LANG === 'en' || EU ? w + (LANG === 'de' ? ', ' : ' ') + md(ds) : md(ds) + ' ' + w; } // 12/5 금 · Fri 5 Dec · vie 5 dic · Fr, 5. Dez.
 function dayHead(m, d, w) { return LANG === 'en' ? w + ' ' + d + ' ' + MON_EN[m - 1] : EU ? w + (LANG === 'de' ? ', ' : ' ') + d + (EU.dot ? '. ' : ' ') + EU.mon[m - 1] : T('{a}월 {b}일 {c}요일', { a: m, b: d, c: w }); }
 function ymLabel(y, m) { return LANG === 'en' ? ['January','February','March','April','May','June','July','August','September','October','November','December'][m - 1] + ' ' + y : EU ? cap(EU.ym(y, EU.ml[m - 1])) : T('{y}년 {b}월', { y, b: m }); }
@@ -880,6 +881,7 @@ function apptLead() { const v = notifyCfg().appt; return v === undefined || v ==
 // 적은 글에 '마감'이나 '까지'가 있으면 날짜(오늘·내일·모레, 요일, 11/20, 11월 20일)와 시각을 마감으로 읽는다. 제목은 그대로 둔다
 // 영어: by/due/until/before 가 있으면 날짜(today·tomorrow, Friday·next Mon, 5/12 = 5 December, 5 Dec·Dec 5)와 시각(2pm, 14:00, 2:30pm, noon)을 마감으로 읽는다
 // 숫자 날짜는 날/달 순서다(5/12 = 12월 5일). 달 자리가 12를 넘으면(12/25) 달/날로 본다
+const MDY = LANG === 'en' && /^en-US/i.test(navigator.language || ''); // 미국 영어 폰은 1/5를 1월 5일로 읽는다. 그 밖의 영어는 날/달
 function parseDueEn(t, loose) {
   const WD = '(sunday|monday|tuesday|wednesday|thursday|friday|saturday)', WA = '(sun|mon|tues?|wed|thur?s?|fri|sat)', MO = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
   const cue = /\b(by|due|until|till|before|deadline)\b/i.test(t);
@@ -891,7 +893,7 @@ function parseDueEn(t, loose) {
   const ymd = (mo, da) => { if (mo < 1 || mo > 12 || da < 1 || da > 31) return ''; const y = Number(td.slice(0, 4)); let r = `${y}-${p2(mo)}-${p2(da)}`; if (r < td) r = `${y + 1}-${p2(mo)}-${p2(da)}`; return r; };
   if (/\bday after tomorrow\b/i.test(t)) d = addDays(td, 2); else if (/\b(tomorrow|tmrw)\b/i.test(t)) d = addDays(td, 1); else if (/\b(today|tonight)\b/i.test(t)) d = td;
   else if (dm) d = ymd(mon(dm[2]), Number(dm[1])); else if (mdm) d = ymd(mon(mdm[1]), Number(mdm[2]));
-  else if (num) { const a = Number(num[1]), b = Number(num[2]); d = b > 12 && a <= 12 ? ymd(a, b) : ymd(b, a); }
+  else if (num) { const a = Number(num[1]), b = Number(num[2]); d = (MDY ? a <= 12 : b > 12 && a <= 12) ? ymd(a, b) : ymd(b, a); }
   else if (wdm) { const idx = ['su', 'mo', 'tu', 'we', 'th', 'fr', 'sa'].indexOf(wdm[2].slice(0, 2).toLowerCase()), wd = new Date(td + 'T00:00').getDay(); d = addDays(td, wdm[1] ? ((idx + 6) % 7) - ((wd + 6) % 7) + 7 : (idx - wd + 7) % 7); }
   let tm = ''; const c = t.match(/\b(\d{1,2}):(\d{2})\s*(am|pm)?\b/i), k = t.match(/\b(\d{1,2})\s*(am|pm)\b/i);
   if (c && Number(c[1]) < 24) { let h = Number(c[1]); const ap = (c[3] || '').toLowerCase(); if (ap === 'pm' && h < 12) h += 12; if (ap === 'am' && h === 12) h = 0; if (!ap && h >= 1 && h <= 7) h += 12; tm = p2(h) + ':' + c[2]; }
@@ -1248,7 +1250,7 @@ function coverParts(tab) {
   else if (tab==='vol') { const v = liveVols().find(x => x.id === volSel) || curVol(); t1 = T('{a} 속지', { a: volName(v) }); t2 = `${v.start.replace('-','.')} ~ ${volEnd(v).replace('-','.')} ${T('· 닫음')}`; left = `<button class="ibtn" aria-label="${T('뒤로')}" onclick="go('shelf')">‹</button>`; }
   else if (tab==='close') { const v = curVol(); t1 = T('{a} 속지 닫기', { a: volName(v) }); t2 = T('1 / 2 · 1년 돌아보기'); left = `<button class="ibtn" aria-label="${T('뒤로')}" onclick="go('shelf')">‹</button>`; }
   else if (tab==='refill') { t1 = T('새 속지 끼우기'); t2 = '2 / 2'; left = `<button class="ibtn" aria-label="${T('뒤로')}" onclick="go('close')">‹</button>`; }
-  else { t1 = T('달력'); const wk = reviewWeek(); const ds = weekDates(new Date(wk)); const doneW = live().filter(r => r.done && ds.includes(r.doneAt||'')).length; t2 = `${now.getFullYear()} · W${weekNo(new Date(wk))} ${T('· 끝낸 일')} ${doneW}`; }
+  else { t1 = T('달력'); const wk = reviewWeek(); const ds = weekDates(dOf(wk)); const doneW = live().filter(r => r.done && ds.includes(r.doneAt||'')).length; t2 = `${now.getFullYear()} · W${weekNo(dOf(wk))} ${T('· 끝낸 일')} ${doneW}`; }
   return { t1, t2, left };
 }
 
@@ -1334,10 +1336,10 @@ function renderToday() {
   h += firstLine(ds);
   // 새로 적는 줄은 위의 일에 딸린 칸처럼 보이지 않게: 한 칸 띄우고, 빈 점선 체크칸으로 '새 줄'임을 보인다
   h += `<div class="item${_qbo ? ' qbo' : ''}" style="margin-top:${picks.length ? 18 : 0}px"><div class="mg"><span aria-hidden="true" style="width:22px;height:22px;border:1.5px dashed var(--faint);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;color:var(--faint)">+</span></div><div class="bd"><input class="wr" id="quickIn" style="padding-left:0;font-size:16px" placeholder="${QB_PH[quickB]}" aria-label="${T('오늘 할 것')}" enterkeyhint="done" onfocus="_qbo=true;this.closest('.item').classList.add('qbo')" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();this.blur()}" onblur="if(_qbTap)return;_qbo=false;this.closest('.item').classList.remove('qbo');if(this.value.trim())addToday(true)"><div class="qb" role="group" aria-label="${T('어느 칸에 적을지')}"><span style="${live().filter(r => !r.appt).length >= 5 || quickB !== 'urgent' ? 'display:contents' : 'display:none'}">${[['urgent', 'A'], ['important', 'B'], ['light', 'C']].map(([k, n]) => `<button type="button" data-b="${k}" class="${quickB === k ? 'on' : ''}" aria-label="${T('{n} 칸', { n })}" onpointerdown="_qbTap=true;setTimeout(()=>{_qbTap=false},600)" onclick="setQuickB('${k}')">${n}</button>`).join('')}<span id="qbName">${QB_NAME[quickB]}</span></span></div></div></div>`;
-  const srow = (r, right, hot) => `<div class="row ruled" style="padding-left:52px;gap:8px;font-size:${hot ? 15 : 14}px;${hot ? 'font-weight:600;color:var(--ink)' : 'color:var(--ink-2)'}"><span class="tag" style="font-size:10px;height:18px;line-height:16px">${r.bucket==='urgent'?'A':r.bucket==='important'?'B':r.bucket==='light'?'C':'D'}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(tHead(r.title))}</span>${right}<button class="pill" onclick="pick('${r.id}')">${T('오늘로')}</button></div>`;
+  const srow = (r, right, hot) => `<div class="row ruled" style="padding-left:52px;gap:8px;font-size:${hot ? 15 : 14}px;${hot ? 'font-weight:600;color:var(--ink)' : 'color:var(--ink-2)'}"><span class="tag" style="font-size:10px;height:18px;line-height:16px">${r.bucket==='urgent'?'A':r.bucket==='important'?'B':r.bucket==='light'?'C':'D'}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(tHead(r.title))}</span>${right}<button class="pill" onclick="pick('${r.id}')">${T('오늘로', null, 'row')}</button></div>`; // 글이 긴 말에서는 제목이 밀려 안 보이므로 단추를 짧게
   // 고르는 곳은 하나: 「오늘 고르기」 포스트잇이 떠 있으면 같은 후보를 아래에 또 늘어놓지 않는다(포스트잇에 없는, 날짜가 지난 일만 남긴다). 그 밖에는 곧 마감과 가져올 것을 한 묶음으로, 세 줄만
   const full = picks.filter(r => !(r.checks && r.checks[ds])).length >= 3; // 오늘 할 것이 세 줄 차 있으면 지난 일만 남긴다
-  const getRows = soonRows(pkOn || full ? dueSoon.filter(r => dleft(r.due) < 0) : dueSoon).map(({ r, more }) => { const dl = dleft(r.due); return srow(r, `${more ? `<span style="font-size:12px;font-weight:400;white-space:nowrap;color:var(--muted)">${T('외 {n}', { n: more })}</span>` : ''}<span style="font-size:13px;font-weight:400;white-space:nowrap;color:var(--ink-2)">${dl < 0 ? '' : md(r.due) + (r.dueT ? ' ' + r.dueT : '')}</span><b class="dd" style="font-size:13px">${dl < 0 ? T('지남') : dl === 0 ? T('오늘') : dTag(dl)}</b>${dl < 0 ? `<button class="pill" onclick="finishRock('${r.id}')">${T('끝냄')}</button>` : ''}`, true); })
+  const getRows = soonRows(pkOn || full ? dueSoon.filter(r => dleft(r.due) < 0) : dueSoon).map(({ r, more }) => { const dl = dleft(r.due); return srow(r, `${more ? `<span style="font-size:12px;font-weight:400;white-space:nowrap;color:var(--muted)">${T('외 {n}', { n: more })}</span>` : ''}${(x => x ? `<span style="font-size:13px;font-weight:400;white-space:nowrap;color:var(--ink-2)">${x}</span>` : '')(dl < 0 ? '' : (LANG === 'en' || EU ? '' : md(r.due) + ' ') + (r.dueT || ''))}<b class="dd" style="font-size:13px;white-space:nowrap">${dl < 0 ? T('지남') : dl === 0 ? T('오늘') : dTag(dl)}</b>${dl < 0 ? `<button class="pill" onclick="finishRock('${r.id}')">${T('끝냄')}</button>` : ''}`, true); })
     .concat((pkOn || full ? [] : sugg.slice(0, 5)).map(r => srow(r, r.due && !r.routine ? `<span style="font-size:12px;white-space:nowrap;color:var(--muted)">${md(r.due)}${r.dueT ? ' ' + r.dueT : ''}</span>` : !r.routine ? `<button class="pill" onclick="parkDay('${r.id}')">${T('날 잡기')}</button>` : '')));
   // 오늘 화면은 「오늘 할 것」부터: 고르기 포스트잇은 목록 아래 한 줄(더 가져올 것 N)로 접어 두고 누르면 편다. 오늘 할 것이 비어 있으면 펴 둔다
   if (pkOn) { const c = pickCands(), n = c.soon.length + c.plan.length + c.rout.length + c.park.length + c.fix.filter(r => r.due < ds).length, open = _pkOpen || !picks.length;
@@ -1480,7 +1482,7 @@ function stripWhen(x) {
     .replace(/(?:^|\s)\d{1,2}\s*\/\s*\d{1,2}(?:\s*(?:까지|전까지|전))?(?=\s|$)/g, ' ')
     .replace(/(?:^|\s)\d{1,2}\s*월\s*\d{1,2}\s*일(?:\s*(?:까지|전까지|전))?(?=\s|$)/g, ' ')
     .replace(/(?:^|\s)(?:오전|오후|아침|저녁|밤)?\s*\d{1,2}\s*시(?:\s*\d{1,2}\s*분|\s*반)?(?:\s*(?:까지|전까지|전))?(?=\s|$)/g, ' ')
-    .replace(/(?:^|\s)\d{1,2}:\d{2}(?:\s*(?:까지|전까지|전))?(?=\s|$)/g, ' ')
+    .replace(/(?:^|\s)(?:(?:a\s+las?|um|à|at)\s+)?\d{1,2}:\d{2}(?:\s*(?:까지|전까지|전|uhr|[ap]m))?(?=\s|$)/gi, ' ')
     .replace(/\s{2,}/g, ' ').trim();
 }
 let _dupN = 0; // 한 번에 넣다가 이미 적혀 있어 건너뛴 줄 수
@@ -1561,7 +1563,7 @@ function pickGo(skip) {
 function pickDone(id) { const r = rock(id); if (!r) return; if (_pk) { delete _pk.on[id]; delete _pk.off[id]; } toggleCheck(id, today()); renderToday(); toast(T('끝낸 걸로 적었어요')); }
 function pickHtml() {
   if (!pickShow()) return ''; const c = pickCands(), s = _pk || { on: {}, off: {} }, td = today();
-  const dl = r => { const n = dleft(r.due); return n <= 0 ? T('오늘') : 'D-' + n; };
+  const dl = r => { const n = dleft(r.due); return n <= 0 ? T('오늘') : dTag(n); };
   const fin = r => `<button class="pill" style="color:inherit;flex:none;margin-left:6px" onclick="pickDone('${r.id}')">${T('끝냄')}</button>`;
   // 완료 체크칸과 헷갈리지 않게: 켜진 줄은 「오늘」 딱지, 꺼진 줄은 ＋
   const mark = on => `<span class="pkt ${on ? 'on' : ''}" aria-hidden="true">${on ? T('오늘') : '＋'}</span>`;
@@ -1836,7 +1838,7 @@ function weekNotes() {
   return h;
 }
 function recordNotes(wk) {
-  let h = ''; const ds = weekDates(new Date(wk));
+  let h = ''; const ds = weekDates(dOf(wk));
   if (featOn('weeknum')) {
     const done = live().filter(r => r.done && ds.includes(r.doneAt || '')), by = {};
     done.forEach(r => { if (r.role) by[r.role] = (by[r.role] || 0) + 1; });
@@ -1860,7 +1862,7 @@ function recordNotes(wk) {
     }
   }
   if (featOn('ago')) {
-    const a = new Date(today()); a.setMonth(a.getMonth() - 1); const ad = dstr(a), d = D.days[ad];
+    const a = dOf(today()); a.setMonth(a.getMonth() - 1); const ad = dstr(a), d = D.days[ad];
     if (d && d.note) h += aNote({ label: T('한 달 전 오늘'), meta: md(ad), text: d.note });
   }
   return h;
@@ -2283,7 +2285,7 @@ function briefOf(ds) {
   const due = open.filter(r => r.due === ds), soon = open.filter(r => r.due && r.due > ds && Math.round((new Date(r.due) - new Date(ds)) / 86400000) <= 3).sort((a, b) => a.due < b.due ? -1 : 1);
   const picks = picksFor(ds);
   // 평일이고 일정이 하나라도 있는 날만 빈 시간을 말한다
-  const wd = new Date(ds).getDay(), gap = wd >= 1 && wd <= 5 && timed.length ? freeGap(ds) : null; // 일정 칸의 「빈 시간」과 같은 계산을 쓴다
+  const wd = dOf(ds).getDay(), gap = wd >= 1 && wd <= 5 && timed.length ? freeGap(ds) : null; // 일정 칸의 「빈 시간」과 같은 계산을 쓴다
   const fm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
   // 빈 시간에는 그날 일정과 같은 역할의 일만(회의 사이엔 일, 근무 중에 개인 공부를 권하지 않는다)
   const er = evRoles(), dayRoles = new Set(timed.map(e => er[(e.title || '').trim()]).filter(Boolean));
@@ -2488,13 +2490,12 @@ function briefHtml(ds) {
     if (top && !(b.gap && b.gapTop)) h += `<div class="bev" style="white-space:normal">${T('오늘은')} <b>'${esc(sh(top.title))}'</b>${T('부터')}${dtx(top) ? ` · ${dtx(top)}` : ''}</div>`;
     if (top && yn(top)) h += `<div class="bev" style="white-space:normal;opacity:.85">${T('어제:')} ${esc(yn(top))}</div>`;
     const nx = openItems().filter(r => r !== top && !onT.includes(r) && !r.routine && r.due && r.due >= ds && dleft(r.due) <= 3).sort((x, y) => (x.due + (x.dueT || '99')) < (y.due + (y.dueT || '99')) ? -1 : 1)[0];
-    if (nx) h += `<div class="bev" style="white-space:normal">${nx.on ? T('그다음') : T('그다음 마감')}: '${esc(sh(nx.title))}' ${dtx(nx)}${dleft(nx.due) > 0 ? ' · D-' + dleft(nx.due) : ''}</div>`; }
+    if (nx) h += `<div class="bev" style="white-space:normal">${nx.on ? T('그다음') : T('그다음 마감')}: '${esc(sh(nx.title))}' ${dtx(nx)}${dleft(nx.due) > 0 ? ' · ' + dTag(dleft(nx.due)) : ''}</div>`; }
   if (!h) return '';
   return `<div class="stickies">${aNote({ key: 'brief:' + ds, label: T('오늘 브리핑'), meta: md(ds), cls: 'wide brief' + flashCls('morning'), text: T('오늘 일정'), html: h, acts: `<button onclick="dropNote('brief:${ds}')">${T('떼기')}</button>` })}</div>`;
 }
 function briefPlace(id, a, z) { const r = rock(id), ds = today(), day = dayOf(ds); if (!r) return; if (!day.picks.includes(id)) day.picks.push(id); r.block = true; r.at = ds + 'T' + a; r.atEnd = z; r.u = new Date().toISOString(); save(); render(); apptToast(a, ds, id); } // 브리핑이 말한 그 시간에 그대로 놓는다
 function smartNotify() { return paid() && featOn('notify'); }
-function plusDays(ds, n) { const x = new Date(ds); x.setDate(x.getDate() + n); return dstr(x); }
 function notifText(k, ds) {
   const base = NOTIFY.find(n => n.k === k), open = openItems(), td = today();
   const short = t => { t = shortT(t); return t.length > 22 ? t.slice(0, 21) + '…' : t; };
@@ -2526,7 +2527,7 @@ function notifText(k, ds) {
     if (picks.length) return { title: T('오늘 할 것 {n}개', { n: picks.length }), body: picks.map(r => short(r.title)).join(' · ') };
   }
   if (k === 'evening') {
-    const tmr = open.filter(r => r.due === plusDays(ds, 1));
+    const tmr = open.filter(r => r.due === addDays(ds, 1));
     const pre = tmr.length ? (tmr.length > 1 ? T('내일까지: {t} 외 {a}개.', { t: short(tmr[0].title), a: tmr.length - 1 }) : T('내일까지: {t}.', { t: short(tmr[0].title) })) + ' ' : '';
     if (ds === td) {
       const picks = (dayOf(ds).picks || []).map(rock).filter(Boolean), done = picks.filter(r => r.done || (r.checks && r.checks[ds])).length;
@@ -2535,7 +2536,7 @@ function notifText(k, ds) {
     if (pre) return { title: T('오늘 닫기'), body: T('{pre}한 줄 일기도 잊지 말고요', { pre }) };
   }
   if (k === 'sunday') {
-    const wd = weekDates(weekStart(new Date(ds))), n = live().filter(r => r.done && wd.includes(r.doneAt || '')).length;
+    const wd = weekDates(weekStart(dOf(ds))), n = live().filter(r => r.done && wd.includes(r.doneAt || '')).length;
     if (n) return { title: T('한 주 돌아보기'), body: T('이번 주 끝낸 일 {n}개. 10분만 돌아볼까요', { n }) };
   }
   return { title: base.title, body: base.body };
@@ -2567,7 +2568,7 @@ async function scheduleNotifs() {
     // 앞으로 7일 치를 날짜별로 한 번씩 건다. 앱을 열거나 기록이 바뀔 때마다 다시 쓴다
     list = []; const now = Date.now();
     for (let i = 0; i < 7; i++) {
-      const ds = plusDays(today(), i), dow = new Date(ds).getDay();
+      const ds = addDays(today(), i), dow = dOf(ds).getDay();
       NOTIFY.forEach((n, j) => {
         if (c.off[n.k] || (n.k === 'sunday' && dow !== 0)) return;
         const [h, m] = String(c[n.k] || n.t).split(':').map(Number); const at = new Date(ds + 'T00:00:00'); at.setHours(h, m, 0, 0);
@@ -2578,7 +2579,7 @@ async function scheduleNotifs() {
     }
   } else {
     list = NOTIFY.filter(n => !c.off[n.k]).map(n => { const [h, m] = String(c[n.k] || n.t).split(':').map(Number); const on = { hour: h, minute: m }; if (n.k === 'sunday') on.weekday = 1; return { id: n.id, title: n.title, body: n.body, schedule: { on, allowWhileIdle: true } }; });
-    for (let i = 0; i < 7; i++) { const ds = plusDays(today(), i), dow = new Date(ds).getDay(); NOTIFY.forEach(n => { if (c.off[n.k] || (n.k === 'sunday' && dow !== 0)) return; const [h, m] = String(c[n.k] || n.t).split(':').map(Number); const at = new Date(ds + 'T00:00:00'); at.setHours(h, m, 0, 0); if (at.getTime() > Date.now()) sched.push({ k: nKey(n.k, ds), label: nLabel(n.k), text: nText(n), tab: n.k === 'sunday' ? 'review' : 'today', at: at.getTime() }); }); }
+    for (let i = 0; i < 7; i++) { const ds = addDays(today(), i), dow = dOf(ds).getDay(); NOTIFY.forEach(n => { if (c.off[n.k] || (n.k === 'sunday' && dow !== 0)) return; const [h, m] = String(c[n.k] || n.t).split(':').map(Number); const at = new Date(ds + 'T00:00:00'); at.setHours(h, m, 0, 0); if (at.getTime() > Date.now()) sched.push({ k: nKey(n.k, ds), label: nLabel(n.k), text: nText(n), tab: n.k === 'sunday' ? 'review' : 'today', at: at.getTime() }); }); }
   }
   // 약속: 구독과 상관없이, 앞으로 7일 안의 시각 있는 일을 미리 알린다
   if (!c.off.appt) {
@@ -2627,7 +2628,7 @@ function notifyNext() {
 }
 function notifyPreview() {
   if (!smartNotify()) return `<div class="subst" style="font-size:12px;margin:6px 0 0">${T('문구는 늘 같아요')}</div>`;
-  const t = notifText('morning', plusDays(today(), 1)), e = notifText('evening', today());
+  const t = notifText('morning', addDays(today(), 1)), e = notifText('evening', today());
   return `<div class="subst" style="font-size:12px;margin:6px 0 0;line-height:1.6">${T('오늘 저녁:')} <b>${esc(e.title)}</b> ${esc(e.body)}<br>${T('내일 아침:')} <b>${esc(t.title)}</b> ${esc(t.body)}</div>`;
 }
 // ── 표지 ──
@@ -3204,7 +3205,7 @@ function delRock(id) { if (!confirm(T('이 항목을 지울까요?'))) return; c
 function splitRock(id) { const r = rock(id); if (!r) return; r.tomb = true; r.movedTo = 'split'; addPrefill = r.title + ' (1/2) '; addRole = r.role; save(); openAdd(r.bucket||'important'); toast(T('작게 나눠서 적어 보세요')); }
 function tombRock(id) { const r = rock(id); if (!r) return; r.tomb = true; r.tombAt = today(); save(); render(); toast(T('내려놨어요. 기록에는 남아요')); }
 function setWait(id) { const r = rock(id); if (!r) return; r.wait = today(); r.u = new Date().toISOString(); save(); render(); toast(T('기다리는 중으로 둘게요. 일주일 뒤 다시 볼게요')); }
-function pushDue(id, n) { const r = rock(id); if (!r) return; r.due = plusDays(today(), n); r.u = new Date().toISOString(); save(); render(); toast(T('{due}까지로 미뤘어요', { due: md(r.due) })); }
+function pushDue(id, n) { const r = rock(id); if (!r) return; r.due = addDays(today(), n); r.u = new Date().toISOString(); save(); render(); toast(T('{due}까지로 미뤘어요', { due: md(r.due) })); }
 function toD(ids) { const t = new Date().toISOString(); [].concat(ids).forEach(id => { const r = rock(id); if (r) { r.bucket = 'nice'; r.due = null; r.parkedAt = today(); r.u = t; } }); save(); render(); toast(T('D에 넣어 뒀어요. 지우지 않았어요')); }
 function pickMany(ids) { const day = dayOf(today()); ids.forEach(id => { if (!day.picks.includes(id)) day.picks.push(id); }); D.noteOff = D.noteOff || {}; D.noteOff['back:' + today()] = today(); save(); render(); toast(T('오늘 칸에 {n}개 적었어요', { n: ids.length })); }
 
@@ -3265,11 +3266,11 @@ function memoToRock(id, b) {
 // ── 리뷰 ──
 function reviewWeek() { const now = new Date(); return now.getDay()===0 || now.getDay()===6 ? weekKey(now) : weekKey(now); }
 let calMonth = null, calSel = null, _calNote = {};
-function moveMonth(n) { const d = new Date(calMonth); d.setMonth(d.getMonth()+n); calMonth = dstr(d).slice(0,7)+'-01'; renderReview(); }
+function moveMonth(n) { const d = dOf(calMonth); d.setMonth(d.getMonth()+n); calMonth = dstr(d).slice(0,7)+'-01'; renderReview(); }
 function selDay(ds) { calSel = ds; if (D.guide && !D.guide.calTap) { D.guide.calTap = 1; _save0(); } renderReview(); }
 function calendarHtml() {
   const td = today(); if (!calMonth) calMonth = td.slice(0,7)+'-01'; if (!calSel) calSel = td;
-  const first = new Date(calMonth); const y = first.getFullYear(), m = first.getMonth();
+  const first = dOf(calMonth); const y = first.getFullYear(), m = first.getMonth();
   const start = weekStart(first); const cells = [];
   for (let i = 0; i < 42; i++) { const d = new Date(start); d.setDate(d.getDate()+i); if (i >= 35 && d.getMonth() !== m) break; cells.push(d); }
   let h = `<div class="row" style="padding-left:52px;justify-content:space-between;height:44px"><button class="ibtn" style="color:var(--ink);border-color:var(--border)" aria-label="${T('이전 달')}" onclick="moveMonth(-1)">‹</button><b style="font-size:16px">${ymLabel(y, m + 1)}</b><button class="ibtn" style="color:var(--ink);border-color:var(--border)" aria-label="${T('다음 달')}" onclick="moveMonth(1)">›</button></div>
@@ -3279,7 +3280,7 @@ function calendarHtml() {
   h += `</div>`;
   // 고른 날 상세
   const day = D.days[calSel] || {}; const done = doneOn(calSel); const notes = (day.inbox||[]).filter(x => x.kind === 'note');
-  const dd = new Date(calSel);
+  const dd = dOf(calSel);
   h += `<div class="sp"></div><div class="lbl">${dayHead(dd.getMonth()+1, dd.getDate(), DOW[(dd.getDay()+6)%7])}</div>`;
   h += calHtml(calSel, 'c');
   const past = calSel <= td; // 앞날은 일정만, 지난 날과 오늘은 한 일까지
@@ -3295,13 +3296,13 @@ function calendarHtml() {
 }
 function renderReview() {
   const wk = reviewWeek(), rv = D.reviews[wk] || (D.reviews[wk] = { candidates: [] });
-  const nd = new Date(wk); nd.setDate(nd.getDate()+7); const nwk = weekKey(nd);
+  const nwk = addDays(wk, 7);
   const stale = staleItems();
   const v = curVol();
-  let h = `<div class="sp"></div>` + calendarHtml() + `<div class="sp"></div><div class="lbl" style="color:var(--accent);font-weight:700">${T('이번 주 리뷰 · W{a}', { a: weekNo(new Date(wk)) })}</div>`;
+  let h = `<div class="sp"></div>` + calendarHtml() + `<div class="sp"></div><div class="lbl" style="color:var(--accent);font-weight:700">${T('이번 주 리뷰 · W{a}', { a: weekNo(dOf(wk)) })}</div>`;
   // 월·화요일: 일요일에 못 본 지난주 리뷰를 위에 한 장
-  const pwk = weekKey(new Date(Date.now() - 7 * 86400000)), early = [1, 2].includes(new Date().getDay());
-  if (early && featOn('review')) { const pr = D.reviews[pwk] || (D.reviews[pwk] = { candidates: [] }); if (pr.summary || (pr.candidates || []).length) h += `<div class="lbl" style="font-weight:700">${T('지난주 리뷰 · W{a}', { a: weekNo(new Date(pwk)) })}</div>` + lastWeekHtml(pwk, pr); }
+  const pwk = addDays(weekKey(new Date()), -7), early = [1, 2].includes(new Date().getDay());
+  if (early && featOn('review')) { const pr = D.reviews[pwk] || (D.reviews[pwk] = { candidates: [] }); if (pr.summary || (pr.candidates || []).length) h += `<div class="lbl" style="font-weight:700">${T('지난주 리뷰 · W{a}', { a: weekNo(dOf(pwk)) })}</div>` + lastWeekHtml(pwk, pr); }
   h += reviewSection(wk, nwk, rv, stale);
   document.getElementById('review').innerHTML = h;
   if (early) maybeReview(pwk); else maybeReview(wk);
@@ -3310,13 +3311,13 @@ function lastWeekHtml(wk, rv) {
   if (!paid()) return `<div class="stickies">${backSticky(T('지난주 리뷰'), '', rv.summary || '', 'wide')}</div>`;
   useMark();
   const cands = (rv.candidates || []).filter(c => c.state !== 'y');
-  return `<div class="stickies">${rv.summary ? `<div class="sticky wide"><div class="who"><span>${esc(agentLabel(rv.summaryBy || (D.agent||{}).name))}</span><span>${md(wk)}~${md(weekDates(new Date(wk))[6])} ${T('리뷰')}</span></div><div class="tx">${esc(rv.summary)}</div></div>` : ''}` +
+  return `<div class="stickies">${rv.summary ? `<div class="sticky wide"><div class="who"><span>${esc(agentLabel(rv.summaryBy || (D.agent||{}).name))}</span><span>${md(wk)}~${md(weekDates(dOf(wk))[6])} ${T('리뷰')}</span></div><div class="tx">${esc(rv.summary)}</div></div>` : ''}` +
     (featOn('cands') ? cands.map(c => `<div class="sticky"><div class="who"><span>${T('이번 주 후보')}</span><span>${esc(c.role)}</span></div><div class="tx">${esc(c.title)}</div><div class="hint">${c.due ? T('{due}에 해 보기', { due: md(c.due) }) : ''}</div><div class="act"><button onclick="adoptCand('${wk}','${c.id}')">${T('B로 옮기기')}</button><button onclick="dropCand('${wk}','${c.id}')">${T('떼기')}</button></div></div>`).join('') : '') + `</div>`;
 }
 // 일요일: 외부 비서가 없어도 앱이 한 주 리뷰와 다음 주 후보를 쓴다(구독·무료 기간)
 let _reviewing = false;
 function weekFacts(wk) {
-  const ds = weekDates(new Date(wk)), er = evRoles(), hrs = {};
+  const ds = weekDates(dOf(wk)), er = evRoles(), hrs = {};
   aiEvents().filter(e => ds.includes(e.date) && !e.allDay && e.start && e.end).forEach(e => { const [a, b] = [e.start, e.end].map(x => x.split(':').map(Number)); const k = er[(e.title || '').trim()] || '역할 없음'; hrs[k] = (hrs[k] || 0) + Math.max(0, (b[0] * 60 + b[1] - a[0] * 60 - a[1]) / 60); });
   return {
     roles: D.roles,
@@ -3325,13 +3326,13 @@ function weekFacts(wk) {
     later: openItems().filter(r => r.bucket === 'nice').slice(0, 8).map(r => r.title),
     hours: Object.fromEntries(Object.entries(hrs).map(([k, v]) => [k, Math.round(v * 10) / 10])),
     notes: ds.map(d => (D.days[d] || {}).note).filter(Boolean).slice(0, 7),
-    today: today(), week: wk, next: weekKey(new Date(new Date(wk).getTime() + 7 * 86400000))
+    today: today(), week: wk, next: addDays(wk, 7)
   };
 }
 async function maybeReview(wk) {
   const rv = D.reviews[wk]; if (!rv || rv.summary || _reviewing || !baseUrl() || !paid() || !featOn('review') || !aiOk()) return;
-  if (today() < weekDates(new Date(wk))[6] || rv.askedAt === today()) return;
-  const f = weekFacts(wk), wds = weekDates(new Date(wk)); if (!f.done.length && !useDays().some(d => wds.includes(d))) return; // 그 주에 쓴 흔적이 있어야
+  if (today() < weekDates(dOf(wk))[6] || rv.askedAt === today()) return;
+  const f = weekFacts(wk), wds = weekDates(dOf(wk)); if (!f.done.length && !useDays().some(d => wds.includes(d))) return; // 그 주에 쓴 흔적이 있어야
   _reviewing = true; rv.askedAt = today();
   try {
     const r = await fetch(baseUrl() + '/u/' + D.token + '/review', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ lang: LANG }, f)) });
@@ -3354,7 +3355,7 @@ function reviewSection(wk, nwk, rv, stale) {
   if (P && ((featOn('review') && rv.summary) || (featOn('cands') && cands.length))) useMark();
   if (featOn('review') && rv.summary) {
     const lines = rv.summary.split(/(?<=[.!?。다요])\s+|\n/).filter(Boolean).length;
-    h += P ? `<div class="sticky wide"><div class="who"><span>${esc(agentLabel(rv.summaryBy || (D.agent||{}).name))}</span><span>W${weekNo(new Date(wk))} ${T('리뷰')}</span></div><div class="tx">${esc(rv.summary)}</div></div>`
+    h += P ? `<div class="sticky wide"><div class="who"><span>${esc(agentLabel(rv.summaryBy || (D.agent||{}).name))}</span><span>W${weekNo(dOf(wk))} ${T('리뷰')}</span></div><div class="tx">${esc(rv.summary)}</div></div>`
            : backSticky(T('이번 주 리뷰'), T('{lines}줄', { lines }), rv.summary, 'wide');
   }
   h += rn;
@@ -3747,7 +3748,7 @@ async function openLogin() {
   } else if (authConf.google) {
     try { await loadScript('https://accounts.google.com/gsi/client');
       google.accounts.id.initialize({ client_id: authConf.google, callback: r => authWith('google', { credential: r.credential }) });
-      google.accounts.id.renderButton(document.getElementById('gbtn'), { theme: 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', width: 320, locale: 'ko' });
+      google.accounts.id.renderButton(document.getElementById('gbtn'), { theme: 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', width: 320, locale: LANG.replace('zh-Hans', 'zh_CN').replace('zh-Hant', 'zh_TW') });
       document.getElementById('gother').style.display = '';
     } catch(e) { document.getElementById('gbtn').innerHTML = ''; }
   }
@@ -3767,7 +3768,7 @@ async function appleLogin() {
       toast(T('Apple 로그인 여는 중')); const r = await natPlugin().appleSignIn();
       return await authWith('apple', { id_token: r.idToken, name: r.name || '' });
     }
-    await loadScript('https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/ko_KR/appleid.auth.js');
+    await loadScript(`https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/${{ ko: 'ko_KR', ja: 'ja_JP', 'zh-Hans': 'zh_CN', 'zh-Hant': 'zh_TW', es: 'es_ES', de: 'de_DE', fr: 'fr_FR' }[LANG] || 'en_US'}/appleid.auth.js`);
     AppleID.auth.init({ clientId: authConf.apple, scope: 'name email', redirectURI: location.origin + location.pathname, usePopup: true });
     const r = await AppleID.auth.signIn();
     const nm = r.user && r.user.name ? [r.user.name.lastName, r.user.name.firstName].filter(Boolean).join('') : '';
