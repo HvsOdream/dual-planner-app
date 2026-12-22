@@ -66,6 +66,14 @@ if ACTION == 'iap':  # 읽기만: 결제 상품의 언어별 이름·설명(애�
             print('SUB', p['attributes'].get('productId'), p['attributes'].get('state'), p['attributes'].get('name'))
             for L in api('GET', f"/v1/subscriptions/{p['id']}/subscriptionLocalizations?limit=50")['data']: print('  ', json.dumps(L['attributes'], ensure_ascii=False))
     sys.exit(0)
+if ACTION == 'iaptext':  # docs/iap-text.json의 결제 상품 이름·설명을 빠진 언어에만 만든다(있는 글은 안 건드림). 애플 심사를 거쳐야 보인다
+    T = json.load(open(os.path.join(os.path.dirname(__file__), '..', 'docs', 'iap-text.json')))
+    for p in api('GET', f'/v1/apps/{APP}/inAppPurchasesV2?limit=50')['data']:
+        have = {L['attributes']['locale'] for L in api('GET', f"/v2/inAppPurchases/{p['id']}/inAppPurchaseLocalizations?limit=50")['data']}
+        for loc, x in T.get(p['attributes']['productId'], {}).items():
+            if loc in have: print('있음', loc); continue
+            api('POST', '/v1/inAppPurchaseLocalizations', {'data': {'type': 'inAppPurchaseLocalizations', 'attributes': {'locale': loc, 'name': x['name'], 'description': x['description']}, 'relationships': {'inAppPurchaseV2': {'data': {'type': 'inAppPurchases', 'id': p['id']}}}}}); print('만듦', loc)
+    sys.exit(0)
 if ACTION == 'release':  # 심사 통과한 버전을 스토어에 낸다(수동 출시)
     v = next((x for x in versions() if x[1] == VER), None)
     if not v or v[2] != 'PENDING_DEVELOPER_RELEASE': print('출시할 수 없는 상태', v and v[2]); sys.exit(1)
