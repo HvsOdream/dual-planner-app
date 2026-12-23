@@ -28,12 +28,23 @@ public class DualNativePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "iapRedeem", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "adsState", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "adsSet", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "pushToken", returnType: CAPPluginReturnPromise),
     ]
     private var iapWatch: Task<Void, Never>?
     private let store = EKEventStore()
     private var appleDelegate: AppleSignInDelegate?
     private var webAuth: ASWebAuthenticationSession?
     private var webAuthAnchor: WebAuthAnchor?
+
+    // 이 폰의 알림 주소(기기 토큰). 권한은 앱 안 알림(LocalNotifications)에서 이미 받았다
+    @objc func pushToken(_ call: CAPPluginCall) {
+        DualPush.token { r in
+            switch r {
+            case .success(let t): call.resolve(["token": t])
+            case .failure(let e): call.reject(e.localizedDescription)
+            }
+        }
+    }
 
     private static func b64url(_ d: Data) -> String {
         return d.base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")

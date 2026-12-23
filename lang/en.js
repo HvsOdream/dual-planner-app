@@ -798,7 +798,7 @@ window.DP_DICT = {
   "4. 플래너에 이미 있는 일은 뺀다. 광고·소식지·수백 명에게 간 단체 메일도 뺀다. 자동 발송 안내는 결제·만료·삭제만 남겨 한 줄로 묶는다.": "4. Skip anything already in my planner. Skip ads, newsletters and mass emails sent to hundreds of people too. From automated notices keep only payments, expirations and deletions, and group them into one line.",
   "5. 다섯 건 이내로 듀얼플래너에 오늘 메모로 적는다(planner_add, kind=note). 한 건은 할 일 한 줄로 짧게 쓴다(예: \"동의대 특강 KTX 예매 · 12/19까지\"). 근거·부연설명·제안 말투는 붙이지 않는다.": "5. Write five items or fewer to DUAL Planner as notes for today (planner_add, kind=note). Write each item as one short to-do line (e.g. \"Book train for Busan talk · by 12/19\"). No reasoning, extra explanation or suggesting tone.",
   "7. 메일을 보내거나 일정을 바꾸지 않는다. 할 일로 넣지 않는다. 내가 고른다.": "7. Don't send email or change any event. Don't add them as to-dos. I'll choose.",
-  "8. 적을 것이 없으면 아무것도 적지 않는다.": "8. If there is nothing to write, write nothing.",
+  "8. 마지막에 planner_add를 한 번만 부르고, digest에 확인한 것을 한 줄로 넣는다(예: \"메일 12통·일정 3건 확인, 새로 챙길 일 없음\"). 적을 것이 없으면 items를 비우고 digest만 보낸다. 메일 내용과 이름은 digest에 넣지 않는다.": "8. At the end, call planner_add exactly once and put one line on what you checked in digest (e.g. \"12 emails and 3 events checked, nothing new\"). If there is nothing to write, send empty items with digest only. Keep mail content and names out of digest.",
   "지금 열린 메일함에서 최근 2주 메일을 읽고 아래를 찾아 줘.": "Read the last two weeks of email in the inbox that's open now, and find the following.",
   "- 내가 해야 할 일과 마감": "- Things I need to do, and their deadlines",
   "- 답장하지 않은 메일": "- Emails I haven't answered",

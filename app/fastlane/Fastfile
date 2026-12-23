@@ -35,6 +35,13 @@ platform :ios do
     targets = { "App" => app_id, "DualWidget" => "#{app_id}.widget", "DualShare" => "#{app_id}.share" }
     match(type: "appstore", app_identifier: targets.values, api_key: api_key, readonly: false,
           force: ENV["MATCH_FORCE"] == "1")
+    # 알림(APNs): App ID에 푸시를 켜고, 프로파일이 그 전에 만든 것이면 다시 만든다
+    prof = `security cms -D -i "#{ENV["sigh_#{app_id}_appstore_profile-path"]}"`
+    unless prof.include?("aps-environment")
+      bundle = Spaceship::ConnectAPI::BundleId.find(app_id) or UI.user_error!("App ID 없음: #{app_id}")
+      bundle.create_capability("PUSH_NOTIFICATIONS") unless bundle.get_capabilities.any? { |c| c.capability_type == "PUSH_NOTIFICATIONS" }
+      match(type: "appstore", app_identifier: [app_id], api_key: api_key, readonly: false, force: true)
+    end
 
     profiles = {}
     targets.each do |target, bid|
