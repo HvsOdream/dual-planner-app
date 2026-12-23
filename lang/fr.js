@@ -115,7 +115,6 @@ window.DP_DICT = {
   "+ 계획": "+ Projet",
   "시각 빼기": "Retirer l'heure",
   "오늘에서 빼기": "Retirer d'Aujourd'hui",
-  "남은 {n}개는 위 「오늘 닫기」에서 정리해요": ["Triez la tâche restante dans « Clôturer la journée » ci-dessus","Triez les {n} restantes dans « Clôturer la journée » ci-dessus"],
   "어제 남은 일 {carriedN}개를 오늘 칸으로 넘겨 뒀어요": "Tâches non terminées d'hier reportées à aujourd'hui : {carriedN}",
   "어느 칸에 적을지": "Quelle case",
   "곧 마감": "Échéance proche",
