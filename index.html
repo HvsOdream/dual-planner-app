@@ -3163,7 +3163,7 @@ function itemRow(r, n, inGrp) {
   const td = today(), picked = (dayOf(td).picks||[]).includes(r.id);
   const dl = (!r.done && r.due && !r.routine) ? dleft(r.due) : null;
   const pl = planOf(r.plan);
-  const meta = [dl === 0 && !r.dueT && !r.at ? '' : fmtDue(r), picked && !r.done ? `<span style="color:var(--ink-2)">${T('오늘 할 것')}</span>` : ''].filter(Boolean).join(' · '), ddb = dl !== null && dl <= 3 ? `<b class="dd">${dl < 0 ? T('지남') : dl ? dTag(dl) : T('오늘까지')}</b>` : '';
+  const meta = [inGrp ? '' : planTag(r), dl === 0 && !r.dueT && !r.at ? '' : fmtDue(r), picked && !r.done ? `<span style="color:var(--ink-2)">${T('오늘 할 것')}</span>` : ''].filter(Boolean).join(' · '), ddb = dl !== null && dl <= 3 ? `<b class="dd">${dl < 0 ? T('지남') : dl ? dTag(dl) : T('오늘까지')}</b>` : '';
   const prog = r.routine ? `<span class="dots">${Array.from({length:r.routine},(_,i)=>`<i class="${i<checkedCount(r)?'on':''}"></i>`).join('')}</span>` : '';
   return `<div class="item ${r.done?'done':''}">
     <div class="mg">${r.routine?`<span class="num">${n}</span>`:`<button class="chk ${r.done?'on':''}" aria-label="${T('완료')}" onclick="finishRock('${r.id}')">${CHECK}</button>`}</div>

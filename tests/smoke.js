@@ -164,9 +164,9 @@ async function ui(browser, label, ctxOpts) {
   C('할 일 줄은 제목과 마감만, 펼치면 역할과 묶음 한 줄', await ev(() => { rowOpen = 'a1'; _rowMore = {}; renderWeek(); const e = [...document.querySelectorAll('#week .item')].find(x => x.querySelector('.rowmore')), t = e ? e.querySelector('.rowmore').textContent : ''; rowOpen = null; renderWeek(); return /연구자 · 묶음 없음/.test(t); }));
   await ev(id => rowPlan('a1', id), pid);
   { const pw = await ev(id => { const r = rock('a1'), was = r.due, has = () => { renderWeek(); return [...document.querySelectorAll('#week .item')].some(x => x.textContent.includes(r.title)); }, day = dayOf(today()), pk = day.picks; const sun = addDays(weekKey(new Date()), 6);
-      day.picks = pk.filter(x => x !== 'a1'); r.due = sun; const inWeek = has(); r.due = addDays(today(), -3); const late = has(); r.due = addDays(sun, 1); const next = has(), row = /외 \d+개/.test([...document.querySelectorAll('#week .prow')].find(x => /영어 회화/.test(x.textContent)).textContent); r.due = null; const none = has(); r.due = addDays(sun, 1); day.picks = pk.concat(['a1']); const picked = has();
-      day.picks = pk; r.due = was; renderWeek(); return { plan: r.plan === id, inWeek, late, next, none, picked, row }; }, pid);
-    C('계획에 묶인 일도 이번 주 일·지난 일·오늘에 올린 일은 제 칸에 보인다', pw.plan && pw.inWeek && pw.late && pw.picked, pw); C('계획에 묶인 다음 주 이후의 일은 계획 줄에만 있다', !pw.next && !pw.none && pw.row, pw); }
+      day.picks = pk.filter(x => x !== 'a1'); r.due = sun; const inWeek = has(), tag = [...document.querySelectorAll('#week .item')].some(x => x.textContent.includes(r.title) && x.querySelector('.mt .pq')); r.due = addDays(today(), -3); const late = has(); r.due = addDays(sun, 1); const next = has(), row = /외 \d+개/.test([...document.querySelectorAll('#week .prow')].find(x => /영어 회화/.test(x.textContent)).textContent); r.due = null; const none = has(); r.due = addDays(sun, 1); day.picks = pk.concat(['a1']); const picked = has();
+      day.picks = pk; r.due = was; renderWeek(); return { plan: r.plan === id, inWeek, tag, late, next, none, picked, row }; }, pid);
+    C('계획에 묶인 일도 이번 주 일·지난 일·오늘에 올린 일은 제 칸에 보인다', pw.plan && pw.inWeek && pw.late && pw.picked, pw); C('할 일 탭 줄에 계획 이름이 붙는다', pw.tag, pw); C('계획에 묶인 다음 주 이후의 일은 계획 줄에만 있다', !pw.next && !pw.none && pw.row, pw); }
   await ev(id => { rowPlan('a1', id); closePlan(id); }, pid);
   C('닫은 계획은 목록에서 빠지고 따로 모인다', await ev(() => !document.querySelector('#week .prow') && [...document.querySelectorAll('#week .lbl button')].some(b => /닫은 계획 1/.test(b.textContent))));
   await ev(id => closePlan(id), pid);
