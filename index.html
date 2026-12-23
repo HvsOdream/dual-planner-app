@@ -1399,7 +1399,8 @@ const GUIDES = [
 const OP_ASK = T('저 같은 사람을 위해 만든 플래너입니다. 어떤 의견이든 남겨 주시면 하나씩 고쳐 가겠습니다.');
 const HELLO = [
   { id: 'tips', lab: T('Claude와 잘 쓰는 법'), t: '', btn: '', go: '', when: () => agentOn(), done: () => agentWrote() },
-  { id: 'write', lab: T('처음 뵙겠습니다'), t: '', btn: '', go: '', done: () => live().some(r => !r.appt) },
+  // 시각을 적은 줄(약속)도 적은 것이다: 첫 줄이 약속뿐이어도 다음 날 첫인사를 다시 띄우지 않는다
+  { id: 'write', lab: T('처음 뵙겠습니다'), t: '', btn: '', go: '', done: () => live().length > 0 },
   { id: 'agent', lab: T('내 AI 비서'), t: T('Claude 같은 AI를 쓰고 계시면 연결해 보세요. 대화하다 생긴 할 일을 그 AI가 여기에 대신 적어 줘요'), btn: T('연결하기'), go: "go('more');openSec('conn')", done: () => agentOn() },
   { id: 'notify', native: true, lab: T('아침 브리핑'), t: T('적어 주셨네요. 내일 아침 8시에 오늘 일정과 마감을 알림으로 정리해 드릴까요'), btn: T('알림 켜기'), go: 'enableNotifs()', done: () => !!(D.settings && D.settings.notify && D.settings.notify.on) },
   { id: 'login', lab: T('로그인'), t: T('로그인해 두면 폰을 바꿔도, PC에서도 같은 플래너가 남아요'), btn: T('로그인'), go: 'openLogin()', when: () => hasProviders() && !isAndroid(), done: () => !!D.account || !!D.skipLogin },
@@ -1432,7 +1433,7 @@ function helloNext() {
   D.guide = D.guide || { done: {}, off: {} }; const sk = D.guide.skip || {};
   if (agentOn() && !D.guide.agentDay) { D.guide.agentDay = today(); _save0(); } // 비서가 처음 보인 날
   if (D.guide.focus) { const f = HELLO.find(x => x.id === D.guide.focus); if (f && guideWanted(f.id)) return f; delete D.guide.focus; } // 안내 알림을 눌러 들어왔다: 그 단계부터
-  if (D.guide.firstDay === today() && live().some(r => !r.appt)) return null; // 처음 적은 날에는 더 권하지 않는다(알림은 놓인 결과 포스트잇이 권한다). 로그인·AI·캘린더·연결은 다음에 열 때부터 하루 한 장
+  if (D.guide.firstDay === today() && live().length > 0) return null; // 처음 적은 날에는 더 권하지 않는다(알림은 놓인 결과 포스트잇이 권한다). 로그인·AI·캘린더·연결은 다음에 열 때부터 하루 한 장
   if (Object.values(sk).includes(today())) return null; // 오늘 「나중에」를 눌렀으면 더 권하지 않는다
   return HELLO.find(x => !(x.native && !isNative()) && !(x.when && !x.when()) && !D.guide.off[x.id] && !(sk[x.id] && sk[x.id] > addDays(today(), -3)) && !x.done()) || null;
 }
