@@ -498,17 +498,19 @@ async function server() {
   { const S2 = await call('state', 'GET'), r = S2.rocks.find(x => x.title === '학지사 Zoom 회의'), n = Object.values(S2.days).flatMap(d => d.inbox || []).find(x => /학지사/.test(x.text)); C('할 만한 일은 메모가 아니라 할 일로 바로 적힌다(kind=note + todo)', !!r && !n && r.bucket === 'urgent' && r.at === '2030-01-02T16:00' && r.role === '교수' && /회의 ID/.test(r.why || ''), r); }
   await call('items', 'POST', { src: 'mcp', items: [{ text: '발표자료 PDF 받기 (메일 첨부)', kind: 'todo' }] });
   { const S2 = await call('state', 'GET'), r = S2.rocks.find(x => x.title === '발표자료 PDF 받기'); C('kind=todo도 할 일(C)로 바로, 괄호 속은 비서 메모로', !!r && r.bucket === 'light' && /메일 첨부/.test(r.why || ''), r); }
-  { // 비서가 사용자 없이 적으면(notify) 알림을 켠 아이폰으로 한 통
+  { // 비서가 사용자 없이 정리를 마치면(digest) 알림을 켠 아이폰으로 한 통
     const { privateKey } = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']), pem = '-----BEGIN PRIVATE KEY-----\n' + Buffer.from(await crypto.subtle.exportKey('pkcs8', privateKey)).toString('base64') + '\n-----END PRIVATE KEY-----';
     Object.assign(env, { APNS_KEY: pem, APNS_KEY_ID: 'KEY1234567', APNS_TEAM_ID: 'TEAM123456', APNS_TOPIC: 'app.test' });
     const real = globalThis.fetch, sent = []; let status = 200; globalThis.fetch = async (u, o) => { sent.push({ u: String(u), h: o.headers, b: JSON.parse(o.body) }); return new Response(status === 200 ? '' : '{"reason":"Unregistered"}', { status }); };
-    const add = (items, notify) => call('mcp', 'POST', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'planner_add', arguments: { items, notify } } }), dev = 'ab'.repeat(32);
+    const DG = '메일 12통·일정 3건 확인', add = (items, digest) => call('mcp', 'POST', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'planner_add', arguments: { items, digest } } }), dev = 'ab'.repeat(32);
     const on = v => call('state', 'PUT', { settings: { notify: { on: v }, u: new Date().toISOString() } });
-    await on(true); await call('push', 'POST', { t: dev, on: true }); await add([{ text: '특강 녹화 허락 회신', kind: 'item', bucket: 'C' }, { text: 'GPU 연장 신청 승인', kind: 'item', bucket: 'C' }], true);
+    await on(true); await call('push', 'POST', { t: dev, on: true }); await add([{ text: '특강 녹화 허락 회신', kind: 'item', bucket: 'C' }, { text: 'GPU 연장 신청 승인', kind: 'item', bucket: 'C' }], DG);
     C('비서가 혼자 적으면 폰으로 한 통, 제목은 적은 할 일', sent.length === 1 && sent[0].u.endsWith('/3/device/' + dev) && sent[0].h['apns-topic'] === 'app.test' && /^bearer [\w-]+\.[\w-]+\.[\w-]{86}$/.test(sent[0].h.authorization) && sent[0].b.aps.alert.title === '비서가 2개 적었어요' && sent[0].b.aps.alert.body.includes('GPU 연장 신청 승인'), sent);
-    await add([{ text: '대화 중에 적은 일', kind: 'item', bucket: 'C' }]); await add([{ text: '대화 중에 적은 일', kind: 'item', bucket: 'C' }], true); C('대화 중에 적은 것과 이미 있는 일은 알리지 않는다', sent.length === 1, sent.length);
-    await on(false); await add([{ text: '알림 끈 뒤 적은 일', kind: 'item', bucket: 'C' }], true); C('알림을 끄면 보내지 않는다', sent.length === 1, sent.length);
-    await on(true); status = 410; await add([{ text: '앱을 지운 폰', kind: 'item', bucket: 'C' }], true); C('앱을 지운 폰은 목록에서 뺀다', sent.length === 2 && !kv.has('push:' + T) && !kv.has('pushdev:' + dev));
+    await add([{ text: '대화 중에 적은 일', kind: 'item', bucket: 'C' }]); C('대화 중에 적은 것은 알리지 않는다', sent.length === 1, sent.length);
+    await add([], DG); const S3 = await call('state', 'GET'), lg = Object.values(S3.days).flatMap(d => d.inbox || []).filter(x => x.text === DG); C('적을 일이 없던 날도 정리가 끝난 것을 알리고 그날 기록에 한 줄만 남긴다', sent.length === 2 && sent[1].b.aps.alert.title === '비서가 정리를 마쳤어요' && sent[1].b.aps.alert.body === DG && lg.length === 1 && lg[0].log === 1, [sent[1], lg]); sent.pop();
+    const tl = async ua => (await (await w.fetch(new Request(`https://x/u/${T}/mcp`, { method: 'POST', headers: { 'user-agent': ua }, body: '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' }), env)).json()).result.tools.find(t => t.name === 'planner_add'); C('digest 칸은 Claude에게만 보인다(ChatGPT 심사 중)', !!(await tl('Claude-User')).inputSchema.properties.digest && !/digest/.test(JSON.stringify(await tl('openai-mcp/1.0.0'))));
+    await on(false); await add([{ text: '알림 끈 뒤 적은 일', kind: 'item', bucket: 'C' }], DG); C('알림을 끄면 보내지 않는다', sent.length === 1, sent.length);
+    await on(true); status = 410; await add([{ text: '앱을 지운 폰', kind: 'item', bucket: 'C' }], DG); C('앱을 지운 폰은 목록에서 뺀다', sent.length === 2 && !kv.has('push:' + T) && !kv.has('pushdev:' + dev));
     kv.set('push:other_token_0123456789', JSON.stringify({ d: [dev] })); kv.set('pushdev:' + dev, 'other_token_0123456789'); await call('push', 'POST', { t: dev, on: true }); C('다른 계정으로 바꾼 폰은 앞 계정에서 빠진다', !kv.has('push:other_token_0123456789') && kv.get('pushdev:' + dev) === T);
     globalThis.fetch = real; delete env.APNS_KEY; }
   { // 빠른 관리자 화면: 사용 기록 저장소를 진짜 SQLite로 띄워 매출·광고비·지표를 센다

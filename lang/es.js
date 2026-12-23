@@ -798,7 +798,7 @@ window.DP_DICT = {
   "4. 플래너에 이미 있는 일은 뺀다. 광고·소식지·수백 명에게 간 단체 메일도 뺀다. 자동 발송 안내는 결제·만료·삭제만 남겨 한 줄로 묶는다.": "4. Omite lo que ya está en mi agenda. Omite también anuncios, boletines y correos masivos enviados a cientos de personas. De los avisos automáticos deja solo pagos, vencimientos y eliminaciones, agrupados en una línea.",
   "5. 다섯 건 이내로 듀얼플래너에 오늘 메모로 적는다(planner_add, kind=note). 한 건은 할 일 한 줄로 짧게 쓴다(예: \"동의대 특강 KTX 예매 · 12/19까지\"). 근거·부연설명·제안 말투는 붙이지 않는다.": "5. Escribe cinco cosas o menos en DUAL Planner como notas de hoy (planner_add, kind=note). Escribe cada una como una línea corta de tarea (p. ej. «Comprar billete de tren para la charla en Sevilla · antes del 19/12»). Sin justificación, explicaciones ni tono de sugerencia.",
   "7. 메일을 보내거나 일정을 바꾸지 않는다. 할 일로 넣지 않는다. 내가 고른다.": "7. No envíes correos ni cambies ningún evento. No las añadas como tareas. Las elijo yo.",
-  "8. 적을 것이 없으면 아무것도 적지 않는다.": "8. Si no hay nada que escribir, no escribas nada.",
+  "8. 마지막에 planner_add를 한 번만 부르고, digest에 확인한 것을 한 줄로 넣는다(예: \"메일 12통·일정 3건 확인, 새로 챙길 일 없음\"). 적을 것이 없으면 items를 비우고 digest만 보낸다. 메일 내용과 이름은 digest에 넣지 않는다.": "8. Al final, llama a planner_add una sola vez y pon en digest una línea con lo que revisaste (p. ej., \"12 correos y 3 eventos revisados, nada nuevo\"). Si no hay nada que escribir, envía items vacío y solo digest. No pongas en digest contenido de correos ni nombres.",
   "지금 열린 메일함에서 최근 2주 메일을 읽고 아래를 찾아 줘.": "Lee los correos de las últimas dos semanas en la bandeja que está abierta ahora y busca lo siguiente.",
   "- 내가 해야 할 일과 마감": "- Lo que tengo que hacer y sus fechas límite",
   "- 답장하지 않은 메일": "- Correos que no he respondido",
