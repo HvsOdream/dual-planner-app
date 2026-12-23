@@ -90,6 +90,13 @@ if ACTION in ('iaptext', 'iapsubmit'):  # 결제 상품의 이름·설명(docs/i
         api('PATCH', f'/v1/reviewSubmissions/{r}', {'data': {'type': 'reviewSubmissions', 'id': r, 'attributes': {'submitted': True}}}); time.sleep(5)
         print('  심사 냄', api('GET', f"/v1/inAppPurchaseVersions/{d['id']}")['data']['attributes'].get('state')); show()
     sys.exit(0)
+if ACTION == 'cancel':  # 심사 대기 중인 앱 버전(VER)을 뺀다. 이미 심사 중이거나 통과했으면 안 건드린다. 결제 상품 제출은 둔다
+    v = next((x for x in versions() if x[1] == VER), None)
+    if not v or v[2] != 'WAITING_FOR_REVIEW': print('뺄 수 없는 상태', v and v[2]); sys.exit(1)
+    for sid, st in subs():
+        inc = api('GET', f'/v1/reviewSubmissions/{sid}/items?limit=5&include=appStoreVersion').get('included') or []
+        if st == 'WAITING_FOR_REVIEW' and v[0] in [x['id'] for x in inc]: api('PATCH', f'/v1/reviewSubmissions/{sid}', {'data': {'type': 'reviewSubmissions', 'id': sid, 'attributes': {'canceled': True}}}); print('취소', VER)
+    time.sleep(20); show(); sys.exit(0)
 if ACTION == 'release':  # 심사 통과한 버전을 스토어에 낸다(수동 출시)
     v = next((x for x in versions() if x[1] == VER), None)
     if not v or v[2] != 'PENDING_DEVELOPER_RELEASE': print('출시할 수 없는 상태', v and v[2]); sys.exit(1)
