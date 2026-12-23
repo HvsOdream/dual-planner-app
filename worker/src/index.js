@@ -271,9 +271,11 @@ Quand s'en servir : même si l'utilisateur ne dit jamais « agenda », c'est ici
 const INSTRUCTIONS = INSTR.ko;
 const TOOLS = [
   { name: 'planner_read', title: 'Read planner', annotations: { title: 'Read planner', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }, description: 'Use when the user asks what to do today or this week, or starts planning, even without naming the planner. Returns a text summary of the user\'s DUAL Planner: roles, to-do items in buckets A/B/C/D with their ids, today\'s intention and picked items, inbox notes, plans, the memo pad, this week\'s daily log, and items untouched for two weeks. Read-only.', inputSchema: { type: 'object', properties: {} } },
-  { name: 'planner_add', title: 'Add to planner', annotations: { title: 'Add to planner', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false }, description: 'Use when to-dos, deadlines, appointments, decisions or plans came up in the conversation (even while working on something else), after asking the user whether to save them. Adds entries to the user\'s DUAL Planner. Takes an items array; each item needs text and a kind: item (a to-do, with bucket A = urgent and important, B = important long-term (due required), C = urgent but light, D = later), todo (same as item in bucket C), note (a one-line decision or record of the day, kept in that day\'s calendar log and not shown on today; anything to do should be an item instead), memo (undated memo pad entry), plan (a plan card: text = name, goal, how, due), candidate (a suggested B item for next week), review (weekly review text), yearreview (yearly review text). Keep text short: a to-do title is one short line (about five words); details go in why. Optional fields: why (details for a to-do item, shown when the user opens it), role (for every to-do, infer which of the user\'s role names from planner_read it belongs to; leave empty if none fits), plan (id or name of the plan this belongs to), due (YYYY-MM-DD), routine (times per week), at (YYYY-MM-DDTHH:MM appointment time), end (HH:MM end time). Does not modify or delete existing entries, and never puts a to-do on today\'s list: one due today appears among today\'s candidates and the user moves it; if the user asks to put it on today, call planner_update with its id and today=true.', inputSchema: { type: 'object', properties: { items: { type: 'array', items: { type: 'object', properties: { text: { type: 'string' }, why: { type: 'string', description: 'For kind=item: details that do not fit in the short title (one or two lines)' }, todo: { type: 'string', description: 'Only for kind=note: if given, the note becomes a to-do with this title and the note text becomes its why' }, kind: { type: 'string', enum: ['item', 'todo', 'note', 'memo', 'plan', 'candidate', 'review', 'yearreview'] }, bucket: { type: 'string', description: 'A|B|C|D' }, role: { type: 'string' }, plan: { type: 'string' }, goal: { type: 'string' }, how: { type: 'string' }, due: { type: 'string' }, routine: { type: 'number' }, at: { type: 'string' }, end: { type: 'string' } }, required: ['text'] } } }, required: ['items'] } },
+  { name: 'planner_add', title: 'Add to planner', annotations: { title: 'Add to planner', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false }, description: 'Use when to-dos, deadlines, appointments, decisions or plans came up in the conversation (even while working on something else), after asking the user whether to save them. Adds entries to the user\'s DUAL Planner. Takes an items array; each item needs text and a kind: item (a to-do, with bucket A = urgent and important, B = important long-term (due required), C = urgent but light, D = later), todo (same as item in bucket C), note (a one-line decision or record of the day, kept in that day\'s calendar log and not shown on today; anything to do should be an item instead), memo (undated memo pad entry), plan (a plan card: text = name, goal, how, due), candidate (a suggested B item for next week), review (weekly review text), yearreview (yearly review text). Keep text short: a to-do title is one short line (about five words); details go in why. Optional fields: why (details for a to-do item, shown when the user opens it), role (for every to-do, infer which of the user\'s role names from planner_read it belongs to; leave empty if none fits), plan (id or name of the plan this belongs to), due (YYYY-MM-DD), routine (times per week), at (YYYY-MM-DDTHH:MM appointment time), end (HH:MM end time). Does not modify or delete existing entries, and never puts a to-do on today\'s list: one due today appears among today\'s candidates and the user moves it; if the user asks to put it on today, call planner_update with its id and today=true.', inputSchema: { type: 'object', properties: { items: { type: 'array', items: { type: 'object', properties: { text: { type: 'string' }, why: { type: 'string', description: 'For kind=item: details that do not fit in the short title (one or two lines)' }, todo: { type: 'string', description: 'Only for kind=note: if given, the note becomes a to-do with this title and the note text becomes its why' }, kind: { type: 'string', enum: ['item', 'todo', 'note', 'memo', 'plan', 'candidate', 'review', 'yearreview'] }, bucket: { type: 'string', description: 'A|B|C|D' }, role: { type: 'string' }, plan: { type: 'string' }, goal: { type: 'string' }, how: { type: 'string' }, due: { type: 'string' }, routine: { type: 'number' }, at: { type: 'string' }, end: { type: 'string' } }, required: ['text'] } }, notify: { type: 'boolean', description: 'Set true only when you run on a schedule and the user is not in the conversation (for example a morning routine): their iPhone then gets one notification listing the to-dos and notes this call added. Leave it out while the user is talking with you.' } }, required: ['items'] } },
   { name: 'planner_update', title: 'Update planner items', annotations: { title: 'Update planner items', readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false }, description: 'Updates existing DUAL Planner to-do items or plans by id. Takes an items array; each item needs id plus only the fields to change: title (one short line), why (details), bucket (A|B|C|D), role, plan (plan id or name; empty string removes it), due, routine, at (YYYY-MM-DDTHH:MM), end (HH:MM; empty string removes it), today (true puts the item on today\'s list; send it only when the user asks to put that item on today, not on your own; false takes it off), done (true/false), tomb (true archives the item and removes it from the list).', inputSchema: { type: 'object', properties: { items: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, title: { type: 'string' }, why: { type: 'string' }, bucket: { type: 'string' }, role: { type: 'string' }, plan: { type: 'string' }, goal: { type: 'string' }, how: { type: 'string' }, due: { type: 'string' }, routine: { type: 'number' }, at: { type: 'string' }, end: { type: 'string' }, today: { type: 'boolean' }, done: { type: 'boolean' }, tomb: { type: 'boolean' } }, required: ['id'] } } }, required: ['items'] } },
 ];
+// ChatGPT에는 심사에 낸 도구 모양 그대로 보여 준다(notify 칸 없이). 승인 뒤 다시 낼 때 합친다
+const TOOLS_GPT = TOOLS.map(t => { if (t.name !== 'planner_add') return t; const { notify, ...properties } = t.inputSchema.properties; return Object.assign({}, t, { inputSchema: Object.assign({}, t.inputSchema, { properties }) }); });
 async function mcp(req, env, token) {
   if (req.method === 'GET') return new Response('Method Not Allowed', { status: 405, headers: CORS });
   if (req.method === 'DELETE') return new Response(null, { status: 204, headers: CORS });
@@ -289,7 +291,7 @@ async function mcp(req, env, token) {
       if (m.method === 'initialize' && known) { const ci = (m.params && m.params.clientInfo) || {}; const S0 = Object.assign(empty(), JSON.parse(await env.PLANNER.get('u:' + token) || 'null') || {}); S0.agent = { name: ci.name || 'agent', version: ci.version || '', at: new Date().toISOString(), via: 'mcp' }; await env.PLANNER.put('u:' + token, JSON.stringify(S0)); }
       if (m.method === 'initialize') { let il = 'en'; if (known) { try { il = sLang(Object.assign(empty(), JSON.parse(await env.PLANNER.get('u:' + token) || 'null') || {})); } catch (e) {} } reply({ protocolVersion: m.params && m.params.protocolVersion || '2025-03-26', capabilities: { tools: {} }, serverInfo: { name: 'dual-planner', version: '0.3' }, instructions: INSTR[il] || INSTR.en }); }
       else if (m.method === 'ping') reply({});
-      else if (m.method === 'tools/list') reply({ tools: TOOLS });
+      else if (m.method === 'tools/list') reply({ tools: /openai/i.test(req.headers.get('user-agent') || '') ? TOOLS_GPT : TOOLS });
       else if (m.method === 'tools/call' && !known) reply({ content: [{ type: 'text', text: GONE }], isError: true });
       else if (m.method === 'tools/call') {
         const name = m.params && m.params.name, args = (m.params && m.params.arguments) || {};
@@ -299,7 +301,7 @@ async function mcp(req, env, token) {
         if (name === 'planner_read') { await env.PLANNER.put('u:' + token, JSON.stringify(S)); }
         const lang = sLang(S); if (name === 'planner_read') text = summary(S, lang);
         else if (name === 'planner_add' && sokjiLocked(S)) { reply({ content: [{ type: 'text', text: LOCKED[lang] || LOCKED.en }], isError: true }); continue; }
-        else if (name === 'planner_add' || name === 'planner_update') { const items = (args.items || []).map(x => name === 'planner_update' ? Object.assign({ op: 'update' }, x) : x); const r = applyItems(S, items, 'mcp'); await env.PLANNER.put('u:' + token, JSON.stringify(S)); const W = SUM[lang] || SUM.ko; text = W.wrote(r.added.length, r.updated.length) + (r.dups.length ? W.dup(r.dups.length, r.dups.map(d => `${d.title}(id=${d.id}${d.done ? ', done' : ''})`).join(', ')) : '') + (r.later.length ? W.later(r.later.length, r.later.join(', ')) : ''); }
+        else if (name === 'planner_add' || name === 'planner_update') { const items = (args.items || []).map(x => name === 'planner_update' ? Object.assign({ op: 'update' }, x) : x); const r = applyItems(S, items, 'mcp'); await env.PLANNER.put('u:' + token, JSON.stringify(S)); if (name === 'planner_add' && args.notify === true) await pushAdded(env, token, S, r.added, lang); const W = SUM[lang] || SUM.ko; text = W.wrote(r.added.length, r.updated.length) + (r.dups.length ? W.dup(r.dups.length, r.dups.map(d => `${d.title}(id=${d.id}${d.done ? ', done' : ''})`).join(', ')) : '') + (r.later.length ? W.later(r.later.length, r.later.join(', ')) : ''); }
         else { out.push({ jsonrpc: '2.0', id: m.id, error: { code: -32602, message: 'unknown tool' } }); continue; }
         reply({ content: [{ type: 'text', text }] });
       } else out.push({ jsonrpc: '2.0', id: m.id, error: { code: -32601, message: 'method not found' } });
@@ -361,7 +363,7 @@ async function auth(req, env, path) {
     const ak = await env.PLANNER.get('acct:' + tok);
     if (env.GOOGLE_CLIENT_SECRET) await gRevoke(env, tok); else await env.PLANNER.delete('g:' + tok);
     if (ak) { const o = JSON.parse(await env.PLANNER.get(ak) || 'null'); for (const l of ((o && o.links) || [])) await env.PLANNER.delete(l); } // 같은 플래너에 이어 둔 다른 로그인도 같이 지운다
-    await env.PLANNER.delete('u:' + tok); await env.PLANNER.delete('acct:' + tok); if (ak) await env.PLANNER.delete(ak);
+    await pushDrop(env, tok); await env.PLANNER.delete('u:' + tok); await env.PLANNER.delete('acct:' + tok); if (ak) await env.PLANNER.delete(ak);
     for (const k of await kvKeys(env, 'p:' + tok + ':', 2000)) await env.PLANNER.delete(k);
     if (env.STATS) { try { await statsCall(env, { op: 'drop', tok }); } catch (e) {} }
     return json({ ok: true, deleted: true });
@@ -1399,6 +1401,54 @@ async function notifyMail(env, subject, body) {
     return true;
   } catch (e) { console.log('notify mail failed', String(e && e.message || e)); return false; }
 }
+// ── 아이폰 알림(APNs): 비서가 사용자 없이 적었을 때(planner_add의 notify) 앱이 꺼져 있어도 폰으로 알린다 ──
+// 앱 안 알림은 앱을 열 때 미리 거는 것이라, 새벽에 서버로 들어온 일은 알리지 못한다. 그 빈틈만 메운다.
+// KV: push:<token> → {d: [기기 토큰]} · pushdev:<기기 토큰> → 지금 이 폰을 쓰는 플래너. 열쇠 APNS_KEY(.p8 내용)가 없으면 아무것도 보내지 않는다
+const DEV_RE = /^[0-9a-f]{64,200}$/;
+async function pushDevs(env, token) { try { return (JSON.parse(await env.PLANNER.get('push:' + token) || 'null') || {}).d || []; } catch (e) { return []; } }
+async function pushSave(env, token, d) { if (d.length) await env.PLANNER.put('push:' + token, JSON.stringify({ d })); else await env.PLANNER.delete('push:' + token); }
+async function pushOff(env, token, dev) { const d = await pushDevs(env, token); if (d.includes(dev)) await pushSave(env, token, d.filter(x => x !== dev)); if (await env.PLANNER.get('pushdev:' + dev) === token) await env.PLANNER.delete('pushdev:' + dev); }
+async function pushDrop(env, token) { for (const x of await pushDevs(env, token)) await pushOff(env, token, x); }
+async function pushIn(req, env, token) {
+  if (req.method !== 'POST') return json({ error: 'method' }, 405);
+  let b; try { b = await req.json(); } catch { return json({ error: 'bad json' }, 400); }
+  const dev = String(b && b.t || '').toLowerCase(); if (!DEV_RE.test(dev)) return json({ error: 'bad device' }, 400);
+  if (!b.on) { await pushOff(env, token, dev); return json({ ok: true }); }
+  if (!(await env.PLANNER.get('u:' + token))) return json({ error: 'unknown planner' }, 404);
+  const was = await env.PLANNER.get('pushdev:' + dev); if (was && was !== token) await pushOff(env, was, dev); // 다른 계정으로 바꾼 폰에 앞 사람의 할 일이 가지 않게
+  await pushSave(env, token, (await pushDevs(env, token)).filter(x => x !== dev).concat(dev).slice(-10)); await env.PLANNER.put('pushdev:' + dev, token);
+  return json({ ok: true });
+}
+// 애플은 서명표(JWT)를 20분에 한 번보다 자주 바꾸면 막고 한 시간이 지나면 안 받는다: 50분 동안 KV에 두고 같이 쓴다
+async function apnsJwt(env) {
+  const had = await env.PLANNER.get('apns:jwt'); if (had) return had;
+  const enc = o => b64utf8(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const der = b64bytes(String(env.APNS_KEY).replace(/-----[A-Z ]+-----/g, '').replace(/\s+/g, ''));
+  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const body = enc({ alg: 'ES256', kid: env.APNS_KEY_ID }) + '.' + enc({ iss: env.APNS_TEAM_ID, iat: Math.floor(Date.now() / 1000) });
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(body)));
+  const jwt = body + '.' + btoa(String.fromCharCode(...sig)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  await env.PLANNER.put('apns:jwt', jwt, { expirationTtl: 3000 }); return jwt;
+}
+const PUSH_T = { ko: n => `비서가 ${n}개 적었어요`, en: n => n > 1 ? `${n} new entries in your planner` : '1 new entry in your planner', ja: n => `手帳に${n}件書きました`, 'zh-Hans': n => `助理写下了 ${n} 条`, 'zh-Hant': n => `助理寫下了 ${n} 條`, es: n => n > 1 ? `${n} anotaciones nuevas en tu agenda` : '1 anotación nueva en tu agenda', de: n => n > 1 ? `${n} neue Einträge im Planer` : '1 neuer Eintrag im Planer', fr: n => n > 1 ? `${n} nouvelles notes dans votre agenda` : '1 nouvelle note dans votre agenda' };
+async function pushAdded(env, token, S, ids, lang) {
+  try {
+    if (!env.APNS_KEY || !((S.settings || {}).notify || {}).on) return 0; // 「알림 받기」를 끈 사람에게는 보내지 않는다
+    const has = new Set(ids), day = S.days[today(S)] || {};
+    const titles = [].concat((S.rocks || []).filter(x => has.has(x.id)).map(x => x.title), (day.inbox || []).filter(x => has.has(x.id)).map(x => x.text), (S.memos || []).filter(x => has.has(x.id)).map(x => x.text), (S.plans || []).filter(x => has.has(x.id)).map(x => x.name)).map(x => String(x || '').slice(0, 60));
+    if (!titles.length) return 0;
+    const devs = await pushDevs(env, token); if (!devs.length) return 0;
+    const body = JSON.stringify({ aps: { alert: { title: (PUSH_T[lang] || PUSH_T.en)(titles.length), body: titles.slice(0, 4).join('\n') + (titles.length > 4 ? ` +${titles.length - 4}` : '') }, sound: 'default' } });
+    const auth = 'bearer ' + await apnsJwt(env); let sent = 0;
+    for (const dev of devs) {
+      const r = await fetch('https://api.push.apple.com/3/device/' + dev, { method: 'POST', headers: { authorization: auth, 'apns-topic': env.APNS_TOPIC, 'apns-push-type': 'alert', 'apns-priority': '10', 'apns-expiration': String(Math.floor(Date.now() / 1000) + 43200) }, body });
+      if (r.ok) { sent++; continue; }
+      const why = (await r.json().catch(() => ({}))).reason || ''; console.log('apns', r.status, why);
+      if (r.status === 410 || why === 'BadDeviceToken') await pushOff(env, token, dev); // 앱을 지웠거나 바뀐 폰
+    }
+    return sent;
+  } catch (e) { console.log('push failed', String(e && e.message || e)); return 0; } // 알림이 실패해도 적은 것은 그대로
+}
 const notifyOpinion = (env, text, plat, ver) => notifyMail(env, '[DUAL 알림] 새 의견', ['종류: 새 의견', '시각: ' + kstStamp(), (plat || ver) ? '기기: ' + [plat, ver].filter(Boolean).join(' · ') : '', '', text].filter((x, i) => x || i >= 3).join('\n'));
 function notifyPays(env, b) {
   if (b.dev) return; // 관리자 기기에서 시험 삼아 산 것은 알리지 않는다
@@ -1478,7 +1528,7 @@ export default {
     if (am) return auth(req, env, am[1]);
     if (url.pathname.replace(/\/$/, '') === '/admin/stats') { try { return await adminStats(req, env); } catch (e) { return json({ error: String(e && e.message || e) }, 500); } }
     if (url.pathname.replace(/\/$/, '') === '/admin/quick') { try { return await adminQuick(req, env); } catch (e) { return json({ error: String(e && e.message || e) }, 500); } }
-    const m = url.pathname.match(/^\/u\/([A-Za-z0-9_-]{16,64})\/(state|items|mcp|group|cal|gcal|feedback|review|plan|scan|bundle|ev|opinion|handoff)\/?$/);
+    const m = url.pathname.match(/^\/u\/([A-Za-z0-9_-]{16,64})\/(state|items|mcp|group|cal|gcal|feedback|review|plan|scan|bundle|ev|opinion|handoff|push)\/?$/);
     if (!m) return json({ ok: true, name: 'dual-planner-api', usage: '/u/:token/state | /u/:token/items | /u/:token/mcp | /auth/config | /auth/google | /auth/apple | /auth/account' });
     const token = m[1], kind = m[2], key = 'u:' + token;
     if (kind === 'mcp') return mcp(req, env, token);
@@ -1488,6 +1538,7 @@ export default {
     if (kind === 'feedback') return feedback(req, env, token);
     if (kind === 'handoff') return oaHandoff(req, env, token);
     if (kind === 'ev') return evIn(req, env, token);
+    if (kind === 'push') return pushIn(req, env, token);
     if (kind === 'opinion') return opinionIn(req, env, token);
     if (kind === 'review') return review(req, env, token);
     if (kind === 'plan') return planDraft(req, env, token);

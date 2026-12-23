@@ -2585,9 +2585,20 @@ function guideNotifs(now) { const g = D.guide || {}, out = [], d0 = g.firstDay |
     out.push(on ? { id: 4000 + i, title: n.title, body: n.body, at, ds } : { id: 4000 + i, title: T('Claude와 연결해 볼까요?'), body: T('대화하다 생긴 할 일을 Claude가 여기 적어 줘요. 1분이면 돼요'), at, ds }); });
   return out; }
 function guideTap(id) { if (!GUIDE_N[Number(id) - 4000]) return openFromNotif('appt'); _tipsShow = true; _dump = null; go('today'); window.scrollTo(0, 0); render(); }
+// 비서가 앱 밖에서 적은 것(매일 아침 정리)은 서버가 폰으로 바로 알린다: 알림을 켠 아이폰의 주소를 서버에 알려 두고, 끄거나 로그아웃하면 뺀다
+async function syncPush(off) {
+  if (!isNative() || !baseUrl() || window.Capacitor.getPlatform() !== 'ios') return;
+  let had = {}; try { had = JSON.parse(localStorage.getItem('dpa_push') || '{}'); } catch(e) {}
+  const on = !off && notifyCfg().on, send = (t, on) => fetch(baseUrl() + '/u/' + D.token + '/push', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t, on }) }).then(r => { if (!r.ok) throw 0; });
+  try {
+    if (!on) { if (had.t) { await send(had.t, false); localStorage.removeItem('dpa_push'); } return; }
+    const t = (await nat().pushToken()).token; if (!t || (had.t === t && had.u === D.token && Date.now() - had.at < 7 * 86400000)) return;
+    await send(t, true); localStorage.setItem('dpa_push', JSON.stringify({ t, u: D.token, at: Date.now() }));
+  } catch(e) {}
+}
 async function scheduleNotifs() {
   const LN = isNative() && capPlugin('LocalNotifications'); if (!LN) return;
-  const c = notifyCfg();
+  const c = notifyCfg(); syncPush();
   const ids = NOTIFY.map(n => n.id); for (let i = 2000; i < 2030; i++) ids.push(i); for (let i = 3000; i < 3040; i++) ids.push(i); for (let i = 4000; i < 4010; i++) ids.push(i);
   // 먼저 지우고 다시 거는 사이에 앱이 멈추면 알림이 하나도 안 남는다: 새로 걸 것만 덮어쓰고, 안 쓰는 번호만 지운다
   const drop = async keep => { const k = new Set(keep), d = ids.filter(i => !k.has(i)).map(id => ({ id })); try { if (d.length) await LN.cancel({ notifications: d }); } catch(e) {} };
@@ -3972,9 +3983,9 @@ function resetLocal() {
   try { localStorage.removeItem(KEY); } catch(e) {}
   D = empty(); D.token = newToken(); D.api = DEFAULT_API; _sig = sigOf(); save(); ensureVol(); closeMore(); render();
 }
-async function logout() { if (!confirm(T('로그아웃하면 이 기기의 기록이 지워져요. 계정에는 그대로 남아요.'))) return; await pushState(); resetLocal(); webGate(!connectRid()); if (webShut()) webLogin(); else openLogin(); }
+async function logout() { if (!confirm(T('로그아웃하면 이 기기의 기록이 지워져요. 계정에는 그대로 남아요.'))) return; await pushState(); await syncPush(true); resetLocal(); webGate(!connectRid()); if (webShut()) webLogin(); else openLogin(); }
 // 다른 계정으로 로그인: 지금 계정의 마지막 변경을 서버에 올린 뒤 이 기기를 비우고 로그인 창을 연다. 로그아웃과 하는 일은 같고, 무엇을 하려는지가 이름에 보이게 따로 둔다
-async function switchAccount() { if (!confirm(T('지금 계정에서 나가고 다른 계정으로 로그인할까요? 지금 계정의 기록은 계정에 그대로 남아요.'))) return; await pushState(); resetLocal(); webGate(!connectRid()); if (webShut()) webLogin(); else openLogin(); }
+async function switchAccount() { if (!confirm(T('지금 계정에서 나가고 다른 계정으로 로그인할까요? 지금 계정의 기록은 계정에 그대로 남아요.'))) return; await pushState(); await syncPush(true); resetLocal(); webGate(!connectRid()); if (webShut()) webLogin(); else openLogin(); }
 async function deleteAccount() {
   if (!confirm(T('계정과 모든 기록을 지울까요? 되돌릴 수 없어요.\n비서 연결 주소도 바뀌어요. 다시 가입한 뒤 비서에 새 주소를 넣어야 해요.'))) return;
   try { const r = await fetch(baseUrl() + '/auth/account', { method: 'DELETE', headers: { authorization: 'Bearer ' + D.token } }); if (!r.ok) throw 0; } catch(e) { toast(T('지우지 못했어요. 연결을 확인해 주세요')); return; }
