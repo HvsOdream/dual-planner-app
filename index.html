@@ -3073,7 +3073,7 @@ document.addEventListener('focusout', () => setTimeout(() => { const a = documen
 // 할 일 줄을 누르면 그 아래에서 제목·칸·마감을 고친다
 let rowOpen = null, todayOpen = null;
 // 줄이 펼쳐져 있으면 큰 제목 자체가 고치는 칸이다(같은 글씨, 점선 밑줄). 한 번 더 누르면 커서가 들어간다
-function titleEd(r) { return `<span class="tx txed" contenteditable="plaintext-only" role="textbox" aria-label="${T('할 일 이름')}" enterkeyhint="done" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}" onblur="rowTitle('${r.id}',this.textContent)">${esc(r.title)}</span>`; }
+function titleEd(r) { return `<span class="tx txed" data-id="${r.id}" contenteditable="plaintext-only" role="textbox" aria-label="${T('할 일 이름')}" enterkeyhint="done" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}" onblur="rowTitle('${r.id}',this.textContent)">${esc(r.title)}</span>`; }
 function rowRole(id, n) { const r = rock(id); if (!r) return; r.role = r.role === n ? '' : n; save(); render(); }
 // 펼친 줄은 단출하게: 메모(제목에서 잘린 부분만) · 마감과 A~D · 역할·묶음은 지금 값 한 줄, 누르면 고른다
 let _rowMore = {};
@@ -3083,6 +3083,46 @@ function rowEdit(r, out) {
   return `${w ? `<div class="bhint why">${esc(w)}</div>` : ''}
   <div class="bslot rowsl">${r.routine ? '' : `<button type="button" class="pill dbtn dbtn2" onclick="openDate('${r.due || ''}',{allowNone:${r.bucket !== 'important'},title:'${r.bucket === 'important' ? T('언제까지') : T('마감')}'},v=>rowDue('${r.id}',v))">${r.due ? T('마감 {a}', { a: dLabel(r.due) }) : T('마감 정하기')}</button>${r.due && r.dueT ? `<input type="time" class="dueT" aria-label="${T('마감 시각')}" value="${r.dueT || ''}" onchange="rowDueT('${r.id}',this.value)">` : ''}`}<span class="bks">${BUCKETS.map(([b, n]) => `<button class="${r.bucket === b ? 'on' : ''}" onclick="rowBucket('${r.id}','${b}')">${n.split(' ')[0]}</button>`).join('')}</span></div>${more ? `${D.roles.length ? `<div class="bslot"><span>${T('역할')}</span>${D.roles.map(n => `<button class="${r.role === n ? 'on' : ''}" onclick="rowRole('${r.id}','${esc(n).replace(/'/g, "\\'")}')">${esc(n)}</button>`).join('')}</div>` : ''}${r.routine ? '' : `<div class="bslot"><span>${T('묶음')}</span>${openPlans().map(q => `<button class="${r.plan === q.id ? 'on' : ''}" onclick="rowPlan('${r.id}','${q.id}')">${esc(q.name)}</button>`).join('')}${grpNewFor === r.id ? `<input id="grpNm" maxlength="24" placeholder="${T('묶음 이름')}" enterkeyhint="done" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();grpMake('${r.id}')}" style="flex:1;min-width:110px;height:30px;border:0;border-bottom:1.5px solid var(--ink);background:none;font:inherit;font-size:14px"><button onclick="grpMake('${r.id}')">${T('묶기')}</button>` : `<button onclick="grpNew('${r.id}')">${T('＋ 새 묶음')}</button>`}${r.plan ? '' : `<button onclick="rowSplit('${r.id}')">${T('비서에게 쪼개 달라고')}</button>`}</div>`}` : ''}<div class="bslot rowsl">${more ? '' : `<button class="rowmore" onclick="_rowMore['${r.id}']=1;render()">${[esc(r.role || T('역할 없음')), r.routine ? '' : esc(pl ? pl.name : T('묶음 없음'))].filter(Boolean).join(' · ')} ›</button>`}<span style="flex:1"></span>${out || ''}<button onclick="rowOpen=null;todayOpen=null;_rowMore={};render()">${T('닫기')}</button></div>`;
 }
+// 펼친 줄은 바깥을 누르면 닫힌다(12/23 교수님). 고치던 제목·묶음 이름은 저장하고 닫는다. 끌어서 넘기기와 위에 뜬 창(날짜 고르기·알림)은 바깥으로 치지 않는다
+let _press = null;
+(function () {
+  const HIT = 'button, a, label, input, textarea, select, summary, [onclick], [role=button], [contenteditable]', TYPING = 'textarea, input, select';
+  let eat = false; // 빈 곳을 눌러 줄이 접히면 그 자리에 다른 줄이 올라온다. 뒤따라오는 클릭이 그 줄을 누르지 않게 삼킨다
+  const outside = t => {
+    if (!t || !t.closest || !(t.closest('main, #cover, .tabbar') || t === document.body || t === document.documentElement)) return [];
+    const mine = t.closest('.item'); return [...document.querySelectorAll('.page.on .txed')].filter(e => e.closest('.item') !== mine);
+  };
+  const shut = eds => eds.forEach(e => { const id = e.dataset.id, g = document.getElementById('grpNm'); rowTitle(id, e.textContent);
+    if (grpNewFor === id) { if (g && g.value.trim()) grpMake(id); grpNewFor = null; }
+    if (e.closest('#p-today')) todayOpen = null; else rowOpen = null; delete _rowMore[id]; });
+  // 누른 칸이 글 칸이면 다시 그리지 않고 펼친 부분만 걷는다(다시 그리면 커서와 글자판이 사라진다)
+  const fold = e => { const it = e.closest('.item'), id = e.dataset.id, k = e.closest('#p-today') ? 'todayOpen' : 'rowOpen'; it.querySelectorAll('.bslot').forEach(x => x.remove());
+    const sp = document.createElement('span'); sp.className = 'tx'; sp.dataset.ed = ''; sp.textContent = tHead((rock(id) || {}).title); sp.setAttribute('onclick', `${k}='${id}';render()`); e.replaceWith(sp); };
+  const finish = p => {
+    if (!p || p.done) return; p.done = true; clearTimeout(p.t); if (_press === p) _press = null;
+    const left = p.eds.filter(e => e.isConnected && e.closest('.page.on')), a = document.activeElement;
+    if (a && a.matches && a.matches(TYPING)) { left.forEach(fold); return; }
+    if (p.dirty) render(); else [...new Set(left.map(e => e.closest('.page').id.slice(2)))].forEach(renderPage);
+  };
+  document.addEventListener('pointerdown', e => {
+    eat = false; if (!e.isPrimary || e.button) return; finish(_press);
+    if (document.querySelector('.page.on .txed')) _press = { x: e.clientX, y: e.clientY, to: e.target, eds: [] };
+  }, true);
+  document.addEventListener('pointercancel', () => finish(_press), true);
+  document.addEventListener('pointerup', e => {
+    const p = _press; if (!p || !e.isPrimary) return;
+    if (Math.abs(e.clientX - p.x) > 10 || Math.abs(e.clientY - p.y) > 10) return finish(p);
+    p.tap = true;
+    if (p.to.closest && p.to.closest(HIT)) { p.t = setTimeout(() => finish(p), 700); return; } // 단추를 눌렀으면 그 단추가 먼저 일하고 나서 접는다
+    p.eds = outside(p.to); if (p.eds.length) { shut(p.eds); eat = true; } finish(p);
+  }, true);
+  document.addEventListener('mousedown', e => { if (eat) e.preventDefault(); }, true);
+  document.addEventListener('click', e => {
+    if (eat) { eat = false; e.preventDefault(); e.stopPropagation(); return; }
+    const p = _press; if (!p || !p.tap) return;
+    p.eds = outside(p.to); shut(p.eds); setTimeout(() => finish(p), 0);
+  }, true);
+})();
 // ── 한 가지 일로 묶기: 계획 없이 흩어 적은 줄 가운데 같은 일로 보이는 것을 비서가 하루 한 번 권한다. 묶을지·이름·날짜·뺄 줄은 본인이 정하고, 묶어도 오늘 할 것에는 올리지 않는다 ──
 let _bundling = false, _bundleTry = 0;
 function bundleInputs() { return openItems().filter(r => !r.routine && !planOf(r.plan) && !waiting(r)); }
@@ -3144,7 +3184,7 @@ function rowSplit(id) { const r = rock(id); if (!r) return; openPlan('new'); if 
 function writeSplit() { const el = document.getElementById('wrIn'), v = ((el && el.value) || '').split(/\n+/).map(x => x.trim()).filter(Boolean)[0]; if (!v) { if (el) el.focus(); toast(T('쪼갤 큰 일을 한 줄 적어 주세요')); return; }
   closeWrite(); openPlan('new'); if (planView !== 'new') return; planDraft.name = v.replace(/^[ABC](?:[.):]\s*|\s+)(?=\S)/, ''); renderPlan(); planAsk(); }
 function rowPlan(id, pid) { const r = rock(id); if (!r) return; if (r.plan === pid) delete r.plan; else r.plan = pid; save(); render(); }
-function rowTitle(id, v) { const r = rock(id); v = (v || '').trim(); if (!r || !v || v === r.title) return; r.title = v; save(); render(); }
+function rowTitle(id, v) { const r = rock(id); v = (v || '').trim(); if (!r || !v || v === r.title) return; r.title = v; save(); if (_press) _press.dirty = true; else render(); } // 누르는 도중에 다시 그리면 눌린 단추가 사라지므로, 저장만 하고 그리기는 누름이 끝난 뒤에
 function rowBucket(id, b) {
   const r = rock(id); if (!r || r.bucket === b) return;
   const was = r.bucket; r.bucket = b; let msg = T('{a}(으)로 옮겼어요', { a: bucketName(b) });

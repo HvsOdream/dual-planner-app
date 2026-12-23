@@ -125,6 +125,22 @@ async function ui(browser, label, ctxOpts) {
   C('할 일 제목을 누르면 고치는 줄이 펼쳐지고, 큰 제목이 그 자리에서 고치는 칸이 된다(따로 생기는 이름 칸 없음)', await ev(() => { const e = document.querySelector('#week .txed'); return !!e && e.isContentEditable && /중랑구/.test(e.textContent) && !document.querySelector('#week .rowed') && !!document.querySelector('#week .bslot'); }));
   await ev(() => { const e = document.querySelector('#week .txed'); e.focus(); e.textContent = '중랑구 제목 고쳐 봄'; e.blur(); });
   C('큰 제목을 고치고 나가면 이름이 바뀐다', await ev(() => rock('a1').title === '중랑구 제목 고쳐 봄'));
+  // 바깥 누르기: 진짜 누르기로 본다(폰은 손가락, PC는 마우스)
+  { const press = async l => { await (ctxOpts.hasTouch ? l.tap() : l.click()); await pg.waitForTimeout(60); };
+    const blank = async () => { const b = await ev(() => { const e = document.querySelector('#week .lbl span'); e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return [r.left + 8, r.top + r.height / 2]; }); await (ctxOpts.hasTouch ? pg.touchscreen.tap(...b) : pg.mouse.click(...b)); await pg.waitForTimeout(60); };
+    const open = id => ev(id => { document.activeElement.blur(); rowOpen = id; todayOpen = null; addOpen = false; showD = true; _rowMore = {}; go('week'); }, id);
+    const type = t => ev(t => { const e = document.querySelector('#week .txed'); e.focus(); e.textContent = t; }, t);
+    const row = id => pg.locator(`#week .tx[onclick*="'${id}'"]`).first();
+    await ev(() => { window._o0 = rock('a1').title; ['o1', 'o2'].forEach(id => D.rocks.push({ id, week: weekKey(new Date()), bucket: 'light', role: '', title: '바깥 점검 ' + id, done: false, carry: 0, checks: {} })); });
+    await open('a1'); await blank(); C('바깥 빈 곳을 누르면 펼친 줄이 닫힌다', await ev(() => rowOpen === null && !document.querySelector('#week .txed')));
+    await open('a1'); await type('바깥 눌러 저장'); await blank(); C('고치던 제목은 바깥을 누르면 저장하고 닫힌다', await ev(() => rock('a1').title === '바깥 눌러 저장' && !document.querySelector('#week .txed')));
+    await open('a1'); await type('다른 줄 눌러 저장'); await press(row('o1')); C('고치다 다른 줄을 누르면 저장하고 그 줄이 열린다', await ev(() => rock('a1').title === '다른 줄 눌러 저장' && rowOpen === 'o1' && document.querySelectorAll('#week .txed').length === 1));
+    await open('o1'); await press(pg.locator('#week .txed')); await type('고친 o1'); await press(pg.locator('#week .bslot button', { hasText: /^A$/ })); C('고치다 같은 줄의 칸 단추를 누르면 둘 다 되고 줄은 열려 있다', await ev(() => { const r = rock('o1'); return r.title === '고친 o1' && r.bucket === 'urgent' && rowOpen === 'o1'; }));
+    await open('o1'); await type('또 고친 o1'); await press(pg.locator(`#week [onclick="finishRock('o2')"]`)); C('고치다 다른 줄을 체크하면 체크되고 닫힌다', await ev(() => rock('o1').title === '또 고친 o1' && rock('o2').done && rowOpen === null && !document.querySelector('#week .txed')));
+    await ev(() => { addKeepV = {}; }); await open('o1'); await ev(() => { addOpen = true; addBucket = 'light'; renderWeek(); }); await press(pg.locator('#rockTitle')); await pg.keyboard.type('abc'); C('적는 칸을 누르면 펼친 줄은 닫히고 커서는 그대로 있다', await ev(() => document.activeElement.id === 'rockTitle' && document.activeElement.value === 'abc' && rowOpen === null && !document.querySelector('#week .txed')));
+    await open('o1'); await press(pg.locator('#week .dbtn2')); const dpOn = await ev(() => !!document.getElementById('dpick') && rowOpen === 'o1'); await press(pg.locator('#dpick .cd.td')); C('펼친 줄에서 날짜를 골라도 줄은 닫히지 않는다', dpOn && await ev(() => rowOpen === 'o1' && rock('o1').due === today()));
+    await ev(() => { if (!dayOf(today()).picks.includes('o1')) dayOf(today()).picks.push('o1'); rowOpen = null; todayOpen = 'o1'; go('today'); }); await press(pg.locator('#today .lbl span', { hasText: '오늘 할 것' }).first()); C('오늘 화면의 펼친 줄도 바깥을 누르면 닫힌다', await ev(() => todayOpen === null && !document.querySelector('#today .txed')));
+    await ev(() => { D.days[today()].picks = D.days[today()].picks.filter(x => x !== 'o1'); D.rocks = D.rocks.filter(r => !['o1', 'o2'].includes(r.id)); rock('a1').title = window._o0; addOpen = false; addPrefill = ''; showD = false; rowOpen = 'a1'; save(); go('week'); }); }
   await pg.locator('#week .item .bslot button', { hasText: /^D$/ }).first().click();
   C('칸 옮기기 A→D', await ev(() => rock('a1').bucket === 'nice'));
   await ev(() => { rowBucket('a1', 'important'); rowTitle('a1', '고친 제목'); });
