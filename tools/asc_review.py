@@ -124,7 +124,7 @@ def store():  # docs/store-text.json의 언어별 상점 글을 앱 정보(이�
             api('POST', '/v1/appStoreVersionLocalizations', {'data': {'type': 'appStoreVersionLocalizations', 'attributes': {'locale': loc, **at}, 'relationships': {'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': v[0]}}}}})
         print('버전 글', VER, loc, '고침' if loc in have else '만듦')
 if ACTION == 'store': store(); sys.exit(0)
-def shots():  # brand/store의 아이폰 스크린샷(iphone63-*.jpg)을 VER 버전의 언어마다 올린다. 한국어는 brand/store, 그 밖은 brand/store/<언어>. 아이패드(ipad13-*.jpg)는 한국어 밖의 언어만 올린다(한국어 패드 칸은 이미 있는 것을 둔다)
+def shots():  # brand/store의 아이폰 스크린샷(iphone63-*.jpg)을 VER 버전의 언어마다 올린다. 한국어는 brand/store, 그 밖은 brand/store/<언어>. 아이패드(ipad13-*.jpg)도 언어마다 올린다
     import hashlib, glob
     root = os.path.join(os.path.dirname(__file__), '..', 'brand', 'store'); DIR = {'ko': '', 'en-US': 'en', 'en-GB': 'en', 'zh-Hans': 'zh-Hans', 'zh-Hant': 'zh-Hant', 'ja': 'ja', 'es-ES': 'es', 'es-MX': 'es', 'de-DE': 'de', 'fr-FR': 'fr'}
     v = next((x for x in versions() if x[1] == VER), None) or sys.exit(f'no version {VER}')
@@ -133,7 +133,7 @@ def shots():  # brand/store의 아이폰 스크린샷(iphone63-*.jpg)을 VER 버
     typ = next((t for t in sets(locs['ko']) if 'IPHONE' in t), 'APP_IPHONE_67'); pad = next((t for t in sets(locs['ko']) if 'IPAD' in t), 'APP_IPAD_PRO_3GEN_129'); print('아이폰 칸', typ, '아이패드 칸', pad)
     for loc, sub in DIR.items():
         if loc not in locs: print('언어 없음', loc); continue
-        for kind, pat in [(typ, 'iphone63-*.jpg')] + ([(pad, 'ipad13-*.jpg')] if sub else []):
+        for kind, pat in [(typ, 'iphone63-*.jpg'), (pad, 'ipad13-*.jpg')]:
             files = sorted(glob.glob(os.path.join(root, sub, pat)))
             if not files: print('스크린샷 없음(그 언어는 한국어 것이 보인다)', loc, kind); continue
             sid = sets(locs[loc]).get(kind) or api('POST', '/v1/appScreenshotSets', {'data': {'type': 'appScreenshotSets', 'attributes': {'screenshotDisplayType': kind}, 'relationships': {'appStoreVersionLocalization': {'data': {'type': 'appStoreVersionLocalizations', 'id': locs[loc]}}}}})['data']['id']
