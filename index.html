@@ -1619,18 +1619,18 @@ function parkHtml() {
 // 아직 열지 않은 날의 '오늘 할 것': 그날 칸에 놓인 일 + 그 전에 못 해서 넘어올 일
 function picksFor(ds) {
   const own = (dayOf(ds).picks || []).map(rock).filter(r => r && !r._deleted && !r.done); if (ds <= today()) return own; const out = own.slice();
-  for (let i = 1; i <= 14; i++) { const d = addDays(ds, -i), day = D.days[d]; if (!day || !day.picks) continue; for (const id of day.picks) { const r = rock(id); if (!r || r._deleted || r.done || r.appt || (!(day.part || []).includes(id) && (r.routine || r.bucket === 'important' || (r.on && r.due && r.due < ds))) || (r.checks && r.checks[d]) || out.includes(r)) continue; out.push(r); } }
+  for (let i = 1; i <= 14; i++) { const d = addDays(ds, -i), day = D.days[d]; if (!day || !day.picks) continue; for (const id of day.picks) { const r = rock(id); if (!r || r._deleted || r.done || r.appt || (!(day.part || []).includes(id) && (r.routine || (r.on && r.due && r.due < ds))) || (r.checks && r.checks[d]) || out.includes(r)) continue; out.push(r); } }
   return out;
 }
 // 못 한 일은 다음에 연 날의 오늘 칸으로 넘긴다(종이 플래너의 화살표). 하루에 한 번. 날짜가 지난 '그날의 일'은 넘기지 않고 「곧 마감」에서 끝났는지 묻는다
 // 마감이 지나도 끝낼 때까지 넘긴다(12/23 교수님). 지난번에 넘긴 날부터만 보므로, 사용자가 오늘에서 뺀 일은 다음 날 돌아오지 않는다
-// 루틴·B는 넘기지 않지만, 「진행 적기」로 하던 중이라고 적은 것은 넘긴다
+// B도 오늘에 올린 것은 넘긴다. 루틴은 횟수로 세는 일이라 넘기지 않고, 「진행 적기」로 하던 중이라고 적은 것만 넘긴다
 function carryIn() {
   const td = today(); if (D.carried === td || backMode()) return; const from = D.carried && D.carried < td ? D.carried : addDays(td, -14); D.carried = td; const tdp = dayOf(td); tdp.picks = tdp.picks || []; let n = 0;
   // 뒤의 날로 잡아 둔 일은 넘기지 않는다. 다만 마감 날 칸에 놓여 있는 것(쏟아 적기가 놓은 자리)은 '뒤로 미룬 것'이 아니라서, 오늘로 가져왔다 못 한 일은 넘긴다
   const later = id => { const r = rock(id); return Object.keys(D.days).some(d => d > td && (D.days[d].picks || []).includes(id) && !(r && !r.on && r.due === d)); };
   for (let d = addDays(td, -1); d >= from; d = addDays(d, -1)) { const day = D.days[d]; if (!day || !day.picks) continue;
-    for (const id of day.picks) { const r = rock(id); if (!r || r._deleted || r.done || r.appt || (!(day.part || []).includes(id) && (r.routine || r.bucket === 'important' || (r.on && r.due && r.due < td))) || (r.checks && r.checks[d]) || tdp.picks.includes(id) || later(id)) continue; tdp.picks.push(id); r.carry = (r.carry || 0) + 1; n++; } }
+    for (const id of day.picks) { const r = rock(id); if (!r || r._deleted || r.done || r.appt || (!(day.part || []).includes(id) && (r.routine || (r.on && r.due && r.due < td))) || (r.checks && r.checks[d]) || tdp.picks.includes(id) || later(id)) continue; tdp.picks.push(id); r.carry = (r.carry || 0) + 1; n++; } }
   D.carriedN = n; _save0();
 }
 function helloHtml() {
