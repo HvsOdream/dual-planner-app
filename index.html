@@ -513,16 +513,17 @@ body.d-night .tag { color:#E8E4D8; border-color:#E8E4D8; } body.d-night .vcard {
 :root { --gutter: 28px; }
 body.spread { padding-bottom: 0; height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 body.spread .tabbar { display: none; }
+body.spread { --gutter: 2px; } /* 두 쪽을 맞붙이고 가운데는 접힌 선과 부드러운 그림자로(12/23) */
 body.spread .cover { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); column-gap: var(--gutter); padding: calc(6px + env(safe-area-inset-top)) 0 6px; min-height: 52px; flex: none; }
 body.spread .cover .half { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 16px; min-width: 0; }
 body.spread .cover .half > .nav { min-width: 0; }
 body.spread .cover .t1 { font-size: 17px; white-space: nowrap; }
 body.spread .cover .t2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.spread main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); column-gap: var(--gutter);
-  background: linear-gradient(90deg, transparent calc(50% - 1px), var(--border) calc(50% - 1px), var(--border) calc(50% + 1px), transparent calc(50% + 1px)), var(--paper-2); }
+  background: linear-gradient(90deg, transparent calc(50% - 1px), rgba(60,45,30,.28) calc(50% - .5px), rgba(60,45,30,.28) calc(50% + .5px), transparent calc(50% + 1px)), var(--paper); }
 body.spread .page.on { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; background: var(--paper); grid-row: 1; }
-body.spread #p-today { grid-column: 1; box-shadow: inset -14px 0 16px -14px rgba(31,42,68,.22); }
-body.spread .page:not(#p-today) { grid-column: 2; box-shadow: inset 14px 0 16px -14px rgba(31,42,68,.22); }
+body.spread #p-today { grid-column: 1; box-shadow: inset -2px 0 2px -1px rgba(60,45,30,.18), inset -36px 0 36px -26px rgba(60,45,30,.20), inset -90px 0 90px -80px rgba(60,45,30,.10); }
+body.spread .page:not(#p-today) { grid-column: 2; box-shadow: inset 2px 0 2px -1px rgba(60,45,30,.18), inset 36px 0 36px -26px rgba(60,45,30,.20), inset 90px 0 90px -80px rgba(60,45,30,.10); }
 body.spread .sheet { max-width: none; min-height: 100%; }
 body.spread .toast { bottom: calc(20px + env(safe-area-inset-bottom)); left: 75%; max-width: calc(50vw - 32px); }
 body.spread .more .box { max-width: calc(50% - var(--gutter) / 2); margin: 0 0 0 auto; border-radius: 16px 0 0 0; }
