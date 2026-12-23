@@ -586,6 +586,15 @@ async function lang(browser) {
     C('일본어: 탭·메뉴·약관 링크', (await tabs(pg)) === '今日|やること|メモ|カレンダー|メニュー' && await pg.evaluate(() => { go('more'); openSec('legal'); return [...document.querySelectorAll('.msec[data-sec="legal"] a')].map(a => { a.addEventListener('click', e => e.preventDefault()); a.click(); return a.getAttribute('href'); }).join() === 'legal/terms.ja.html,legal/privacy.ja.html' && document.documentElement.lang === 'ja'; }) && !errs.length, [await tabs(pg), errs]);
     C('일본어: 화면을 다 돌아도 오류가 없다', await pg.evaluate(() => { go('today'); go('week'); go('memo'); go('review'); go('more'); return true; }) && !errs.length, errs);
     await ctx.close(); }
+  // 적은 줄의 제목에 「明日18時」 같은 말이 남으면 다음 날 틀린 말이 된다
+  const CUT = {
+    ja: [['今日 年賀状を投函', '年賀状を投函'], ['明日18時 忘年会', '忘年会'], ['明日18時忘年会', '忘年会'], ['木曜15時に会議', '会議'], ['今日中に返信', '返信'], ['歯医者 明日', '歯医者'], ['今日の議事録', '今日の議事録'], ['明日の会議の準備', '{tm}の会議の準備'], ['明日10時間勉強', '10時間勉強']],
+    en: [['Today mail cards', 'mail cards'], ['Dinner tomorrow 6pm', 'Dinner'], ['Friday 3pm team meeting', 'team meeting'], ["Friday's report review", "Friday's report review"], ['Sun cream', 'Sun cream']],
+    'zh-Hans': [['明天18点 聚餐', '聚餐'], ['周五下午3点 开会', '开会'], ['明天的会议准备', '{tm}的会议准备']],
+    es: [['mañana a las 18 cena', 'cena']], de: [['morgen 18 Uhr Essen', 'Essen']], fr: [['demain 18h dîner', 'dîner']] };
+  await Promise.all(Object.entries(CUT).map(async ([L, X]) => { const { ctx, pg } = await open('?lang=' + L);
+    const bad = await pg.evaluate(X => X.map(([t, w]) => { const r = putLine(t); return [t, r && r.title, w.replace('{tm}', md(addDays(today(), 1)))]; }).filter(x => x[1] !== x[2]), X);
+    C(L + ': 적은 줄의 제목에서 날짜·시각을 덜어 낸다', !bad.length, bad); await ctx.close(); }));
   // 스페인어·독일어·프랑스어(1.0.9): 날짜 읽기·표기·탭·약관 링크
   const EUT = {
     es: { tabs: 'Hoy|Tareas|Notas|Calendario|Menú', a: ['Entregar informe antes del viernes', 5, 'Entregar informe'], b: ['Propuesta para el 5/12', '12-05'], c: ['Reunión mañana a las 15:00', 'Reunión'], e: 'Presupuesto para el próximo lunes', md: '13 dic', wd: 'dom', hd: 'dom 13 dic' },

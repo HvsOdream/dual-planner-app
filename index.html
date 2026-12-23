@@ -886,7 +886,7 @@ function parseDueEn(t, loose) {
   const wdm = t.match(new RegExp('\\b(next\\s+)?' + WD + '\\b', 'i')) || t.match(new RegExp('\\b(?:by|due|until|till|before|on)\\s+(next\\s+)?' + WA + '\\b', 'i')) || t.match(new RegExp('\\b(next\\s+)' + WA + '\\b', 'i')) || t.match(new RegExp('(?:^|\\s)()(Sun|Mon|Tues?|Wed|Thur?s?|Fri|Sat)(?=[\\s,.]|$)'));
   const num = t.match(/(?:^|[^\d\/])(\d{1,2})\/(\d{1,2})(?![\d\/])/), dm = t.match(new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?' + MO + '\\b', 'i')), mdm = t.match(new RegExp('\\b' + MO + '\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b', 'i'));
   if (!cue && !loose) return null;
-  if (!cue && !(wdm || num || dm || mdm || /\b(?:tomorrow|tmrw)\b(?!')/i.test(t))) return null;
+  if (!cue && !(wdm || num || dm || mdm || /\b(?:tomorrow|tmrw|today|tonight)\b(?!['’])/i.test(t))) return null;
   const td = today(), p2 = x => String(x).padStart(2, '0'), mon = w => MON_EN.findIndex(x => w.toLowerCase().startsWith(x.toLowerCase())) + 1; let d = '';
   const ymd = (mo, da) => { if (mo < 1 || mo > 12 || da < 1 || da > 31) return ''; const y = Number(td.slice(0, 4)); let r = `${y}-${p2(mo)}-${p2(da)}`; if (r < td) r = `${y + 1}-${p2(mo)}-${p2(da)}`; return r; };
   if (/\bday after tomorrow\b/i.test(t)) d = addDays(td, 2); else if (/\b(tomorrow|tmrw)\b/i.test(t)) d = addDays(td, 1); else if (/\b(today|tonight)\b/i.test(t)) d = td;
@@ -905,7 +905,7 @@ function parseDueEn(t, loose) {
   return { due: d, t: tm, cut: cue && cut.length >= 2 && cut !== t.trim() ? cut : '' };
 }
 // 적어 둔 '내일·모레'(tomorrow)는 하루 지나면 틀린 말이 되므로 날짜로 바꿔 둔다
-function relFix(t, due, td) { t = t.replace(/(^|\s)(내일|모레)(?=\s|$)/, (m, a, w) => due === addDays(td, w === '내일' ? 1 : 2) ? a + md(due) : m); if (due !== addDays(td, 1)) return t; const c = t.replace(/^\s*(?:tomorrow|tmrw)[\s,:-]+|[\s,]+(?:tomorrow|tmrw)\s*[.!]?\s*$/i, ''); return c.trim().length >= 2 && c !== t ? c.trim() : t.replace(/(^|\s)(tomorrow|tmrw)(?=[\s,.]|$)/i, (m, a) => a + md(due)); } // 영어: 맨 앞·맨 뒤의 tomorrow는 덜어 내고(날짜는 옆에 따로 보인다), 가운데 있으면 날짜로 바꾼다
+function relFix(t, due, td) { if (LANG === 'ja' || /^zh/.test(LANG)) return t.replace(/(明後日|あさって|後天|后天|明日|あした|明天)(\d?)/, (m, w, n) => due === addDays(td, /後|后|あさって/.test(w) ? 2 : 1) ? md(due) + (n ? ' ' + n : '') : m); t = t.replace(/(^|\s)(내일|모레)(?=\s|$)/, (m, a, w) => due === addDays(td, w === '내일' ? 1 : 2) ? a + md(due) : m); if (due !== addDays(td, 1)) return t; const c = t.replace(/^\s*(?:tomorrow|tmrw)[\s,:-]+|[\s,]+(?:tomorrow|tmrw)\s*[.!]?\s*$/i, ''); return c.trim().length >= 2 && c !== t ? c.trim() : t.replace(/(^|\s)(tomorrow|tmrw)(?=[\s,.]|$)/i, (m, a) => a + md(due)); } // 영어: 맨 앞·맨 뒤의 tomorrow는 덜어 내고(날짜는 옆에 따로 보인다), 가운데 있으면 날짜로 바꾼다
 // 중국어(번체·간체): 前·之前·以前·截止·為止가 있으면 날짜(今天·明天·後天, 週五·星期五·禮拜五·下週一, 12/3 = 12월 3일, 12月3日)와 시각(下午5點, 14:00, 3點半)을 마감으로 읽는다
 // 숫자 날짜는 달/날 순서다(영어와 반대). 날짜·시각이 제목 맨 앞에 오는 말이라, 앞머리에 붙은 마감은 제목에서 덜어 낸다
 function parseDueZh(t, loose) {
@@ -929,7 +929,7 @@ function parseDueJa(t, loose) { // 일본어 날짜 읽기: 金曜までに報�
   if (/今日|今夜|今晩/.test(t)) d = td; else if (/明後日|あさって/.test(t)) d = addDays(td, 2); else if (/明日|あした/.test(t)) d = addDays(td, 1);
   else if ((m = t.match(/(\d{1,2})\s*[\/月]\s*(\d{1,2})/)) && Number(m[1]) >= 1 && Number(m[1]) <= 12 && Number(m[2]) >= 1 && Number(m[2]) <= 31) { const y = Number(td.slice(0, 4)); d = `${y}-${p2(m[1])}-${p2(m[2])}`; if (d < td) d = `${y + 1}-${p2(m[1])}-${p2(m[2])}`; }
   else if ((m = t.match(/(再?来週)?の?([月火水木金土日])曜/))) { const idx = '日月火水木金土'.indexOf(m[2]), wd = new Date(td + 'T00:00').getDay(); d = addDays(td, m[1] ? ((idx + 6) % 7) - ((wd + 6) % 7) + (m[1] === '再来週' ? 14 : 7) : (idx - wd + 7) % 7); }
-  let tm = ''; const c = t.match(/(\d{1,2}):(\d{2})/), k = t.match(/(午前|午後|朝|昼|夕方|夜)?\s*(\d{1,2})\s*時(?:\s*(\d{1,2})\s*分|(半))?/);
+  let tm = ''; const c = t.match(/(\d{1,2}):(\d{2})/), k = t.match(/(午前|午後|朝|昼|夕方|夜)?\s*(\d{1,2})\s*時(?!間)(?:\s*(\d{1,2})\s*分|(半))?/);
   if (c && Number(c[1]) < 24) tm = p2(c[1]) + ':' + c[2];
   else if (k) { let h = Number(k[2]); const pm = /午後|夕方|夜/.test(k[1] || ''); if (pm && h < 12) h += 12; if (!k[1] && h >= 1 && h <= 7) h += 12; if (h < 24) tm = p2(h) + ':' + p2(k[3] ? Number(k[3]) : k[4] ? 30 : 0); }
   if (!d && tm) d = td; if (!d) return null;
@@ -1471,6 +1471,19 @@ function dumpHtml(kind) {
     <textarea id="dumpIn" class="dump" rows="7" placeholder="${T('금요일까지 보고서 제출&#10;수요일 저녁 학원 픽업&#10;목요일 회의 자료 준비&#10;12/5 원고 마감&#10;미뤄 둔 건강검진 예약&#10;세금 신고 서류 챙기기&#10;엄마한테 전화')}"></textarea>
     <div class="act"><button class="go" onclick="weekDump()">${T('정리해 주세요')}</button>${scanBtn('dumpIn')}<button onclick="_dump=null;render()">${T('닫기')}</button></div></div></div>`;
 }
+// 외국어 제목에서 앞뒤의 날짜·시각을 덜어 낸다(한국어는 stripWhen). 「明日の会議の準備」처럼 날짜가 뒤의 말을 꾸미면 두고, 내일은 relFix가 날짜로 바꾼다
+function stripWhenX(t, eu) {
+  if (EU) return eu || t; let c = t;
+  if (LANG === 'ja') { const D = '(?:(?:今日|明日)中|今日|今夜|今晩|明後日|あさって|明日|あした|(?:再?来週の?)?[月火水木金土日]曜日?)', N = '\\d{1,2}\\s*[\\/月]\\s*\\d{1,2}\\s*日?', H = '(?:午前|午後|朝|昼|夕方|夜)?\\s*(?:\\d{1,2}:\\d{2}|\\d{1,2}\\s*時(?!間)(?:半|\\s*\\d{1,2}\\s*分)?)';
+    c = t.replace(new RegExp(`^\\s*(?:(?:(?:${D}|${N})(?:の|\\s)*)?${H}\\s*(?:から|に)?|${N}(?!\\s*[の\\/\\d])\\s*に?|${D}(?:\\s*[に、]|\\s+))\\s*`), '');
+    if (c === t) c = t.replace(new RegExp(`\\s+(?:${D}|${N})(?:\\s*${H})?\\s*$`), ''); }
+  else if (LANG === 'en') { const W = 'today|tonight|tomorrow|tmrw|(?:on\\s+|next\\s+)?(?:sun|mon|tues|wednes|thurs|fri|satur)day|\\d{1,2}\\/\\d{1,2}', H = '(?:at\\s+)?(?:\\d{1,2}:\\d{2}\\s*(?:am|pm)?|\\d{1,2}\\s*(?:am|pm))\\b';
+    c = t.replace(new RegExp(`^\\s*(?:${W})(?![\\w'’\\/])(?:[\\s,]+${H})?[\\s,:-]+`, 'i'), '');
+    if (c === t) c = t.replace(new RegExp(`[\\s,]+(?:${W})(?:[\\s,]+${H})?\\s*[.!]?\\s*$`, 'i'), ''); }
+  else if (LANG !== 'ko') { const D = '(?:今天|今晚|明天|後天|后天|(?:下下?)?(?:週|周|星期|禮拜|礼拜)[一二三四五六日天]|\\d{1,2}\\s*[\\/月]\\s*\\d{1,2}(?!\\d)\\s*[日號号]?)', H = '(?:上午|早上|中午|下午|晚上)?\\s*(?:\\d{1,2}:\\d{2}|\\d{1,2}\\s*[點点時时](?:半|\\s*\\d{1,2}\\s*分)?)';
+    c = t.replace(new RegExp(`^\\s*${D}\\s*(?:${H})?(?!\\s*的)\\s*`), ''); if (c === t) c = t.replace(new RegExp(`\\s+${D}\\s*(?:${H})?\\s*$`), ''); }
+  c = c.trim(); return c.length >= 2 ? c : t;
+}
 function stripWhen(x) {
   return String(x || '').replace(/(?:^|\s)(?:이번\s*주\s*|다음\s*주\s*)?[월화수목금토일]요일(?:\s*(?:까지|전까지|전))?(?=\s|$)/g, ' ')
     .replace(/(?:^|\s)(?:오늘|내일|모레)(?:\s*(?:까지|전까지))?(?=\s|$)/g, ' ')
@@ -1497,6 +1510,7 @@ function putLine(t) {
   const prep = lo && !lo.t && /선물|준비|예매|챙기|출력|인쇄|포장|구매|사\s*두기/.test(t);
   if (prep) { const pv = addDays(lo.due, -1); lo.due = pv < td ? td : pv; r.due = lo.due; r.title = t.replace(/^(?:오늘|내일|모레)\s+/, ''); if (/^(?:내일|모레)\s/.test(t)) r.title = relFix(r.title, g.due, td); }
   // 날짜·시각 말은 칸과 마감에 있으니 제목에서 덜어 낸다('인스타 릴스 기획안 목요일' → '인스타 릴스 기획안', '수요일 3시 에이전시 미팅' → '에이전시 미팅')
+  if (lo && LANG !== 'ko') { const c = stripWhenX(t, lo.cut); r.title = c === t ? r.title : c; }
   if (g && !prep) { const cl = stripWhen(r.title); if (cl.length >= 2) r.title = cl; }
   const day = tdy ? td : pd ? (dleft(pd.due) <= 6 ? pd.due : '') : lo ? lo.due : '';
   // 칸: 적은 칸 표시가 없으면 오늘·이번 주 안에 할 일은 A, 날짜 없는 일·먼 마감은 B(중요한 장기 일). 고르는 건 본인이다
