@@ -53,6 +53,7 @@ html:lang(ja) body, html:lang(ja) .postit .ph { font-family: -apple-system, Blin
 html:lang(zh-Hans) body, html:lang(zh-Hans) .postit .ph { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif; }
 html:lang(zh-Hant) body, html:lang(zh-Hant) .postit .ph { font-family: -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif; }
 :is(html:lang(ja), html:lang(zh)) body { line-break: strict; } :is(html:lang(ja), html:lang(zh)) :is(.item .t .tx, .sticky .nwt, .sticky .dr, .mop .nm i, .sticky .tx, .login .why, .tour h2, .toast) { word-break: normal; }
+html.h12 .ev .tm { width: 100px; white-space: normal; line-height: 1.3; } html.h12 .ev .tm i { display: inline-block; white-space: nowrap; } html.h12 .nrow .tm { width: 58px; }
 /* 메뉴 줄: 한국어 밖의 언어는 이름과 값이 길어 잘리므로 이름을 두 줄로 접는다 */
 html:not(:lang(ko)) .mgrp .mrow .in > b { flex: 0 3 auto; min-width: min-content; margin-right: auto; white-space: normal; text-wrap: balance; padding: 6px 0; } html:not(:lang(ko)) .mgrp .mrow .in > .v { flex: 0 1 auto; min-width: min-content; white-space: normal; }
 body {
@@ -854,6 +855,11 @@ function weekKey(d) { return dstr(weekStart(d)); }
 function weekDates(ws) { return Array.from({length:7},(_,i)=>{ const x=new Date(ws); x.setDate(x.getDate()+i); return dstr(x); }); }
 function weekNo(d) { const x = new Date(d); x.setHours(0,0,0,0); x.setDate(x.getDate()+3-(x.getDay()+6)%7); const y = new Date(x.getFullYear(),0,4); return 1+Math.round(((x-y)/86400000-3+(y.getDay()+6)%7)/7); }
 const MDY = LANG === 'en' && /^en-US/i.test(navigator.language || ''); // 미국 영어 폰은 1/5를 1월 5일로 읽고 Dec 23으로 쓴다. 그 밖의 영어는 날/달, 23 Dec
+const H12 = MDY && (() => { try { return new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 !== false; } catch (e) { return true; } })(); // 미국 영어 폰은 3:30 PM으로 쓴다(폰을 24시간제로 두었으면 그대로)
+if (H12) document.documentElement.classList.add('h12');
+// 보여 줄 때만 쓴다. 저장·비교·알림 열쇠는 늘 'HH:MM' 그대로다. 글 맨 끝의 시각 하나를 바꾸고, 시각이 아닌 말은 그대로 둔다
+const hmS = t => !H12 ? t : String(t == null ? '' : t).replace(/(^|\s)([01]\d|2[0-3]):([0-5]\d)$/, (x, a, h, m) => a + (h % 12 || 12) + ':' + m + (h < 12 ? ' AM' : ' PM'));
+const hmR = (a, z, sep) => { a = hmS(a); z = hmS(z); if (H12 && a.slice(-3) === z.slice(-3)) a = a.slice(0, -3); return a + sep + z; }; // 9:00–11:30 AM
 const enMd = (m, d) => MDY ? MON_EN[m - 1] + ' ' + d : d + ' ' + MON_EN[m - 1];
 const MON_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 // 스페인어·독일어·프랑스어: 날 다음 달(5 dic · 5. Dez. · 5 déc.), 요일은 앞에. 영어처럼 D-3 대신 말로 쓴다
@@ -1021,7 +1027,7 @@ function parseTime(t) {
   if (m) { let h = Number(m[2]); const mi = m[3] ? Number(m[3]) : /반/.test(t.split(m[4])[0]) ? 30 : 0; if (m[1] === '오후' && h < 12) h += 12; if (!m[1] && h >= 1 && h <= 7) h += 12; return [String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0'), m[4]]; }
   return null;
 }
-function fmtDue(r) { const ad = r.at ? r.at.slice(0, 10) : ''; const at = r.at && ad >= today(); return (at ? (ad === today() ? '' : md(ad) + ' ') + r.at.slice(11, 16) + (r.block ? T('부터', null, 'at') : ' ' + T('약속')) + (r.due && r.due !== ad ? ' · ' : '') : '') + (waiting(r) ? T('기다리는 중 ·') + ' ' : '') + (r.routine ? (T('주 {routine}회', { routine: r.routine })) : r.due && (r.due !== ad || !at) ? (T('{due}{b}까지만', { due: md(r.due), b: (r.dueT ? ' ' + r.dueT : '') })) : ''); }
+function fmtDue(r) { const ad = r.at ? r.at.slice(0, 10) : ''; const at = r.at && ad >= today(); return (at ? (ad === today() ? '' : md(ad) + ' ') + hmS(r.at.slice(11, 16)) + (r.block ? T('부터', null, 'at') : ' ' + T('약속')) + (r.due && r.due !== ad ? ' · ' : '') : '') + (waiting(r) ? T('기다리는 중 ·') + ' ' : '') + (r.routine ? (T('주 {routine}회', { routine: r.routine })) : r.due && (r.due !== ad || !at) ? (T('{due}{b}까지만', { due: md(r.due), b: (r.dueT ? ' ' + hmS(r.dueT) : '') })) : ''); }
 function checkedCount(r) { const ks = Object.keys(r.checks||{}); if (!r.routine) return ks.length; const ds = weekDates(weekStart(new Date())); return ks.filter(k => ds.includes(k)).length; }
 function streak() { let n = 0; const d = new Date(); for (let i=0;i<400;i++) { const ds = dstr(d); const day = D.days[ds]; const did = day && (day.picks||[]).some(id => (rock(id)||{}).checks && rock(id).checks[ds]); if (did) n++; else if (i>0) break; d.setDate(d.getDate()-1); } return n; }
 function toastAsk(m, label, fn) { const t = document.getElementById('toast'); toast._fn = fn; t.innerHTML = esc(m) + ` <button onclick="document.getElementById('toast').classList.remove('on','ask');if(toast._fn)toast._fn()">${esc(label)}</button>`; t.classList.add('on', 'ask'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on', 'ask'), 7000); }
@@ -1116,7 +1122,7 @@ function renderNotis() {
   const list = notisItems(); let h = `<div class="sp"></div>`, cur = '';
   list.forEach(x => {
     const ds = x.at.slice(0, 10); if (ds !== cur) { cur = ds; h += `<div class="lbl"><span>${memoDay(ds)}</span></div>`; }
-    h += `<button class="nrow" onclick="notisGo('${ds}','${x.tab || 'today'}')"><span class="tm">${x.at.slice(11, 16)}</span><span class="nb"><b>${esc(x.label)}${x.via === 'n' ? `<i>${T('알림')}</i>` : ''}${new Date(x.at).getTime() > notisSince ? `<u aria-label="${T('새 알림')}"></u>` : ''}</b><span>${esc(x.text)}</span></span></button>`;
+    h += `<button class="nrow" onclick="notisGo('${ds}','${x.tab || 'today'}')"><span class="tm">${hmS(x.at.slice(11, 16))}</span><span class="nb"><b>${esc(x.label)}${x.via === 'n' ? `<i>${T('알림')}</i>` : ''}${new Date(x.at).getTime() > notisSince ? `<u aria-label="${T('새 알림')}"></u>` : ''}</b><span>${esc(x.text)}</span></span></button>`;
   });
   if (!list.length) h += `<div class="line faint ruled" style="font-size:14px;font-weight:400">${T('아직 모인 알림이 없어요. 지금부터 2주 치가 쌓여요')}</div>`;
   document.getElementById('notis').innerHTML = h + `<div class="sp"></div>`;
@@ -1154,7 +1160,7 @@ function renderMoreIdx() {
   if (SELL) top += row('sub', T('속지'), subShort(), 'openSub()');
   let h = `<div style="height:8px"></div>` + (top ? grp('', top) : '');
   h += grp(T('비서'), row('conn', T('비서 연결'), agentOn() ? T('연결됨') : T('연결 안 됨'), "openSec('conn')") + row('digest', T('매일 아침 정리'), '', "openSec('digest')") + row('roles', T('내 역할'), D.roles.length ? T('{n}개', { n: D.roles.length }) : T('정하지 않음'), "openSec('roles')") + row('feats', T('비서 포스트잇'), T('{n}종 켜짐', { n: FEATS.filter(f => featOn(f[0])).length }), "openSec('feats')"));
-  h += grp(isNative() ? T('알림·일정') : T('일정'), (isNative() ? row('notify', T('알림'), c.on ? T('켜짐') + (c.off && c.off.evening ? '' : T(' · 저녁 {t}', { t: c.evening || '21:30' })) : T('꺼짐'), "openSec('notify')") : '') + row('cal', T('캘린더'), nat() ? (st.calNative ? T('아이폰 캘린더') : st.gcal ? T('Google 연결됨') : T('구글·아이폰 일정 받기')) : (st.calUrl || st.gcal ? T('연결됨') : T('연결 안 함')), "openSec('cal')"));
+  h += grp(isNative() ? T('알림·일정') : T('일정'), (isNative() ? row('notify', T('알림'), c.on ? T('켜짐') + (c.off && c.off.evening ? '' : T(' · 저녁 {t}', { t: hmS(c.evening || '21:30') })) : T('꺼짐'), "openSec('notify')") : '') + row('cal', T('캘린더'), nat() ? (st.calNative ? T('아이폰 캘린더') : st.gcal ? T('Google 연결됨') : T('구글·아이폰 일정 받기')) : (st.calUrl || st.gcal ? T('연결됨') : T('연결 안 함')), "openSec('cal')"));
   h += grp(T('모양'), row('cover', T('표지'), T((COVERS.find(x => x[0] === curTheme()) || [, ''])[1]), "openSec('cover')"));
   h += grp(T('정보'), row('help', T('Claude와 잘 쓰는 법'), '', 'tipsOpen()') + row('info', T('AI 비서 설정'), aiOk() ? T('비서 AI 켬') : T('비서 AI 끔'), 'openPrivacy()') + row('doc', T('약관·개인정보처리방침'), '', "openSec('legal')"));
   // 의견 보내기는 맨 아래 따로 한 칸: 만든 사람의 말 한 줄과 함께
@@ -1347,8 +1353,8 @@ function renderToday() {
   const srow = (r, right, hot) => `<div class="row ruled" style="padding-left:52px;gap:8px;font-size:${hot ? 15 : 14}px;${hot ? 'font-weight:600;color:var(--ink)' : 'color:var(--ink-2)'}"><span class="tag" style="font-size:10px;height:18px;line-height:16px">${r.bucket==='urgent'?'A':r.bucket==='important'?'B':r.bucket==='light'?'C':'D'}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(tHead(r.title))}</span>${right}<button class="pill" onclick="pick('${r.id}')">${T('오늘로', null, 'row')}</button></div>`; // 글이 긴 말에서는 제목이 밀려 안 보이므로 단추를 짧게
   // 고르는 곳은 하나: 「오늘 고르기」 포스트잇이 떠 있으면 같은 후보를 아래에 또 늘어놓지 않는다(포스트잇에 없는, 날짜가 지난 일만 남긴다). 그 밖에는 곧 마감과 가져올 것을 한 묶음으로, 세 줄만
   const full = picks.filter(r => !(r.checks && r.checks[ds])).length >= 3; // 오늘 할 것이 세 줄 차 있으면 지난 일만 남긴다
-  const getRows = soonRows(pkOn || full ? dueSoon.filter(r => dleft(r.due) < 0) : dueSoon).map(({ r, more }) => { const dl = dleft(r.due); return srow(r, `${more ? `<span style="font-size:12px;font-weight:400;white-space:nowrap;color:var(--muted)">${T('외 {n}', { n: more })}</span>` : ''}${(x => x ? `<span style="font-size:13px;font-weight:400;white-space:nowrap;color:var(--ink-2)">${x}</span>` : '')(dl < 0 ? '' : (LANG === 'en' || EU ? '' : md(r.due) + ' ') + (r.dueT || ''))}<b class="dd" style="font-size:13px;white-space:nowrap">${dl < 0 ? T('지남') : dl === 0 ? T('오늘') : dTag(dl)}</b>${dl < 0 ? `<button class="pill" onclick="finishRock('${r.id}')">${T('끝냄')}</button>` : ''}`, true); })
-    .concat((pkOn || full ? [] : sugg.slice(0, 5)).map(r => srow(r, r.due && !r.routine ? `<span style="font-size:12px;white-space:nowrap;color:var(--muted)">${md(r.due)}${r.dueT ? ' ' + r.dueT : ''}</span>` : !r.routine ? `<button class="pill" onclick="parkDay('${r.id}')">${T('날 잡기')}</button>` : '')));
+  const getRows = soonRows(pkOn || full ? dueSoon.filter(r => dleft(r.due) < 0) : dueSoon).map(({ r, more }) => { const dl = dleft(r.due); return srow(r, `${more ? `<span style="font-size:12px;font-weight:400;white-space:nowrap;color:var(--muted)">${T('외 {n}', { n: more })}</span>` : ''}${(x => x ? `<span style="font-size:13px;font-weight:400;white-space:nowrap;color:var(--ink-2)">${x}</span>` : '')(dl < 0 ? '' : (LANG === 'en' || EU ? '' : md(r.due) + ' ') + hmS(r.dueT || ''))}<b class="dd" style="font-size:13px;white-space:nowrap">${dl < 0 ? T('지남') : dl === 0 ? T('오늘') : dTag(dl)}</b>${dl < 0 ? `<button class="pill" onclick="finishRock('${r.id}')">${T('끝냄')}</button>` : ''}`, true); })
+    .concat((pkOn || full ? [] : sugg.slice(0, 5)).map(r => srow(r, r.due && !r.routine ? `<span style="font-size:12px;white-space:nowrap;color:var(--muted)">${md(r.due)}${r.dueT ? ' ' + hmS(r.dueT) : ''}</span>` : !r.routine ? `<button class="pill" onclick="parkDay('${r.id}')">${T('날 잡기')}</button>` : '')));
   // 오늘 화면은 「오늘 할 것」부터: 고르기 포스트잇은 목록 아래 한 줄(더 가져올 것 N)로 접어 두고 누르면 편다. 오늘 할 것이 비어 있으면 펴 둔다
   if (pkOn) { const c = pickCands(), n = c.soon.length + c.plan.length + c.rout.length + c.park.length + c.fix.filter(r => r.due < ds).length, open = _pkOpen || !picks.length;
     h += `<div class="sp"></div><div class="lbl" id="pkFold"><span>${T('오늘 할 일 후보')} <span class="mono" style="letter-spacing:0">${n}</span></span>${picks.length ? `<button onclick="_pkOpen=!_pkOpen;renderToday()">${open ? T('접기') : T('펼치기')}</button>` : ''}</div>` + (open ? pickHtml() : ''); }
@@ -1533,7 +1539,7 @@ function sheetHtml() {
   const by = {}; rs.forEach(r => { const d = dayOfR(r); (by[d] = by[d] || []).push(r); });
   const offer = isNative() && !notifyCfg().on && rs.some(r => r.due); // 마감이 생긴 바로 이때 알림을 권한다(켤 계기가 없어 끝까지 안 켜는 사람이 많았다)
   const lab = d => !d ? T('할 일 목록에 (필요한 날 오늘로)') : d === td ? T('오늘') : mdw(d);
-  const rows = Object.keys(by).sort((a, b) => !a ? 1 : !b ? -1 : a < b ? -1 : 1).map(d => `<div class="shd">${lab(d)}</div>` + by[d].map(r => `<div class="shr"><span class="sht">${esc(tHead(r.title))}</span>${r.due ? `<span class="shm">${r.due === d ? (r.on ? (r.dueT || '') : T('{a}마감', { a: (r.dueT ? r.dueT + ' ' : '') })) : T('{due}{b}까지', { due: md(r.due), b: (r.dueT ? ' ' + r.dueT : '') })}</span>` : ''}${!d ? `<button class="pill" style="color:inherit" onclick="pick('${r.id}')">${T('오늘로')}</button>` : ''}</div>`).join('')).join('');
+  const rows = Object.keys(by).sort((a, b) => !a ? 1 : !b ? -1 : a < b ? -1 : 1).map(d => `<div class="shd">${lab(d)}</div>` + by[d].map(r => `<div class="shr"><span class="sht">${esc(tHead(r.title))}</span>${r.due ? `<span class="shm">${r.due === d ? (r.on ? hmS(r.dueT || '') : T('{a}마감', { a: (r.dueT ? hmS(r.dueT) + ' ' : '') })) : T('{due}{b}까지', { due: md(r.due), b: (r.dueT ? ' ' + hmS(r.dueT) : '') })}</span>` : ''}${!d ? `<button class="pill" style="color:inherit" onclick="pick('${r.id}')">${T('오늘로')}</button>` : ''}</div>`).join('')).join('');
   return `<div class="stickies" style="padding-top:12px"><div class="sticky wide"><div class="who"><span>${T('비서')}</span><span>${T('이렇게 놓았어요 · {n}개', { n: rs.length })}</span></div>${rows}
     <div class="bev" style="white-space:normal;margin-top:8px">${T('이번 주 안의 일은 A, 날짜 없는 일·먼 마감은 B에 두었어요. 칸은 줄을 눌러 바꿔요')}</div>
     <div class="bev" style="white-space:normal;opacity:.8;margin-top:6px">${offer ? T('알림을 켜면 마감 사흘 전과 전날, 그날 아침에 알려 드려요. 안 열어도 챙길 수 있게요') : T('그날 아침에 알려 드리고, 남은 일은 다음 날로 넘겨 둘게요')}</div>
@@ -1579,7 +1585,7 @@ function pickHtml() {
   const fixed = (r, meta, btn) => `<div class="shr" style="align-items:flex-start;padding:6px 0">${mark(true)}<span class="sht">${esc(tHead(r.title))}</span><span class="shm" style="color:var(--check);opacity:1;font-weight:700">${meta}</span>${btn || ''}</div>`;
   let h = ''; const late = c.fix.filter(r => r.due < td), due0 = c.fix.filter(r => r.due >= td);
   if (late.length) h += `<div class="shd">${T('지난 마감 · 끝났나요?')}</div>` + late.map(r => fixed(r, T('지남'), fin(r))).join('');
-  if (due0.length) h += `<div class="shd">${T('오늘 마감')}</div>` + due0.map(r => fixed(r, r.dueT || T('오늘'))).join('');
+  if (due0.length) h += `<div class="shd">${T('오늘 마감')}</div>` + due0.map(r => fixed(r, hmS(r.dueT) || T('오늘'))).join('');
   if (c.kept.length) h += `<div class="shd">${T('어제 남은 일 · 누르면 오늘에서 빼요, 했으면 끝냄')}</div>` + c.kept.map(r => row(r, true, r.due ? dl(r) : '')).join('');
   if (c.soon.length) h += `<div class="shd">${T('곧 마감 · 누르면 오늘로')}</div>` + c.soon.map(r => row(r, false, `<b style="color:var(--check)">${dl(r)}</b>`)).join('');
   if (c.plan.length || c.rout.length) h += `<div class="shd">${T('계획')}</div>` + c.plan.map(x => row(x.r, false, x.r.due ? T('{due}까지', { due: md(x.r.due) }) : esc(x.p.name), T('다음 단계:'))).join('') + c.rout.map(x => row(x.r, false, `${T('이번 주')} ${Math.min(checkedCount(x.r), x.r.routine)}/${x.r.routine}`, T('루틴:'))).join('');
@@ -2072,7 +2078,7 @@ function applyGroups() {
   D.groupSug = null; markRoles(); save(); render(); toast(`${T('역할 {n}개 · 할 일 {k}개', { n: D.roles.length, k })}${e ? ` ${T('· 일정 {e}개', { e })}` : ''}${T('에 붙였어요')}`);
 }
 // 비서가 메모에 붙여 둔 할 일 초안을 한 줄로: 제목 · 칸 · 역할 · 계획 · 날짜
-function draftLine(d) { const b = BUCKETS.find(k => k[0] === d.bucket), q = planOf(d.plan); return [esc(d.title), b ? b[1].split(' ')[0] : '', d.role && D.roles.includes(d.role) ? esc(d.role) : '', q ? esc(q.name) : '', d.at ? (d.at.slice(0, 10) === today() ? '' : md(d.at.slice(0, 10)) + ' ') + d.at.slice(11, 16) + (d.end ? '–' + d.end : '') : d.due ? T('{due}까지만', { due: md(d.due) }) : ''].filter(Boolean).join(' · '); }
+function draftLine(d) { const b = BUCKETS.find(k => k[0] === d.bucket), q = planOf(d.plan); return [esc(d.title), b ? b[1].split(' ')[0] : '', d.role && D.roles.includes(d.role) ? esc(d.role) : '', q ? esc(q.name) : '', d.at ? (d.at.slice(0, 10) === today() ? '' : md(d.at.slice(0, 10)) + ' ') + (d.end ? hmR(d.at.slice(11, 16), d.end, '–') : hmS(d.at.slice(11, 16))) : d.due ? T('{due}까지만', { due: md(d.due) }) : ''].filter(Boolean).join(' · '); }
 // 비서 메모는 한 장씩 넓게 편다: 반쪽 포스트잇에는 한 줄 근거와 제안이 다 안 들어간다. 읽고 「할 일로·메모로·떼기」를 누르면 다음 장이 올라온다
 // 비서 메모는 오늘에서 할 일 한 줄만 보인다. 할 일 초안이 있으면 그 제목이 본문이 되고, 비서가 적은 근거 문장은 「근거 보기」를 눌러야 펼친다. 초안이 없으면 두 줄까지만
 let _why = {};
@@ -2095,7 +2101,7 @@ let _np = {}, _npN = {};
 function notePg(k, d) { const n = _npN[k] || 1; _np[k] = ((_np[k] || 0) + d + n) % n; renderToday(); }
 function notePager(list, k) {
   if (!list.length) return ''; const n = _npN[k] = list.length, i = _np[k] = Math.min(Math.max(_np[k] || 0, 0), n - 1), x = list[i], td = today();
-  const when = (x.ds === td ? '' : md(x.ds) + ' ') + (x.at || ''), hasD = x.draft && x.draft.title;
+  const when = (x.ds === td ? '' : md(x.ds) + ' ') + hmS(x.at || ''), hasD = x.draft && x.draft.title;
   const nav = n > 1 ? `<span class="pg"><button aria-label="${T('이전')}" onclick="notePg('${k}',-1)">‹</button><b>${i + 1} / ${n}</b><button aria-label="${T('다음')}" onclick="notePg('${k}',1)">›</button></span>` : '';
   return `<div class="stickies"><div class="sticky wide note1"><div class="who"><span>${T('비서 메모')}${when ? ' · ' + esc(when) : ''}</span>${nav}</div>
     ${noteBody(x)}
@@ -2110,7 +2116,7 @@ function stickiesHtml(list, gs, bare) {
   const td = today();
   let h = `<div class="stickies">` + grp + gs.map(guideHtml).join('');
   list.forEach(x => {
-    const when = (x.ds === td ? '' : md(x.ds) + ' ') + (x.at || '');
+    const when = (x.ds === td ? '' : md(x.ds) + ' ') + hmS(x.at || '');
     const todo = x.kind !== 'note';
     h += `<div class="sticky"><div class="who"><span>${esc(todo ? agentLabel(x.src || (D.agent||{}).name) : T('비서 메모'))}</span><span>${esc(when)}</span></div>
       ${todo ? `<div class="tx">${esc(x.text)}</div>` : noteBody(x)}
@@ -2152,7 +2158,7 @@ async function loadCal(force) {
 function eventsOn(ds) { const c = D.calCache, want = calWant(); if (!c || c.url !== want) return []; return (c.events || []).filter(e => e.date === ds); }
 // 오늘의 일정: 캘린더 일정 + 플래너에 적은 약속(시각 있는 일)을 시각 순으로. 여기서 바로 약속을 적는다
 let _evAdd = ''; // 약속 적는 줄이 열린 곳: 't'(오늘 화면) | 'c'(달력) | ''
-function evTm(st, en) { return st + (en && en > st ? `<i>–${en}</i>` : ''); }
+function evTm(st, en) { if (!(en && en > st)) return hmS(st); const [a, z] = hmR(st, en, '|').split('|'); return `${a}<i>–${z}</i>`; }
 // ctx 't' = 오늘 화면(오늘 일정만), 'c' = 달력에서 고른 날
 function calHtml(ds, ctx) {
   ctx = ctx || 't';
@@ -2164,7 +2170,7 @@ function calHtml(ds, ctx) {
   if (ctx === 't' && !rows.length && !open) return ''; // 오늘에 일정이 없으면 일정 칸을 통째로 뺀다
   let h = `<div class="lbl"><span>${T('일정')}</span>${canAdd ? `<button onclick="_evAdd=_evAdd==='${ctx}'?'':'${ctx}';render();setTimeout(()=>{const e=document.getElementById('evT${ctx}');if(e)e.focus()},50)">${open ? T('닫기') : T('+ 약속')}</button>` : ''}</div>`;
   h += rows.map(({ e, r, gap }) => gap
-    ? `<div class="ev ruled gap"><span class="tm">${evTm(gap[0], gap[1])}</span><span class="et">${T('빈 시간')}</span><button class="gapb" onclick="_gapOpen=!_gapOpen;renderToday()">${_gapOpen ? T('닫기') : T('넣기')}</button></div>` + (_gapOpen ? (() => { const tm = x => { const [h, m] = x.split(':').map(Number); return h * 60 + m; }, len = tm(gap[1]) - tm(gap[0]), opts = [[60, T('1시간')], [120, T('2시간')]].filter(o => o[0] < len).concat([[0, T('전부')]]); return opts.length > 1 ? `<div class="ev ruled gapc"><span class="tm"></span><span class="et qb" style="padding:0">${opts.map(([v, n]) => `<button type="button" class="${_gapLen === v ? 'on' : ''}" onclick="_gapLen=${v};renderToday()">${n}</button>`).join('')}</span></div>` : ''; })() : '') + (_gapOpen ? gc.slice(0, 5).map(c => `<div class="ev ruled gapc"><span class="tm"></span><button class="et" onclick="placeGap('${c.id}')">${esc(c.title)}</button><button class="te" onclick="placeGap('${c.id}')">${T('{a}에', { a: gap[0] })}</button></div>`).join('') : '')
+    ? `<div class="ev ruled gap"><span class="tm">${evTm(gap[0], gap[1])}</span><span class="et">${T('빈 시간')}</span><button class="gapb" onclick="_gapOpen=!_gapOpen;renderToday()">${_gapOpen ? T('닫기') : T('넣기')}</button></div>` + (_gapOpen ? (() => { const tm = x => { const [h, m] = x.split(':').map(Number); return h * 60 + m; }, len = tm(gap[1]) - tm(gap[0]), opts = [[60, T('1시간')], [120, T('2시간')]].filter(o => o[0] < len).concat([[0, T('전부')]]); return opts.length > 1 ? `<div class="ev ruled gapc"><span class="tm"></span><span class="et qb" style="padding:0">${opts.map(([v, n]) => `<button type="button" class="${_gapLen === v ? 'on' : ''}" onclick="_gapLen=${v};renderToday()">${n}</button>`).join('')}</span></div>` : ''; })() : '') + (_gapOpen ? gc.slice(0, 5).map(c => `<div class="ev ruled gapc"><span class="tm"></span><button class="et" onclick="placeGap('${c.id}')">${esc(c.title)}</button><button class="te" onclick="placeGap('${c.id}')">${T('{a}에', { a: hmS(gap[0]) })}</button></div>`).join('') : '')
     : e
     ? `<div class="ev ruled ${isToday && !e.allDay && e.end && e.end <= hm ? 'past' : ''}"><span class="tm">${e.allDay ? T('종일') : evTm(e.start, e.end)}</span><span class="et">${esc(e.title)}</span></div>`
     : `<div class="ev ruled appt ${isToday && (r.atEnd || atOn(r, ds)) < hm ? 'past' : ''}"><span class="tm">${evTm(atOn(r, ds), r.atEnd)}</span><span class="et">${esc(tHead(r.title))}</span><span class="te">${apptClash(ds, atOn(r, ds), r.id) ? T('겹침') : r.block ? T('할 일') : T('약속')}</span><button class="evx" aria-label="${T('약속 지우기')}" onclick="dropAppt('${r.id}')">×</button></div>`).join('');
@@ -2316,11 +2322,11 @@ function shortT(t) { let x = String(t || '').replace(/^\[[^\]]{1,8}\]\s*/, ''); 
 function briefRows(ds) {
   const b = briefOf(ds), rows = [], seen = new Set(), day = dayOf(ds);
   const add = (r, tag, hot) => { if (!r || seen.has(r.id) || rows.length >= 5) return; seen.add(r.id); rows.push({ r, tag, hot, picked: (day.picks || []).includes(r.id) }); };
-  apptsOn(ds).forEach(r => add(r, atOn(r, ds), true));
+  apptsOn(ds).forEach(r => add(r, hmS(atOn(r, ds)), true));
   b.due.forEach(r => add(r, T('오늘'), true));
   overdueItems().slice(0, 2).forEach(r => add(r, T('지남'), true));
   b.soon.slice(0, 3).forEach(r => add(r, dTag(dleft(r.due)), dleft(r.due) <= 1));
-  if (b.gap && b.gapTop) add(b.gapTop, T('{a} 빔', { a: b.gap[0] }), false);
+  if (b.gap && b.gapTop) add(b.gapTop, T('{a} 빔', { a: hmS(b.gap[0]) }), false);
   return { b, rows };
 }
 let _slot = null, _fix = null;
@@ -2353,13 +2359,13 @@ async function placeSlot(id, cal) {
 function apptClash(ds, st, selfId) {
   const toM = x => { const [h, m] = x.split(':').map(Number); return h * 60 + m; }, a = toM(st), z = a + 30;
   const ev = eventsOn(ds).filter(e => !e.allDay && e.start).find(e => { const s0 = toM(e.start), e0 = e.end ? toM(e.end) : s0 + 60; return a < e0 && z > s0; });
-  if (ev) return `${ev.start}${ev.end ? '~' + ev.end : ''} ${shortT(ev.title)}`;
-  const r = apptsOn(ds).find(x => x.id !== selfId && Math.abs(toM(atOn(x, ds)) - a) < 30); return r ? `${atOn(r, ds)} ${shortT(r.title)}` : '';
+  if (ev) return `${ev.end ? hmR(ev.start, ev.end, H12 ? '–' : '~') : hmS(ev.start)} ${shortT(ev.title)}`;
+  const r = apptsOn(ds).find(x => x.id !== selfId && Math.abs(toM(atOn(x, ds)) - a) < 30); return r ? `${hmS(atOn(r, ds))} ${shortT(r.title)}` : '';
 }
 // 받침에 따라 조사: 받침 있으면 a(과/을/은), 없으면 b(와/를/는). 한글이 아니면 b
 function josa(w, a, b) { const c = String(w).trim().slice(-1).charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b; }
 function apptToast(st, ds, id) {
-  const r0 = rock(id), w = r0 && r0.block ? T('{st}{b}에 넣었어요', { st, b: r0.atEnd ? '–' + r0.atEnd : '' }) : `${st} ${T('약속으로 적었어요')}`; // 빈 시간에 넣은 할 일은 약속이 아니다
+  const r0 = rock(id), w = r0 && r0.block ? T('{st}{b}에 넣었어요', { st: hmS(st), b: r0.atEnd ? '–' + hmS(r0.atEnd) : '' }) : `${hmS(st)} ${T('약속으로 적었어요')}`; // 빈 시간에 넣은 할 일은 약속이 아니다
   const c = ds ? apptClash(ds, st.slice(-5), id) : '';
   if (c) { toast(`${w} · ${c}${josa(c, T('과'), T('와'))} ${T('겹쳐요')}`); return; } const lead = apptLead(); toast(isNative() && !notifyCfg().on ? `${w} ${T('· 알림이 꺼져 있어요(메뉴 › 알림)')}` : `${w} · ${lead ? T('{lead}분 전에', { lead }) : T('정각에')} ${T('알려요')}`); }
 function clearAt(id) { const r = rock(id); if (!r) return; delete r.at; delete r.atEnd; r.u = new Date().toISOString(); save(); render(); toast(T('시각을 뺐어요')); }
@@ -2404,8 +2410,8 @@ function apptHtml(ds) {
   if (popHidden('appt') || ds !== today()) return ''; const lead = apptLead(), now = Date.now();
   return apptsOn(ds).filter(r => { const t = new Date(r.at + ':00').getTime(); return now >= t - lead * 60000 && now < t + 3600000 && !noteOff('appt:' + r.id + ':' + r.at); }).map(r => {
     const left = Math.round((new Date(r.at + ':00').getTime() - now) / 60000);
-    logN('appt:' + ds + ':' + r.at.slice(11, 16) + ' ' + shortT(r.title), T('약속'), r.at.slice(11, 16) + ' ' + shortT(r.title), 'today');
-    return nSticky(T('약속'), r.at.slice(11, 16), bRow(r, r.at.slice(11, 16), true, `<button onclick="finishRock('${r.id}')">${T('끝')}</button>`) + `<div class="bev" style="white-space:normal">${left > 0 ? T('{left}분 뒤 약속이에요', { left }) : T('지금 약속이에요')}</div>`, `<button onclick="dropNote('appt:${r.id}:${r.at}')">${T('떼기')}</button>`, flashCls('appt'));
+    logN('appt:' + ds + ':' + r.at.slice(11, 16) + ' ' + shortT(r.title), T('약속'), hmS(r.at.slice(11, 16)) + ' ' + shortT(r.title), 'today');
+    return nSticky(T('약속'), hmS(r.at.slice(11, 16)), bRow(r, hmS(r.at.slice(11, 16)), true, `<button onclick="finishRock('${r.id}')">${T('끝')}</button>`) + `<div class="bev" style="white-space:normal">${left > 0 ? T('{left}분 뒤 약속이에요', { left }) : T('지금 약속이에요')}</div>`, `<button onclick="dropNote('appt:${r.id}:${r.at}')">${T('떼기')}</button>`, flashCls('appt'));
   }).join('');
 }
 // 알림으로 가는 내용은 모두 포스트잇으로도 붙는다. 알림을 꺼도 포스트잇은 붙는다
@@ -2419,7 +2425,7 @@ function eveHtml(ds) {
   let h = notifLine('evening', ds, T('오늘 닫기'));
   h += rest.map(r => `<div class="bf eve"><button aria-label="${T('끝냄')}" onclick="finishRock('${r.id}')" style="flex:none;width:20px;height:20px;margin-right:6px;border:1.5px solid currentColor;border-radius:4px;opacity:.7"></button><span class="bn open" style="cursor:default">${esc(tHead(r.title))}${r.due && !r.routine ? ` <span style="font-weight:400;font-size:12px;opacity:.75;white-space:nowrap">${T('{due}까지 ·', { due: md(r.due) })} ${dleft(r.due) <= 0 ? T('오늘') : dTag(dleft(r.due))}</span>` : ''}</span><span class="bb"><button onclick="_partAsk=_partAsk==='${r.id}'?null:'${r.id}';render();setTimeout(()=>{const e=document.getElementById('partIn');if(e)e.focus()},40)">${T('진행 적기')}</button></span>${_partAsk === r.id ? `<div class="partask"><input class="evein" id="partIn" placeholder="${T('어디까지 했나요')}" enterkeyhint="done" onkeydown="if(event.key==='Enter')partRock('${r.id}',this.value)"><button class="pill" onclick="partRock('${r.id}',document.getElementById('partIn').value)">${T('적기')}</button></div>` : ''}</div>`).join('');
   const tm = addDays(ds, 1), nx = eventsOn(tm).filter(e => !e.allDay).map(e => ({ k: e.start, t: e.title })).concat(apptsOn(tm).map(r => ({ k: atOn(r, tm), t: r.title }))).sort((x, y) => x.k < y.k ? -1 : 1), nAll = nx.length + eventsOn(tm).filter(e => e.allDay).length;
-  if (nAll) h += `<div class="bev" style="white-space:normal">${T('내일 일정 {nAll}개', { nAll })}${nx.length ? ` ${T('· 첫 일정')} ${nx[0].k} ${esc(shortT(nx[0].t))}` : ''}</div>`;
+  if (nAll) h += `<div class="bev" style="white-space:normal">${T('내일 일정 {nAll}개', { nAll })}${nx.length ? ` ${T('· 첫 일정')} ${hmS(nx[0].k)} ${esc(shortT(nx[0].t))}` : ''}</div>`;
   h += `<input class="evein" id="eveNote" placeholder="${T('한 줄 일기: 오늘 어땠나요')}" value="${esc(day.note)}" enterkeyhint="done" onkeydown="if(event.key==='Enter')this.blur()" onchange="eveNote(this.value)">`;
   logN('eve:' + ds, T('오늘 닫기'), nText(notifText('evening', ds)), 'today');
   return nSticky(T('오늘 닫기'), md(ds), h, `<button onclick="dropNote('eve:${ds}')">${T('떼기')}</button>`, flashCls('evening'));
@@ -2486,15 +2492,15 @@ function briefHtml(ds) {
   if (!tp && (D.days[ds] || {}).pickAt === 'done' && !b.ev.length && !(b.gap && b.gapTop)) return ''; // 아침에 오늘을 고른 날은 브리핑을 또 붙이지 않는다(캘린더 일정·빈 시간 제안이 있을 때만)
   let h = firedText('morning', ds) || tp ? notifLine('morning', ds, T('오늘 브리핑')) : '';
   const ap = apptsOn(ds), all = b.timed.map(e => ({ t: e.start, n: e.title })).concat(ap.map(r => ({ t: atOn(r, ds), n: r.title }))).sort((x, y) => x.t < y.t ? -1 : 1), cnt = b.ev.length + ap.length;
-  if (cnt && !h) { const f = all[0] || { t: T('종일'), n: b.ev[0].title }; h += `<div class="bev">${T('일정 {n}개', { n: cnt })}${ap.filter(r => !r.block).length ? T('(약속 {n})', { n: ap.filter(r => !r.block).length }) : ''} ${T('· 첫 일정')} <b>${f.t}</b> ${esc(shortT(f.n))}</div>`; }
-  if (b.gap && b.gapTop) { const g = b.gapTop, tm = addDays(ds, 1), dw = g.due && !/까지|마감/.test(g.title) ? T('{a}{b}까지인', { a: (g.due === ds ? T('오늘', null, 'in') : g.due === tm ? T('내일', null, 'in') : md(g.due)), b: (g.dueT ? ' ' + g.dueT : '') }) + (['en','es','de','fr'].includes(LANG) ? '' : ' ') : '';
-    h += `<div class="bev" style="white-space:normal">${b.gap[0]}–${T('{a}이 비어 있어요. {dw}\'{a2}\' 어때요', { a: b.gap[1], dw, a2: esc(shortT(g.title)) })}</div><div class="bf"><span class="bn"></span><span class="bb"><button onclick="briefPlace('${g.id}','${b.gap[0]}','${b.gap[1]}')">${T('이 시간에')}</button></span></div>`; }
+  if (cnt && !h) { const f = all[0] || { t: T('종일'), n: b.ev[0].title }; h += `<div class="bev">${T('일정 {n}개', { n: cnt })}${ap.filter(r => !r.block).length ? T('(약속 {n})', { n: ap.filter(r => !r.block).length }) : ''} ${T('· 첫 일정')} <b>${hmS(f.t)}</b> ${esc(shortT(f.n))}</div>`; }
+  if (b.gap && b.gapTop) { const g = b.gapTop, tm = addDays(ds, 1), dw = g.due && !/까지|마감/.test(g.title) ? T('{a}{b}까지인', { a: (g.due === ds ? T('오늘', null, 'in') : g.due === tm ? T('내일', null, 'in') : md(g.due)), b: (g.dueT ? ' ' + hmS(g.dueT) : '') }) + (['en','es','de','fr'].includes(LANG) ? '' : ' ') : '';
+    h += `<div class="bev" style="white-space:normal">${hmR(b.gap[0], b.gap[1], '|').split('|')[0]}–${T('{a}이 비어 있어요. {dw}\'{a2}\' 어때요', { a: hmS(b.gap[1]), dw, a2: esc(shortT(g.title)) })}</div><div class="bf"><span class="bn"></span><span class="bb"><button onclick="briefPlace('${g.id}','${b.gap[0]}','${b.gap[1]}')">${T('이 시간에')}</button></span></div>`; }
   // 오늘 먼저 할 것: 오늘 칸에서 마감이 가장 가까운 일(오늘 마감 → 어제 하다 만 일 → 가까운 마감 → 적은 순). 어제 남긴 한 줄을 같이 읽어 준다
   { const pk = (dayOf(ds).picks || []).map(rock).filter(r => r && !r._deleted && !r.done && !r.appt && !(r.checks && r.checks[ds])), yd = addDays(ds, -1), yn = r => (((D.days[yd] || {}).partNote || {})[r.id]) || '';
     const rank = r => r.due && r.due <= ds ? 0 : yn(r) ? 1 : r.due ? 2 : 3, onT = pk.filter(r => r.on && r.due === ds), top = b.gap && b.gapTop ? b.gapTop : pk.filter(r => !onT.includes(r)).sort((x, y) => rank(x) - rank(y) || ((x.due || '9') + (x.dueT || '99') < (y.due || '9') + (y.dueT || '99') ? -1 : 1))[0];
     const sh = t => { t = shortT(t); return t.length > 24 ? t.slice(0, 23) + '…' : t; };
-    const dtx = r => { if (!r.due) return ''; const d = (r.due === ds ? T('오늘', null, 'in') : r.due === addDays(ds, 1) ? T('내일', null, 'in') : md(r.due)) + (r.dueT ? ' ' + r.dueT : ''); return r.on ? d : T('{d}까지', { d }); };
-    if (onT.length) h += `<div class="bev" style="white-space:normal">${T('오늘 있는 일:')} ${onT.map(r => `'${esc(sh(r.title))}'${r.dueT ? ' ' + r.dueT : ''}`).join(', ')}</div>`;
+    const dtx = r => { if (!r.due) return ''; const d = (r.due === ds ? T('오늘', null, 'in') : r.due === addDays(ds, 1) ? T('내일', null, 'in') : md(r.due)) + (r.dueT ? ' ' + hmS(r.dueT) : ''); return r.on ? d : T('{d}까지', { d }); };
+    if (onT.length) h += `<div class="bev" style="white-space:normal">${T('오늘 있는 일:')} ${onT.map(r => `'${esc(sh(r.title))}'${r.dueT ? ' ' + hmS(r.dueT) : ''}`).join(', ')}</div>`;
     if (top && !(b.gap && b.gapTop)) h += `<div class="bev" style="white-space:normal">${T('오늘은')} <b>'${esc(sh(top.title))}'</b>${/^(en|es|de|fr)$/.test(LANG) ? ' ' : ''}${T('부터')}${dtx(top) ? ` · ${dtx(top)}` : ''}</div>`;
     if (top && yn(top)) h += `<div class="bev" style="white-space:normal;opacity:.85">${T('어제:')} ${esc(yn(top))}</div>`;
     const nx = openItems().filter(r => r !== top && !onT.includes(r) && !r.routine && r.due && r.due >= ds && dleft(r.due) <= 3).sort((x, y) => (x.due + (x.dueT || '99')) < (y.due + (y.dueT || '99')) ? -1 : 1)[0];
@@ -2510,8 +2516,8 @@ function notifText(k, ds) {
   if (k === 'morning' && featOn('brief')) {
     const b = briefOf(ds), parts = [];
     const ap = apptsOn(ds), fa = b.timed.map(e => ({ t: e.start, n: e.title })).concat(ap.map(r => ({ t: atOn(r, ds), n: r.title }))).sort((x, y) => x.t < y.t ? -1 : 1)[0];
-    const n = b.ev.length + ap.length, hm = t => { const [h, m] = t.split(':').map(Number); return LANG !== 'ko' ? t : T('{h}시', { h }) + (m ? ' ' + T('{m}분', { m }) : ''); };
-    if (fa) parts.push(n > 1 ? T('일정 {n}개, 첫 일정은 {t} {b}예요.', { n, t: fa.t, b: short(fa.n) }) : T('첫 일정은 {t} {b}예요.', { t: fa.t, b: short(fa.n) })); else if (b.ev.length) parts.push(T('종일 일정: {a}.', { a: short(b.ev[0].title) }));
+    const n = b.ev.length + ap.length, hm = t => { const [h, m] = t.split(':').map(Number); return LANG !== 'ko' ? hmS(t) : T('{h}시', { h }) + (m ? ' ' + T('{m}분', { m }) : ''); };
+    if (fa) parts.push(n > 1 ? T('일정 {n}개, 첫 일정은 {t} {b}예요.', { n, t: hmS(fa.t), b: short(fa.n) }) : T('첫 일정은 {t} {b}예요.', { t: hmS(fa.t), b: short(fa.n) })); else if (b.ev.length) parts.push(T('종일 일정: {a}.', { a: short(b.ev[0].title) }));
     // 마감('까지')과 그날의 일(픽업·상담)은 다르게 말한다. 그다음 오늘 먼저 할 일과 어제 남긴 한 줄
     const dl = b.due.filter(r => !r.on), on = b.due.filter(r => r.on), yn = r => (((D.days[addDays(ds, -1)] || {}).partNote || {})[r.id]) || '';
     if (dl.length) parts.push(T('오늘 마감: {a}.', { a: dl.map(r => short(r.title)).join(', ') }));
@@ -2593,7 +2599,7 @@ async function scheduleNotifs() {
   if (!c.off.appt) {
     const lead = apptLead(), now = Date.now();
     live().filter(r => !r.done && r.at).map(r => ({ r, t: new Date(r.at + ':00').getTime() })).filter(x => x.t - lead * 60000 > now && x.t - now < 7 * 86400000).sort((a, b) => a.t - b.t).slice(0, 40)
-      .forEach((x, i) => { const tt = `${x.r.at.slice(11, 16)} ${shortT(x.r.title)}`, bd = lead ? T('{lead}분 뒤 약속이에요', { lead }) : T('지금 약속이에요'); list.push({ id: 3000 + i, title: tt, body: bd, schedule: { at: new Date(x.t - lead * 60000), allowWhileIdle: true } }); sched.push({ k: 'appt:' + x.r.at.slice(0, 10) + ':' + tt, label: T('약속'), text: tt + ' · ' + bd, tab: 'today', at: x.t - lead * 60000 }); });
+      .forEach((x, i) => { const tk = `${x.r.at.slice(11, 16)} ${shortT(x.r.title)}`, tt = hmS(x.r.at.slice(11, 16)) + tk.slice(5), bd = lead ? T('{lead}분 뒤 약속이에요', { lead }) : T('지금 약속이에요'); list.push({ id: 3000 + i, title: tt, body: bd, schedule: { at: new Date(x.t - lead * 60000), allowWhileIdle: true } }); sched.push({ k: 'appt:' + x.r.at.slice(0, 10) + ':' + tk, label: T('약속'), text: tt + ' · ' + bd, tab: 'today', at: x.t - lead * 60000 }); });
   }
   if (!c.off.guide) guideNotifs(Date.now()).forEach(n => { list.push({ id: n.id, title: n.title, body: n.body, schedule: { at: n.at, allowWhileIdle: true } }); sched.push({ k: 'guide:' + n.ds, label: T('시작 안내'), text: n.title, tab: 'today', at: n.at.getTime() }); });
   D._sched = keepPast().concat(sched); _save0();
@@ -3221,7 +3227,7 @@ function pickMany(ids) { const day = dayOf(today()); ids.forEach(id => { if (!da
 let memoEdit = null, memoMove = null, memoDraft = '';
 function liveMemos() { return (D.memos || []).filter(m => m && !m._deleted).sort((a, b) => (a.at || '') < (b.at || '') ? 1 : -1); }
 function memoGrow(el) { if (!el) return; el.style.height = 'auto'; const row = 28, h = Math.max(row * (el.dataset.min || 2), Math.ceil(el.scrollHeight / row) * row); el.style.height = h + 'px'; }
-function memoWhen(at) { if (!at) return ''; const d = new Date(at), ds = dstr(d); return ds === today() ? String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : (ds.slice(0, 4) === today().slice(0, 4) ? md(ds) : ds.slice(2).replace(/-/g, '.')); }
+function memoWhen(at) { if (!at) return ''; const d = new Date(at), ds = dstr(d); return ds === today() ? hmS(String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')) : (ds.slice(0, 4) === today().slice(0, 4) ? md(ds) : ds.slice(2).replace(/-/g, '.')); }
 // 메모장에 보이는 것: 내가 적은 메모 + 비서 메모 중 내가 「메모로」 옮긴 것. 날짜별로 묶는다
 function memoEntries() {
   const out = liveMemos().map(m => { const d = new Date(m.at || Date.now()); return { m, id: m.id, text: m.text, ds: dstr(d), tm: String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'), by: !!m.by }; });
@@ -3241,7 +3247,7 @@ function renderMemo() {
     if (e.m && memoEdit === e.id) { h += `<div class="item memo"><div class="mg"></div><div class="bd"><textarea class="memoin" id="memoEd" data-min="1" style="padding:0;min-height:var(--row)" oninput="memoGrow(this)">${esc(e.text)}</textarea><div class="m"><span class="sp1"></span><button onclick="memoEdit=null;renderMemo()">${T('취소')}</button><button onclick="saveMemo('${e.id}')"><b>${T('저장')}</b></button></div></div></div>`; return; }
     const moved = src.toRock && rock(src.toRock) && !rock(src.toRock)._deleted;
     h += `<div class="item memo"><div class="mg"></div><div class="bd"><div class="t"><span class="tx">${esc(e.text)}</span></div>
-    <div class="m"><span>${[e.tm, e.by ? T('비서') : '', moved ? T('할 일 ✓') : ''].filter(Boolean).join(' · ')}</span><span class="sp1"></span>${moved ? '' : `<button onclick="memoMove=memoMove==='${e.id}'?null:'${e.id}';renderMemo()">${T('할 일로')}</button>`}${e.m ? `<button onclick="memoEdit='${e.id}';memoMove=null;renderMemo();setTimeout(()=>{const e=document.getElementById('memoEd');if(e){memoGrow(e);e.focus();}},30)">${T('고치기')}</button>` : ''}<button aria-label="${T('지우기')}" onclick="delMemo('${e.id}')">×</button></div>
+    <div class="m"><span>${[hmS(e.tm), e.by ? T('비서') : '', moved ? T('할 일 ✓') : ''].filter(Boolean).join(' · ')}</span><span class="sp1"></span>${moved ? '' : `<button onclick="memoMove=memoMove==='${e.id}'?null:'${e.id}';renderMemo()">${T('할 일로')}</button>`}${e.m ? `<button onclick="memoEdit='${e.id}';memoMove=null;renderMemo();setTimeout(()=>{const e=document.getElementById('memoEd');if(e){memoGrow(e);e.focus();}},30)">${T('고치기')}</button>` : ''}<button aria-label="${T('지우기')}" onclick="delMemo('${e.id}')">×</button></div>
     ${memoMove === e.id ? `<div class="bslot">${BUCKETS.map(([b, n]) => `<button onclick="memoToRock('${e.id}','${b}')">${n}</button>`).join('')}</div>` : ''}</div></div>`;
   });
   if (!list.length) h += `<div class="line faint ruled" style="font-size:14px;font-weight:400">${T('아직 적은 메모가 없어요')}</div>`;
