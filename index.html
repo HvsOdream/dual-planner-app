@@ -48,6 +48,13 @@
 }
 * { margin:0; padding:0; box-sizing:border-box; }
 html { -webkit-text-size-adjust: 100%; }
+/* 일본어·중국어: 한국어 글꼴의 한자 모양이 섞이지 않게 그 나라 글꼴을 먼저, 줄은 글자 사이에서 바꾸고 구두점은 줄 머리에 두지 않는다 */
+html:lang(ja) body, html:lang(ja) .postit .ph { font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic UI', Meiryo, 'Noto Sans JP', sans-serif; }
+html:lang(zh-Hans) body, html:lang(zh-Hans) .postit .ph { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif; }
+html:lang(zh-Hant) body, html:lang(zh-Hant) .postit .ph { font-family: -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif; }
+:is(html:lang(ja), html:lang(zh)) body { line-break: strict; } :is(html:lang(ja), html:lang(zh)) :is(.item .t .tx, .sticky .nwt, .sticky .dr, .mop .nm i, .sticky .tx, .login .why, .tour h2, .toast) { word-break: normal; }
+/* 메뉴 줄: 한국어 밖의 언어는 이름과 값이 길어 잘리므로 이름을 두 줄로 접는다 */
+html:not(:lang(ko)) .mgrp .mrow .in > b { flex: 0 3 auto; min-width: min-content; margin-right: auto; white-space: normal; text-wrap: balance; padding: 6px 0; } html:not(:lang(ko)) .mgrp .mrow .in > .v { flex: 0 1 auto; min-width: min-content; white-space: normal; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Segoe UI', 'Noto Sans KR', sans-serif;
   background: var(--paper); color: var(--ink); line-height: 1.4; font-size: 14px;
@@ -846,18 +853,20 @@ function weekStart(d) { const x = new Date(d); x.setHours(0,0,0,0); x.setDate(x.
 function weekKey(d) { return dstr(weekStart(d)); }
 function weekDates(ws) { return Array.from({length:7},(_,i)=>{ const x=new Date(ws); x.setDate(x.getDate()+i); return dstr(x); }); }
 function weekNo(d) { const x = new Date(d); x.setHours(0,0,0,0); x.setDate(x.getDate()+3-(x.getDay()+6)%7); const y = new Date(x.getFullYear(),0,4); return 1+Math.round(((x-y)/86400000-3+(y.getDay()+6)%7)/7); }
+const MDY = LANG === 'en' && /^en-US/i.test(navigator.language || ''); // 미국 영어 폰은 1/5를 1월 5일로 읽고 Dec 23으로 쓴다. 그 밖의 영어는 날/달, 23 Dec
+const enMd = (m, d) => MDY ? MON_EN[m - 1] + ' ' + d : d + ' ' + MON_EN[m - 1];
 const MON_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 // 스페인어·독일어·프랑스어: 날 다음 달(5 dic · 5. Dez. · 5 déc.), 요일은 앞에. 영어처럼 D-3 대신 말로 쓴다
 const EU = { es: { mon: ['ene','feb','mar','abr','may','jun','jul','ago','sept','oct','nov','dic'], ml: ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'], dt: n => n === 1 ? 'mañana' : 'en ' + n + ' días', ym: (y, m) => m + ' de ' + y, ymd: (y, m, d) => d + ' de ' + m + ' de ' + y },
   de: { mon: ['Jan.','Feb.','März','Apr.','Mai','Juni','Juli','Aug.','Sept.','Okt.','Nov.','Dez.'], ml: ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'], dot: 1, dt: n => n === 1 ? 'morgen' : 'in ' + n + ' Tagen', ym: (y, m) => m + ' ' + y, ymd: (y, m, d) => d + '. ' + m + ' ' + y },
   fr: { mon: ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'], ml: ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'], dt: n => n === 1 ? 'demain' : 'dans ' + n + ' jours', ym: (y, m) => m + ' ' + y, ymd: (y, m, d) => d + ' ' + m + ' ' + y } }[LANG];
 const cap = x => x.charAt(0).toUpperCase() + x.slice(1);
-function md(ds) { const [y,m,d] = ds.split('-').map(Number); return LANG === 'en' ? d + ' ' + MON_EN[m - 1] : EU ? d + (EU.dot ? '. ' : ' ') + EU.mon[m - 1] : m+'/'+d; }
+function md(ds) { const [y,m,d] = ds.split('-').map(Number); return LANG === 'en' ? enMd(m, d) : EU ? d + (EU.dot ? '. ' : ' ') + EU.mon[m - 1] : m+'/'+d; }
 function dTag(n) { return LANG === 'en' ? (n === 1 ? 'tomorrow' : 'in ' + n + ' days') : EU ? EU.dt(n) : LANG === 'ja' ? (n === 1 ? '明日' : 'あと' + n + '日') : LANG === 'zh-Hans' ? (n === 1 ? '明天' : '还有' + n + '天') : LANG === 'zh-Hant' ? (n === 1 ? '明天' : '還有' + n + '天') : 'D-' + n; } // 남은 날: D-3은 한국어에서만 쓴다
-function mdw(ds) { const w = wdn(new Date(ds + 'T00:00').getDay()); return LANG === 'en' || EU ? w + (LANG === 'de' ? ', ' : ' ') + md(ds) : md(ds) + ' ' + w; } // 12/5 금 · Fri 5 Dec · vie 5 dic · Fr, 5. Dez.
-function dayHead(m, d, w) { return LANG === 'en' ? w + ' ' + d + ' ' + MON_EN[m - 1] : EU ? w + (LANG === 'de' ? ', ' : ' ') + d + (EU.dot ? '. ' : ' ') + EU.mon[m - 1] : T('{a}월 {b}일 {c}요일', { a: m, b: d, c: w }); }
+function mdw(ds) { const w = wdn(new Date(ds + 'T00:00').getDay()); return LANG === 'en' || EU ? w + (LANG === 'de' || MDY ? ', ' : ' ') + md(ds) : md(ds) + ' ' + w; } // 12/5 금 · Fri 5 Dec · vie 5 dic · Fr, 5. Dez.
+function dayHead(m, d, w) { return LANG === 'en' ? w + (MDY ? ', ' : ' ') + enMd(m, d) : EU ? w + (LANG === 'de' ? ', ' : ' ') + d + (EU.dot ? '. ' : ' ') + EU.mon[m - 1] : T('{a}월 {b}일 {c}요일', { a: m, b: d, c: w }); }
 function ymLabel(y, m) { return LANG === 'en' ? ['January','February','March','April','May','June','July','August','September','October','November','December'][m - 1] + ' ' + y : EU ? cap(EU.ym(y, EU.ml[m - 1])) : T('{y}년 {b}월', { y, b: m }); }
-function ymdLabel(y, m, d) { return LANG === 'en' ? d + ' ' + MON_EN[m - 1] + ' ' + y : EU ? EU.ymd(y, EU.ml[m - 1], d) : T('{y}년 {m}월 {d}일', { y, m, d }); }
+function ymdLabel(y, m, d) { return LANG === 'en' ? enMd(m, d) + (MDY ? ', ' : ' ') + y : EU ? EU.ymd(y, EU.ml[m - 1], d) : T('{y}년 {m}월 {d}일', { y, m, d }); }
 function dayOf(ds) { if (!D.days[ds]) D.days[ds] = { intent:'', note:'', picks:[], inbox:[] }; return D.days[ds]; }
 const BUCKETS = [['urgent',T('A 급함·중요')],['important',T('B 중요')],['light',T('C 급함·가벼움')],['nice',T('D 나중에')]];
 function bucketName(b) { return (BUCKETS.find(x=>x[0]===b)||BUCKETS[2])[1]; }
@@ -881,7 +890,6 @@ function apptLead() { const v = notifyCfg().appt; return v === undefined || v ==
 // 적은 글에 '마감'이나 '까지'가 있으면 날짜(오늘·내일·모레, 요일, 11/20, 11월 20일)와 시각을 마감으로 읽는다. 제목은 그대로 둔다
 // 영어: by/due/until/before 가 있으면 날짜(today·tomorrow, Friday·next Mon, 5/12 = 5 December, 5 Dec·Dec 5)와 시각(2pm, 14:00, 2:30pm, noon)을 마감으로 읽는다
 // 숫자 날짜는 날/달 순서다(5/12 = 12월 5일). 달 자리가 12를 넘으면(12/25) 달/날로 본다
-const MDY = LANG === 'en' && /^en-US/i.test(navigator.language || ''); // 미국 영어 폰은 1/5를 1월 5일로 읽는다. 그 밖의 영어는 날/달
 function parseDueEn(t, loose) {
   const WD = '(sunday|monday|tuesday|wednesday|thursday|friday|saturday)', WA = '(sun|mon|tues?|wed|thur?s?|fri|sat)', MO = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
   const cue = /\b(by|due|until|till|before|deadline)\b/i.test(t);
@@ -1013,7 +1021,7 @@ function parseTime(t) {
   if (m) { let h = Number(m[2]); const mi = m[3] ? Number(m[3]) : /반/.test(t.split(m[4])[0]) ? 30 : 0; if (m[1] === '오후' && h < 12) h += 12; if (!m[1] && h >= 1 && h <= 7) h += 12; return [String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0'), m[4]]; }
   return null;
 }
-function fmtDue(r) { const ad = r.at ? r.at.slice(0, 10) : ''; const at = r.at && ad >= today(); return (at ? (ad === today() ? '' : md(ad) + ' ') + r.at.slice(11, 16) + (r.block ? T('부터') : ' ' + T('약속')) + (r.due && r.due !== ad ? ' · ' : '') : '') + (waiting(r) ? T('기다리는 중 ·') + ' ' : '') + (r.routine ? (T('주 {routine}회', { routine: r.routine })) : r.due && (r.due !== ad || !at) ? (T('{due}{b}까지만', { due: md(r.due), b: (r.dueT ? ' ' + r.dueT : '') })) : ''); }
+function fmtDue(r) { const ad = r.at ? r.at.slice(0, 10) : ''; const at = r.at && ad >= today(); return (at ? (ad === today() ? '' : md(ad) + ' ') + r.at.slice(11, 16) + (r.block ? T('부터', null, 'at') : ' ' + T('약속')) + (r.due && r.due !== ad ? ' · ' : '') : '') + (waiting(r) ? T('기다리는 중 ·') + ' ' : '') + (r.routine ? (T('주 {routine}회', { routine: r.routine })) : r.due && (r.due !== ad || !at) ? (T('{due}{b}까지만', { due: md(r.due), b: (r.dueT ? ' ' + r.dueT : '') })) : ''); }
 function checkedCount(r) { const ks = Object.keys(r.checks||{}); if (!r.routine) return ks.length; const ds = weekDates(weekStart(new Date())); return ks.filter(k => ds.includes(k)).length; }
 function streak() { let n = 0; const d = new Date(); for (let i=0;i<400;i++) { const ds = dstr(d); const day = D.days[ds]; const did = day && (day.picks||[]).some(id => (rock(id)||{}).checks && rock(id).checks[ds]); if (did) n++; else if (i>0) break; d.setDate(d.getDate()-1); } return n; }
 function toastAsk(m, label, fn) { const t = document.getElementById('toast'); toast._fn = fn; t.innerHTML = esc(m) + ` <button onclick="document.getElementById('toast').classList.remove('on','ask');if(toast._fn)toast._fn()">${esc(label)}</button>`; t.classList.add('on', 'ask'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on', 'ask'), 7000); }
@@ -1326,7 +1334,7 @@ function renderToday() {
   const eveIds = tops.length && tops[0] === notifStickies(ds) && eveHtml(ds) ? eveRest(ds).map(r => r.id) : [];
   // 포스트잇은 「오늘 할 것」과 일정 아래에 둔다. 처음 적는 날·알림을 누르고 온 때·저녁 오늘 닫기·돌아온 날만 맨 위에 편다
   const topFirst = (ds === today() && _dump) || back || tp || eveIds.length > 0;
-  const topsH = `${tops[0] || ''}${tops.length > 1 ? `<button class="morenotes" onclick="_moreNotes=!_moreNotes;renderToday()">${T('포스트잇 {a}장 더', { a: tops.length - 1 })} ${_moreNotes ? T('접기') : T('보기')}</button><div id="moreNotes" style="display:${_moreNotes ? 'block' : 'none'}">${tops.slice(1).join('')}</div>` : ''}`;
+  const topsH = `${tops[0] || ''}${tops.length > 1 ? `<button class="morenotes" onclick="_moreNotes=!_moreNotes;renderToday()">${T('포스트잇 {a}장 더', { a: tops.length - 1 })}${LANG === 'ko' ? ' ' : ' · '}${_moreNotes ? T('접기') : T('보기')}</button><div id="moreNotes" style="display:${_moreNotes ? 'block' : 'none'}">${tops.slice(1).join('')}</div>` : ''}`;
   let h = `<div class="sp"></div>${fresh.length ? `<button class="notebar" aria-expanded="${_noteOpen}" onclick="noteBar()"><b>${T('비서 메모 {n}건', { n: fresh.length })}</b><span>${_noteOpen ? T('접기') : T('펼치기')}</span></button>${_noteOpen ? notePager(fresh, 'top') : ''}` : ''}${topFirst ? topsH : ''}
 
   <div class="lbl" id="pickLbl"><span>${T('오늘 할 것')} <span style="font-weight:400;color:var(--muted)">${picks.length ? doneN+'/'+picks.length : ''}</span></span><button onclick="const e=document.getElementById('quickIn');if(e){e.scrollIntoView({block:'center'});e.focus()}">${T('+ 추가')}</button></div>`;
@@ -1889,7 +1897,7 @@ function subRange(from) { const d = new Date(from + 'T00:00:00'); d.setFullYear(
 function accessEnd() { const u = (D.sub && D.sub.until) || '', t = trialEnd(); return u > t ? u : t; }
 // 그 날짜의 장을 쓸 수 있는가. 지난 날짜와 속지 안의 날짜는 열려 있고, 속지 끝 뒤의 날짜만 닫힌다(마감 날짜로 적는 것은 막지 않는다)
 function dayLocked(ds) { if (!SELL || D.preview === 'paid') return false; if (D.preview === 'free') return ds >= today(); return ds > accessEnd(); }
-function kDate(ds) { const [y, m, d] = String(ds || '').split('-').map(Number); if (!y) return ''; return LANG === 'en' ? d + ' ' + MON_EN[m - 1] : EU ? md(ds) : LANG === 'ko' ? `${m}월 ${d}일` : `${m}月${d}日`; }
+function kDate(ds) { const [y, m, d] = String(ds || '').split('-').map(Number); if (!y) return ''; return LANG === 'en' ? enMd(m, d) : EU ? md(ds) : LANG === 'ko' ? `${m}월 ${d}일` : `${m}月${d}日`; }
 function lockStop() { if (!dayLocked(today())) return false; toast(T('새로 적으려면 1년치 속지가 있어야 해요')); openSub(); return true; }
 function lockHtml() { const had = !!(D.sub && D.sub.until); return `<div class="stickies" style="padding-top:16px"><div class="sticky wide"><div class="who"><span>${T('비서')}</span><span>${T('속지 끝')}</span></div><div class="tx"><b>${had ? T('속지가 {until}에 끝났어요', { until: kDate(D.sub.until) }) : T('한 달치 속지를 다 썼어요')}</b><div class="hint" style="margin-top:4px">${T('적어 둔 할 일과 메모, 지난 기록은 그대로 볼 수 있어요. 오늘부터 다시 쓰려면 1년치 속지를 끼워 주세요')}</div></div><div class="act"><button onclick="openSub()">${T('1년치 속지 보기')}</button></div></div></div>`; }
 function subActive() { return !!(D.sub && D.sub.until && D.sub.until >= today()); }
@@ -2478,7 +2486,7 @@ function briefHtml(ds) {
   if (!tp && (D.days[ds] || {}).pickAt === 'done' && !b.ev.length && !(b.gap && b.gapTop)) return ''; // 아침에 오늘을 고른 날은 브리핑을 또 붙이지 않는다(캘린더 일정·빈 시간 제안이 있을 때만)
   let h = firedText('morning', ds) || tp ? notifLine('morning', ds, T('오늘 브리핑')) : '';
   const ap = apptsOn(ds), all = b.timed.map(e => ({ t: e.start, n: e.title })).concat(ap.map(r => ({ t: atOn(r, ds), n: r.title }))).sort((x, y) => x.t < y.t ? -1 : 1), cnt = b.ev.length + ap.length;
-  if (cnt && !h) { const f = all[0] || { t: T('종일'), n: b.ev[0].title }; h += `<div class="bev">${T('일정 {cnt}개', { cnt })}${ap.filter(r => !r.block).length ? `${T('(약속')} ${ap.filter(r => !r.block).length})` : ''} ${T('· 첫 일정')} <b>${f.t}</b> ${esc(shortT(f.n))}</div>`; }
+  if (cnt && !h) { const f = all[0] || { t: T('종일'), n: b.ev[0].title }; h += `<div class="bev">${T('일정 {n}개', { n: cnt })}${ap.filter(r => !r.block).length ? T('(약속 {n})', { n: ap.filter(r => !r.block).length }) : ''} ${T('· 첫 일정')} <b>${f.t}</b> ${esc(shortT(f.n))}</div>`; }
   if (b.gap && b.gapTop) { const g = b.gapTop, tm = addDays(ds, 1), dw = g.due && !/까지|마감/.test(g.title) ? T('{a}{b}까지인', { a: (g.due === ds ? T('오늘', null, 'in') : g.due === tm ? T('내일', null, 'in') : md(g.due)), b: (g.dueT ? ' ' + g.dueT : '') }) + (['en','es','de','fr'].includes(LANG) ? '' : ' ') : '';
     h += `<div class="bev" style="white-space:normal">${b.gap[0]}–${T('{a}이 비어 있어요. {dw}\'{a2}\' 어때요', { a: b.gap[1], dw, a2: esc(shortT(g.title)) })}</div><div class="bf"><span class="bn"></span><span class="bb"><button onclick="briefPlace('${g.id}','${b.gap[0]}','${b.gap[1]}')">${T('이 시간에')}</button></span></div>`; }
   // 오늘 먼저 할 것: 오늘 칸에서 마감이 가장 가까운 일(오늘 마감 → 어제 하다 만 일 → 가까운 마감 → 적은 순). 어제 남긴 한 줄을 같이 읽어 준다
@@ -2487,7 +2495,7 @@ function briefHtml(ds) {
     const sh = t => { t = shortT(t); return t.length > 24 ? t.slice(0, 23) + '…' : t; };
     const dtx = r => { if (!r.due) return ''; const d = (r.due === ds ? T('오늘', null, 'in') : r.due === addDays(ds, 1) ? T('내일', null, 'in') : md(r.due)) + (r.dueT ? ' ' + r.dueT : ''); return r.on ? d : T('{d}까지', { d }); };
     if (onT.length) h += `<div class="bev" style="white-space:normal">${T('오늘 있는 일:')} ${onT.map(r => `'${esc(sh(r.title))}'${r.dueT ? ' ' + r.dueT : ''}`).join(', ')}</div>`;
-    if (top && !(b.gap && b.gapTop)) h += `<div class="bev" style="white-space:normal">${T('오늘은')} <b>'${esc(sh(top.title))}'</b>${T('부터')}${dtx(top) ? ` · ${dtx(top)}` : ''}</div>`;
+    if (top && !(b.gap && b.gapTop)) h += `<div class="bev" style="white-space:normal">${T('오늘은')} <b>'${esc(sh(top.title))}'</b>${/^(en|es|de|fr)$/.test(LANG) ? ' ' : ''}${T('부터')}${dtx(top) ? ` · ${dtx(top)}` : ''}</div>`;
     if (top && yn(top)) h += `<div class="bev" style="white-space:normal;opacity:.85">${T('어제:')} ${esc(yn(top))}</div>`;
     const nx = openItems().filter(r => r !== top && !onT.includes(r) && !r.routine && r.due && r.due >= ds && dleft(r.due) <= 3).sort((x, y) => (x.due + (x.dueT || '99')) < (y.due + (y.dueT || '99')) ? -1 : 1)[0];
     if (nx) h += `<div class="bev" style="white-space:normal">${nx.on ? T('그다음') : T('그다음 마감')}: '${esc(sh(nx.title))}' ${dtx(nx)}${dleft(nx.due) > 0 ? ' · ' + dTag(dleft(nx.due)) : ''}</div>`; }
@@ -3002,7 +3010,7 @@ function renderPlan() {
 }
 // 날짜 고르기: 아이폰 기본 달력에는 취소가 없어서 앱 것을 쓴다. 날짜를 누르면 바로 정해지고, 취소·바깥 누르기는 아무것도 안 바꾼다
 let dp = null;
-function dLabel(v) { const w = v && DOW[(new Date(v + 'T00:00').getDay() + 6) % 7]; return v ? (LANG === 'en' || EU ? w + ' ' + md(v) : md(v) + ' ' + w) : T('날짜 없음'); }
+function dLabel(v) { const w = v && DOW[(new Date(v + 'T00:00').getDay() + 6) % 7]; return v ? (LANG === 'en' || EU ? w + (LANG === 'de' || MDY ? ', ' : ' ') + md(v) : md(v) + ' ' + w) : T('날짜 없음'); }
 function dBtn(v, call, extra) { return `<button type="button" class="dbtn ${v ? '' : 'none'} ${extra || ''}" onclick="${call}">${dLabel(v)}</button>`; }
 function openDate(val, opts, cb) { opts = opts || {}; dp = { val: val || '', month: (val || today()).slice(0, 7) + '-01', allowNone: !!opts.allowNone, title: opts.title || T('날짜'), cb, cancel: opts.cancel }; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); renderDate(); }
 function closeDate(c) { const k = c === true && dp && dp.cancel; dp = null; const el = document.getElementById('dpick'); if (el) el.remove(); if (k) k(); }

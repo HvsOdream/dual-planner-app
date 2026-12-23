@@ -8,6 +8,10 @@
    "name": "1-Year Refill",
    "description": "Twelve months of pages. Does not auto-renew."
   },
+  "en-GB": {
+   "name": "1-Year Refill",
+   "description": "Twelve months of pages. Does not auto-renew."
+  },
   "ja": {
    "name": "1年分リフィル",
    "description": "12か月分のリフィルです。自動更新はありません。"

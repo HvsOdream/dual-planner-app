@@ -126,7 +126,7 @@ def store():  # docs/store-text.json의 언어별 상점 글을 앱 정보(이�
 if ACTION == 'store': store(); sys.exit(0)
 def shots():  # brand/store의 아이폰 스크린샷(iphone63-*.jpg)을 VER 버전의 언어마다 올린다. 한국어는 brand/store, 그 밖은 brand/store/<언어>. 아이패드(ipad13-*.jpg)는 한국어 밖의 언어만 올린다(한국어 패드 칸은 이미 있는 것을 둔다)
     import hashlib, glob
-    root = os.path.join(os.path.dirname(__file__), '..', 'brand', 'store'); DIR = {'ko': '', 'en-US': 'en', 'zh-Hans': 'zh-Hans', 'zh-Hant': 'zh-Hant', 'ja': 'ja', 'es-ES': 'es', 'es-MX': 'es', 'de-DE': 'de', 'fr-FR': 'fr'}
+    root = os.path.join(os.path.dirname(__file__), '..', 'brand', 'store'); DIR = {'ko': '', 'en-US': 'en', 'en-GB': 'en', 'zh-Hans': 'zh-Hans', 'zh-Hant': 'zh-Hant', 'ja': 'ja', 'es-ES': 'es', 'es-MX': 'es', 'de-DE': 'de', 'fr-FR': 'fr'}
     v = next((x for x in versions() if x[1] == VER), None) or sys.exit(f'no version {VER}')
     locs = {L['attributes']['locale']: L['id'] for L in api('GET', f'/v1/appStoreVersions/{v[0]}/appStoreVersionLocalizations?limit=50')['data']}
     sets = lambda lid: {x['attributes']['screenshotDisplayType']: x['id'] for x in api('GET', f'/v1/appStoreVersionLocalizations/{lid}/appScreenshotSets?limit=50')['data']}
