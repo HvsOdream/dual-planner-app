@@ -379,6 +379,10 @@ async function ui(browser, label, ctxOpts) {
   C('적기: 메모로 둔다', await ev(() => (D.memos || []).some(m => m.text === '수업 아이디어 하나')));
   await ev(() => { window._cyS = JSON.stringify({ r: D.rocks, d: D.days, c: D.carried }); const td = today(), yd = addDays(td, -1), dd = addDays(td, 1); D.rocks = [{ id: 'cy_dl', week: weekKey(new Date()), bucket: 'urgent', role: '', title: '넘기기 마감 날 칸에 있는 일', due: dd, done: false, carry: 0, checks: {} }, { id: 'cy_x', week: weekKey(new Date()), bucket: 'urgent', role: '', title: '넘기기 채움', done: false, carry: 0, checks: {} }, { id: 'cy_y', week: weekKey(new Date()), bucket: 'urgent', role: '', title: '넘기기 채움 2', done: false, carry: 0, checks: {} }]; D.days = {}; D.days[yd] = { picks: ['cy_dl'] }; D.days[dd] = { picks: ['cy_dl'] }; D.carried = ''; carryIn(); });
   C('넘기기: 마감 날 칸에 놓인 일도 오늘로 가져왔다 못 했으면 다음 날 오늘 칸으로 넘어온다', await ev(() => (dayOf(today()).picks || []).includes('cy_dl')));
+  C('넘기기: 마감이 닷새 지나도 끝낼 때까지 오늘 칸에 남고, 오늘에서 뺀 일은 다음 날 돌아오지 않는다', await ev(() => {
+    const td = today(), yd = addDays(td, -1), y2 = addDays(td, -2), mk = (id, x) => Object.assign({ id, week: weekKey(new Date()), bucket: 'urgent', role: '', title: id, due: addDays(td, -5), done: false, carry: 0, checks: {} }, x);
+    D.rocks = [mk('cy_old'), mk('cy_off'), mk('cy_fin', { done: true })]; D.days = {}; D.days[y2] = { picks: ['cy_old', 'cy_off', 'cy_fin'] }; D.days[yd] = { picks: ['cy_old', 'cy_fin'] }; D.carried = yd; carryIn();
+    const near = dayOf(td).picks.join(); D.days = {}; D.days[addDays(td, -20)] = { picks: ['cy_old'] }; D.carried = addDays(td, -20); carryIn(); return near === 'cy_old' && dayOf(td).picks.join() === 'cy_old'; }));
   await ev(() => { const o = JSON.parse(window._cyS); D.rocks = o.r; D.days = o.d; D.carried = o.c; go('today'); });
   // 아침 오늘 고르기
   await ev(() => { window._pkS = JSON.stringify({ r: D.rocks, d: D.days, p: D.plans, g: D.guide, c: D.carried }); const td = today(), mk = (o) => Object.assign({ id: uid(), week: weekKey(new Date()), bucket: 'urgent', role: '', done: false, carry: 0, checks: {} }, o);
