@@ -115,7 +115,6 @@ window.DP_DICT = {
   "+ 계획": "+ Plan",
   "시각 빼기": "Quitar hora",
   "오늘에서 빼기": "Quitar de Hoy",
-  "남은 {n}개는 위 「오늘 닫기」에서 정리해요": "Ordena las {n} restantes en «Cerrar el día», arriba",
   "어제 남은 일 {carriedN}개를 오늘 칸으로 넘겨 뒀어요": "Pasé a hoy {carriedN} pendientes de ayer",
   "어느 칸에 적을지": "En qué casilla",
   "곧 마감": "Vence pronto",

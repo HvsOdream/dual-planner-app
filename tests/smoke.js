@@ -73,16 +73,17 @@ async function ui(browser, label, ctxOpts) {
   }
   for (const d of [-1, 1]) { await ev(d => { go('review'); selDay(addDays(today(), d)); }, d); const o = await overflow(); C(`달력 ${d < 0 ? '어제' : '내일'} 상세에 넘치는 줄이 없다`, !o.length, o.slice(0, 4)); }
 
-  // 2. 오늘: 저녁 포스트잇, 제목 펼치기, 내일로, 일기로 닫기
+  // 2. 오늘: 밤에도 할 일은 목록에, 제목 펼치기, 내일로
   await ev(() => go('today'));
-  C('오늘 닫기 포스트잇이 붙는다(알림 꺼짐)', await ev(() => !!document.getElementById('eveNote')));
+  C('저녁 시각이 지나도 오늘 화면에 「오늘 닫기」가 붙지 않고, 한 줄 일기는 회고에 하나만 있다', await ev(() => nowHM() >= eveTime() && !document.getElementById('eveNote') && ![...document.querySelectorAll('#today .sticky .who')].some(e => /오늘 닫기/.test(e.textContent)) && document.querySelectorAll('#today input[aria-label="한 줄 일기"]').length === 1));
+  C('밤에 오늘로 올린 일은 「오늘 할 것」 목록에 그대로 있다', await ev(() => { const row = () => [...document.querySelectorAll('#today .item')].some(e => e.querySelector('.chk') && e.textContent.includes(tHead(rock('b1').title))); const before = row(); pick('b1'); const after = row(); unpick('b1'); return !before && after; }));
   C('약속 포스트잇이 붙는다', await ev(() => [...document.querySelectorAll('#today .sticky .who')].some(e => /약속/.test(e.textContent))));
   C('오늘 화면에 내일 일정이 없다', await ev(() => !document.querySelector('#today .ev.tmr') && ![...document.querySelectorAll('#today .ev')].some(e => /산학협력단/.test(e.textContent))));
   C('일정 줄에 시작–끝이 붙어 나온다', await ev(() => [...document.querySelectorAll('#today .ev .tm')].some(e => /09:00–10:30/.test(e.textContent))));
   await pg.locator('#today .sticky .bn').first().click(); C('포스트잇 제목을 누르면 펼쳐진다', await ev(() => !!document.querySelector('#today .sticky .bn.open')));
   await ev(() => { toTomorrow('a1'); finishRock('a2'); });
   C('내일로: 내일 칸으로 옮겨 적는다', await ev(() => (D.days[addDays(today(), 1)].picks || []).includes('a1') && !D.days[today()].picks.includes('a1')));
-  await ev(() => eveNote('점검용 한 줄')); C('남은 일 없고 일기를 적으면 오늘 닫기가 떨어진다', await ev(() => !document.getElementById('eveNote') && dayOf(today()).note === '점검용 한 줄'));
+  await ev(() => { const e = document.querySelector('#today input[aria-label="한 줄 일기"]'); e.value = '점검용 한 줄'; e.dispatchEvent(new Event('change')); }); C('회고 칸에 적은 일기가 그날 기록에 남는다', await ev(() => dayOf(today()).note === '점검용 한 줄'));
   // 오늘로 옮긴 일의 비서 메모: 오늘 줄에 펼친 채로 보이고, 사용자가 눌러야만 접힌다
   await ev(() => { const r = rock('b1'); r.why = '심사위원 세 명, 분량 10쪽'; save(); pick('b1'); });
   C('오늘로 옮긴 일의 비서 메모가 오늘 줄에 보인다', await ev(() => [...document.querySelectorAll('#today .why.wy1')].some(e => /심사위원/.test(e.textContent))));
@@ -102,11 +103,12 @@ async function ui(browser, label, ctxOpts) {
   await ev(() => { nTap = null; dayOf(today()).note = ''; D.rocks.push({ id: 'ev1', week: today(), bucket: 'urgent', role: '', title: '저녁 점검용', done: false, carry: 0, checks: {} }); dayOf(today()).picks.push('ev1'); onNotifTap(2001); });
   C('저녁 알림: 오늘 닫기가 팝업으로 뜬다', await ev(() => !!document.querySelector('#npop #eveNote') && document.querySelectorAll('#eveNote').length === 1));
   C('오늘 닫기 줄에는 [진행 적기]만 있고 [내일로]는 없다', await ev(() => { const b = [...document.querySelectorAll('#npop .bb button')].map(e => e.textContent); return b.includes('진행 적기') && !b.includes('내일로'); }));
+  await pg.locator('#npop .npf button', { hasText: '닫기' }).click(); C('저녁 팝업을 닫으면 오늘 화면에 남지 않고 할 일은 목록에 있다', await ev(() => !document.getElementById('eveNote') && [...document.querySelectorAll('#today .item')].some(e => /저녁 점검용/.test(e.textContent)))); await ev(() => onNotifTap(2001));
   await pg.fill('#npop #eveNote', '팝업에서 쓴 일기'); await ev(() => document.querySelector('#npop #eveNote').blur()); await pg.waitForTimeout(150);
   C('팝업 안에서 일기를 적으면 팝업이 닫히고, 남은 일은 다음 날 넘어올 일로 잡힌다', await ev(() => !document.getElementById('npop') && dayOf(today()).note === '팝업에서 쓴 일기' && picksFor(addDays(today(), 1)).some(r => r.id === 'ev1')));
   await ev(() => { nTap = null; dropNote('brief:' + today()); });
   await ev(() => { isNative = () => true; const ds = today(); D.nLast = ''; dayOf(ds).note = ''; D.noteOff['eve:' + ds] = ds; D._sched = [{ k: 'eve:' + ds, label: '오늘 닫기', text: '오늘 닫기 · 놓친 알림', tab: 'today', at: Date.now() - 120000 }]; D.nlog = (D.nlog || []).filter(x => x.via !== 'n' && x.k !== 'eve:' + ds); go('memo'); notifCatchUp(); isNative = () => false; });
-  C('알림 뒤 10분 안에 열면 팝업 없이 맨 위에 붙는다', await ev(() => !!nTap && nTap.k === 'evening' && !!document.querySelector('#today #eveNote') && !document.getElementById('npop')), await ev(() => ({ nTap, last: D.nLast, log: (D.nlog || []).filter(x => /^eve/.test(x.k)), sched: D._sched, tab, eve: !!document.getElementById('eveNote') })));
+  C('저녁 알림 뒤 10분 안에 열면 오늘 화면만 연다(포스트잇 없음)', await ev(() => !!nTap && nTap.k === 'evening' && !document.getElementById('eveNote') && !document.getElementById('npop')), await ev(() => ({ nTap, last: D.nLast, log: (D.nlog || []).filter(x => /^eve/.test(x.k)), sched: D._sched, tab, eve: !!document.getElementById('eveNote') })));
   await ev(() => { nTap = null; });
   // 3. 하면 좋은 일
   await ev(() => { D.guide = D.guide || { done: {}, off: {} }; D.guide.off = Object.assign({}, D.guide.off, { write: true, notify: true, login: true, ai: true, cal: true, agent: true }); render(); }); // 첫인사는 다 넘긴 사람
@@ -696,7 +698,7 @@ async function firstRun(browser) {
   const ctx = await browser.newContext(Object.assign({ timezoneId: 'Asia/Seoul', locale: 'ko-KR' }, devices['iPhone 14'])), pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', e => errs.push(e.message));
   await ctx.route('**/*', r => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
-  await pg.clock.install({ time: new Date(new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10) + 'T12:00:00+09:00') }); // 밤 9시 반 뒤에 돌려도 첫날 낮 화면으로 본다(밤에는 「오늘 닫기」가 먼저 떠서 쏟아 적기 칸이 가려진다)
+  await pg.clock.install({ time: new Date(new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10) + 'T12:00:00+09:00') }); // 밤 9시 반 뒤에 돌려도 첫날 낮 화면으로 본다
   await pg.goto(PAGE); await pg.waitForTimeout(1500);
   const C = (name, ok, detail) => check('[첫 실행] ' + name, ok, detail), ev = fn => pg.evaluate(fn);
   C('처음에는 인사 한 장만 뜬다(건너뛰기 없이 시작하기 하나)', await ev(() => !!document.querySelector('#tour.hi .hw svg') && !document.querySelector('#tour .sk') && document.querySelector('#tour .nx').textContent === '시작하기'));
