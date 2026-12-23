@@ -704,6 +704,10 @@ async function firstRun(browser) {
   C('처음 적은 날에는 로그인·AI·캘린더 포스트잇을 더 띄우지 않는다', await ev(() => helloNext() === null));
   C('처음 쏟아 적으면 오늘 할 것을 짚는다', await ev(() => !!document.getElementById('coach') && document.body.classList.contains('coaching')));
   await ev(() => document.querySelectorAll('.dpick').forEach(e => e.remove())); await pg.click('#coach button');
+  C('시각 있는 줄(약속)만 적었어도 첫인사를 다시 띄우지 않는다(그날도 다음 날도)', await ev(() => {
+    const keep = D.rocks, fd = D.guide.firstDay; D.rocks = []; const empty = (helloNext() || {}).id;
+    putLine('목요일 15시 회의'); const only = D.rocks.length === 1 && D.rocks.every(r => r.appt), same = helloNext(); D.guide.firstDay = addDays(today(), -1); const next = (helloNext() || {}).id;
+    D.rocks = keep; D.guide.firstDay = fd; return empty === 'write' && only && same === null && !!next && next !== 'write'; }));
   C('「알겠어요」를 누르면 다시 뜨지 않는다', await ev(() => { _dump = 'more'; render(); document.getElementById('dumpIn').value = '세금 서류'; weekDump(); return !document.getElementById('coach') && D.guide.coach === 1; }));
   await pg.reload(); await pg.waitForTimeout(1300);
   C('다시 켜면 소개가 안 뜬다', await ev(() => !document.getElementById('tour')));
