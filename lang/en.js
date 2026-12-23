@@ -115,7 +115,6 @@ window.DP_DICT = {
   "+ 계획": "+ Plan",
   "시각 빼기": "Remove time",
   "오늘에서 빼기": "Remove from Today",
-  "남은 {n}개는 위 「오늘 닫기」에서 정리해요": "Sort the remaining {n} in “Close the day” above",
   "어제 남은 일 {carriedN}개를 오늘 칸으로 넘겨 뒀어요": "Carried {carriedN} unfinished from yesterday into today",
   "어느 칸에 적을지": "Which box",
   "곧 마감": "Due soon",
