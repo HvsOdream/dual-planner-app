@@ -383,6 +383,11 @@ async function ui(browser, label, ctxOpts) {
     const td = today(), yd = addDays(td, -1), y2 = addDays(td, -2), mk = (id, x) => Object.assign({ id, week: weekKey(new Date()), bucket: 'urgent', role: '', title: id, due: addDays(td, -5), done: false, carry: 0, checks: {} }, x);
     D.rocks = [mk('cy_old'), mk('cy_off'), mk('cy_fin', { done: true })]; D.days = {}; D.days[y2] = { picks: ['cy_old', 'cy_off', 'cy_fin'] }; D.days[yd] = { picks: ['cy_old', 'cy_fin'] }; D.carried = yd; carryIn();
     const near = dayOf(td).picks.join(); D.days = {}; D.days[addDays(td, -20)] = { picks: ['cy_old'] }; D.carried = addDays(td, -20); carryIn(); return near === 'cy_old' && dayOf(td).picks.join() === 'cy_old'; }));
+  { const pr = await ev(() => { const td = today(), tm = addDays(td, 1), yd = addDays(td, -1), mk = (id, x) => Object.assign({ id, week: weekKey(new Date()), bucket: 'urgent', role: '', title: '진행 ' + id, done: false, carry: 0, checks: {} }, x);
+      D.rocks = [mk('pt_a'), mk('pt_b', { bucket: 'important', due: addDays(td, 3) }), mk('pt_c', { bucket: 'important', due: addDays(td, 3) }), mk('pt_d', { done: true, doneAt: td, checks: { [td]: true } })]; D.days = {}; D.days[td] = { picks: ['pt_a', 'pt_b', 'pt_d'] }; D.carried = td;
+      partRock('pt_a', '절반까지 함'); partRock('pt_b', ''); const a = dayOf(td).picks.join() === 'pt_a,pt_b,pt_d' && !(dayOf(tm).picks || []).length, b = /3.*끝 1 · 일부 진행 2/.test(notifText('evening', td).title), c = /오늘: 절반까지 함/.test(partNote(rock('pt_a'), td));
+      D.days = {}; D.days[yd] = { picks: ['pt_a', 'pt_b', 'pt_c'], part: ['pt_b'] }; D.carried = yd; const e = picksFor(tm).length; carryIn(); return { a, b, c, d: dayOf(td).picks.join() === 'pt_a,pt_b', e }; });
+    C('진행 적기: 적은 일이 오늘 칸에 그대로 남는다', pr.a, pr); C('진행 적기: 오늘 개수를 두 번 세지 않는다', pr.b, pr); C('진행 적기: 오늘 줄에 적은 진행이 보인다', pr.c, pr); C('진행 적기: 못 끝낸 일은 B라도 다음 날 오늘로 넘어온다', pr.d, pr); }
   await ev(() => { const o = JSON.parse(window._cyS); D.rocks = o.r; D.days = o.d; D.carried = o.c; go('today'); });
   // 아침 오늘 고르기
   await ev(() => { window._pkS = JSON.stringify({ r: D.rocks, d: D.days, p: D.plans, g: D.guide, c: D.carried }); const td = today(), mk = (o) => Object.assign({ id: uid(), week: weekKey(new Date()), bucket: 'urgent', role: '', done: false, carry: 0, checks: {} }, o);
