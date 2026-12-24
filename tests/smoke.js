@@ -513,7 +513,7 @@ async function server() {
     const tl = async ua => (await (await w.fetch(new Request(`https://x/u/${T}/mcp`, { method: 'POST', headers: { 'user-agent': ua }, body: '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' }), env)).json()).result.tools.find(t => t.name === 'planner_add'); C('digest 칸은 Claude에게만 보인다(ChatGPT 심사 중)', !!(await tl('Claude-User')).inputSchema.properties.digest && !/digest/.test(JSON.stringify(await tl('openai-mcp/1.0.0'))));
     await on(false); await add([{ text: '알림 끈 뒤 적은 일', kind: 'item', bucket: 'C' }], DG); C('알림을 끄면 보내지 않는다', sent.length === 1, sent.length);
     await on(true); status = 410; await add([{ text: '앱을 지운 폰', kind: 'item', bucket: 'C' }], DG); C('앱을 지운 폰은 목록에서 뺀다', sent.length === 2 && !kv.has('push:' + T) && !kv.has('pushdev:' + dev));
-    kv.set('push:other_token_0123456789', JSON.stringify({ d: [dev] })); kv.set('pushdev:' + dev, 'other_token_0123456789'); await call('push', 'POST', { t: dev, on: true }); C('다른 계정으로 바꾼 폰은 앞 계정에서 빠진다', !kv.has('push:other_token_0123456789') && kv.get('pushdev:' + dev) === T);
+    kv.set('push:other_token_0123456789', JSON.stringify({ d: [dev] })); kv.set('pushdev:' + dev, 'other_token_0123456789'); await call('push', 'POST', { t: dev, on: true }); C('다른 계정으로 바꾼 폰은 앞 계정에서 빠진다', (await call('push', 'GET')).devices === 1 && !kv.has('push:other_token_0123456789') && kv.get('pushdev:' + dev) === T);
     globalThis.fetch = real; delete env.APNS_KEY; }
   { // 빠른 관리자 화면: 사용 기록 저장소를 진짜 SQLite로 띄워 매출·광고비·지표를 센다
     const { DatabaseSync } = require('node:sqlite'), db = new DatabaseSync(':memory:');

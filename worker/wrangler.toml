@@ -47,10 +47,10 @@ PLAYINDEX_RUM_SITE = "10471913cd16438bb5289305687f6419"
 NOTIFY_FROM = "alert@contenthibi.com"
 NOTIFY_TO = "withsky0@gmail.com"
 
-# 아이폰 알림(APNs): 팀·키 ID는 비밀 아님. 키 본문(.p8)은 저장소 Secrets APNS_KEY. 키 ID는 애플에서 키를 만든 뒤 적는다
+# 아이폰 알림(APNs): 팀·키 ID는 비밀 아님. 키 본문(.p8)은 저장소 Secrets APNS_KEY. 키 이름 DUAL Push, 콘텐츠 히비 팀, Production
 APNS_TEAM_ID = "H6F45B975N"
 APNS_TOPIC = "com.contenthibi.dualplanner"
-APNS_KEY_ID = ""
+APNS_KEY_ID = "3X7P9WH475"
 
 # ChatGPT 플러그인 등록 도메인 확인 토큰(OpenAI 포털 › Plugins › DUAL Planner › MCP › Domain verification). 비밀 아님
 OPENAI_APPS_CHALLENGE = "InDBrb_Gj3auXVqSWYE-fz00uYi562iMfQqetXDchK0"

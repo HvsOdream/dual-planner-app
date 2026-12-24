@@ -1420,6 +1420,7 @@ async function pushSave(env, token, d) { if (d.length) await env.PLANNER.put('pu
 async function pushOff(env, token, dev) { const d = await pushDevs(env, token); if (d.includes(dev)) await pushSave(env, token, d.filter(x => x !== dev)); if (await env.PLANNER.get('pushdev:' + dev) === token) await env.PLANNER.delete('pushdev:' + dev); }
 async function pushDrop(env, token) { for (const x of await pushDevs(env, token)) await pushOff(env, token, x); }
 async function pushIn(req, env, token) {
+  if (req.method === 'GET') return json({ devices: (await pushDevs(env, token)).length }); // 등록된 폰 수만(주소는 내보내지 않는다)
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
   let b; try { b = await req.json(); } catch { return json({ error: 'bad json' }, 400); }
   const dev = String(b && b.t || '').toLowerCase(); if (!DEV_RE.test(dev)) return json({ error: 'bad device' }, 400);
