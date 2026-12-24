@@ -500,6 +500,19 @@ async function server() {
   { const S2 = await call('state', 'GET'), r = S2.rocks.find(x => x.title === '학지사 Zoom 회의'), n = Object.values(S2.days).flatMap(d => d.inbox || []).find(x => /학지사/.test(x.text)); C('할 만한 일은 메모가 아니라 할 일로 바로 적힌다(kind=note + todo)', !!r && !n && r.bucket === 'urgent' && r.at === '2030-01-02T16:00' && r.role === '교수' && /회의 ID/.test(r.why || ''), r); }
   await call('items', 'POST', { src: 'mcp', items: [{ text: '발표자료 PDF 받기 (메일 첨부)', kind: 'todo' }] });
   { const S2 = await call('state', 'GET'), r = S2.rocks.find(x => x.title === '발표자료 PDF 받기'); C('kind=todo도 할 일(C)로 바로, 괄호 속은 비서 메모로', !!r && r.bucket === 'light' && /메일 첨부/.test(r.why || ''), r); }
+  { // 비서가 맡은 일을 끝내면 「한 일」로 남는다(done)
+    const m = async (name, items) => (await call('mcp', 'POST', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: { items } } })).result.content[0].text, st = () => call('state', 'GET'), of = (S, t) => S.rocks.filter(r => r.title === t);
+    await m('planner_add', [{ text: '비서가 끝낸 새 일', done: true, kind: 'item' }]); let S4 = await st(), r = of(S4, '비서가 끝낸 새 일')[0];
+    C('목록에 없던 일을 끝내면 한 일로 한 줄(칸을 안 주면 C)', !!r && r.done && !!r.doneAt && r.bucket === 'light', r);
+    C('비서가 끝낸 일이 그날 한 일에 보인다', /한 일\([^)]*\): [^\n]*비서가 끝낸 새 일/.test((await call('mcp', 'POST', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'planner_read', arguments: {} } })).result.content[0].text));
+    await m('planner_add', [{ text: '비서가 끝낸 새 일', kind: 'item', done: true }]); C('두 번 남겨도 한 줄', of(await st(), '비서가 끝낸 새 일').length === 1);
+    await m('planner_add', [{ text: '연구실 계약서 회신', kind: 'item', bucket: 'A' }]); await m('planner_add', [{ text: '연구실 계약서 회신', kind: 'item', done: true }]); S4 = await st(); r = of(S4, '연구실 계약서 회신');
+    C('목록에 있던 일이면 새로 적지 않고 그 일을 끝낸다', r.length === 1 && r[0].done && !!r[0].doneAt && r[0].bucket === 'urgent', r);
+    await m('planner_add', [{ text: '학회 발표자료 초안 보내기', kind: 'item', bucket: 'B', due: '2030-01-05' }]); const tx = await m('planner_add', [{ text: '학회 발표자료 초안', kind: 'item', done: true }]); r = (await st()).rocks.filter(x => /^학회 발표자료 초안/.test(x.title));
+    C('비슷하기만 한 일은 끝내지 않고 id를 알려 준다', r.length === 1 && !r[0].done && tx.includes(r[0].id), [r, tx]);
+    const id = of(await st(), '연구실 계약서 회신')[0].id; await m('planner_update', [{ id, done: false }]); r = of(await st(), '연구실 계약서 회신')[0]; C('끝낸 것을 되돌리면 그날 한 일에서도 빠진다', !r.done && !r.doneAt, r);
+    const ask = async (ua, method) => JSON.stringify(await (await w.fetch(new Request(`https://x/u/${T}/mcp`, { method: 'POST', headers: { 'user-agent': ua }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method }) }), env)).json());
+    C('끝난 일 남기기 안내는 Claude에게만(ChatGPT 심사 중)', /7\) 사용자가 너에게 맡긴 일/.test(await ask('Claude-User', 'initialize')) && !/7\) 사용자가/.test(await ask('openai-mcp/1.0.0', 'initialize')) && /handed to you/.test(await ask('Claude-User', 'tools/list')) && !/handed to you/.test(await ask('openai-mcp/1.0.0', 'tools/list'))); }
   { // 비서가 사용자 없이 정리를 마치면(digest) 알림을 켠 아이폰으로 한 통
     const { privateKey } = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']), pem = '-----BEGIN PRIVATE KEY-----\n' + Buffer.from(await crypto.subtle.exportKey('pkcs8', privateKey)).toString('base64') + '\n-----END PRIVATE KEY-----';
     Object.assign(env, { APNS_KEY: pem, APNS_KEY_ID: 'KEY1234567', APNS_TEAM_ID: 'TEAM123456', APNS_TOPIC: 'app.test' });

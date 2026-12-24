@@ -97,6 +97,7 @@ function applyItems(S, items, src) {
       if ('bucket' in it) r.bucket = BUCKETS[String(it.bucket).toLowerCase()] || r.bucket;
       if ('today' in it) { const day = S.days[td] || (S.days[td] = { intent: '', note: '', picks: [], inbox: [] }); day.picks = (day.picks || []).filter(x => x !== r.id); if (it.today) day.picks.push(r.id); day.u = now; }
       if (it.done) r.doneAt = r.doneAt || td;
+      else if ('done' in it && r.doneAt) { if (r.checks) delete r.checks[r.doneAt]; r.doneAt = null; } // 잘못 끝낸 것을 되돌리면 그날 한 일에서도 뺀다
       r.u = now; updated.push(r.id); return;
     }
     let text = String(it.text || it.title || '').trim(); if (!text) return;
@@ -134,16 +135,19 @@ function applyItems(S, items, src) {
       const bucket = BUCKETS[String(it.bucket || 'nice').toLowerCase()] || 'nice';
       const id = it.id || uid();
       const st = shortTitle(text, it.why), r = { id, week: wk, bucket, role: it.role || '', title: st.title, done: false, carry: 0, checks: {}, src, u: now, added: now }; if (st.why) r.why = st.why;
-      if (it.routine) r.routine = Number(it.routine); if (it.due) r.due = it.due;
+      if (it.routine && !it.done) r.routine = Number(it.routine); if (it.due) r.due = it.due;
       { const q = planRef(S, it.plan); if (q) r.plan = q; }
       const at = String(it.at || '').replace(' ', 'T').slice(0, 16); if (/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(at)) { r.at = at; r.due = r.due || at.slice(0, 10); const e = String(it.end || '').slice(-5); if (/^\d\d:\d\d$/.test(e) && e > at.slice(11, 16)) r.atEnd = e; }
       // 같은 일을 두 번 적지 않는다: 안 끝난 일이나 2주 안에 끝낸 일 가운데 같은 일이 있으면 건너뛴다. 같은 일 = 괄호·금액·띄어쓰기를 빼고 같거나 한쪽이 다른 쪽을 품는 제목(8자 이상). 루틴·시각이 잡힌 약속은 그대로 적는다
       const cut = dstr(new Date(nowOf(S).getTime() - 14 * 864e5));
       const dup = !r.routine && !r.at && S.rocks.find(x => x && !x._deleted && !x.tomb && (!x.done || (x.doneAt || '') >= cut) && !x.appt && !x.routine && sameTask(x.title, r.title) && !(r.due && x.due && Math.abs(new Date(r.due) - new Date(x.due)) > 7 * 864e5)); // 마감이 일주일 넘게 다르면 다른 회차
+      // 비서가 맡은 일을 끝내고 남기는 한 줄(done): 제목이 똑같은 안 끝난 일이 있으면 새로 적지 않고 그 일을 끝낸다. 비슷하기만 하면 건너뛰고 id를 알려 준다
+      if (it.done) { const same = S.rocks.find(x => x && !x._deleted && !x.tomb && !x.done && !x.routine && taskKey(x.title) === taskKey(r.title)); if (same) { same.done = true; same.doneAt = td; same.u = now; updated.push(same.id); return; } }
       if (dup) { dups.push({ id: dup.id, title: dup.title, done: !!dup.done }); return; }
       // 계획의 먼 단계(3주 넘게 남은 것)는 할 일로 만들지 않고 계획 카드의 단계 줄에 붙인다. 할 일에는 가까운 다음 단계만
-      const pl = r.plan && !r.routine && r.due && r.bucket !== 'urgent' ? (S.plans || []).find(x => x.id === r.plan) : null;
+      const pl = r.plan && !it.done && !r.routine && r.due && r.bucket !== 'urgent' ? (S.plans || []).find(x => x.id === r.plan) : null;
       if (pl && r.due > dstr(new Date(nowOf(S).getTime() + 21 * 864e5))) { const ln = '· ' + r.title + ' — ' + (+r.due.slice(5, 7)) + '/' + (+r.due.slice(8, 10)); if (!String(pl.how || '').includes(r.title)) { pl.how = (String(pl.how || '').trim() + '\n' + ln).trim(); pl.u = now; } later.push(r.title); return; }
+      if (it.done) { r.done = true; r.doneAt = td; if (!it.bucket) r.bucket = 'light'; }
       S.rocks.push(r); added.push(id);
     }
   });
@@ -278,7 +282,21 @@ const TOOLS = [
 // ChatGPT에는 심사에 낸 도구 모양(TOOLS) 그대로 보여 준다. 승인 뒤 다시 낼 때 합친다
 const DIGEST_HINT = ' When you run on a schedule and the user is not in the conversation (for example a morning routine that reads mail and calendar), finish with exactly one planner_add call that carries digest together with everything you add; if there is nothing to add, still call it with an empty items array and digest, so the planner knows the routine ran and can notify the user\'s phone.';
 const DIGEST_PROP = { type: 'string', description: 'Only for scheduled runs without the user present: one short line on what was checked, in the user\'s language, e.g. "12 emails and 3 events checked, nothing new". Counts only; no names, subjects or mail content. It is kept in that day\'s calendar log and the user\'s iPhone gets one notification. Leave it out while the user is talking with you.' };
-const TOOLS_DIGEST = TOOLS.map(t => t.name !== 'planner_add' ? t : Object.assign({}, t, { description: t.description + DIGEST_HINT, inputSchema: Object.assign({}, t.inputSchema, { properties: Object.assign({}, t.inputSchema.properties, { digest: DIGEST_PROP }) }) }));
+// 비서가 맡은 일을 끝내면 「한 일」로 남기기(done). digest처럼 ChatGPT에는 심사가 끝날 때까지 보이지 않는다
+const DONE_HINT = ' When you finish a task the user handed to you, record it as done without asking again: if it is already in the planner, use planner_update with its id and done=true; otherwise add one item here with done=true. Do this only once it is finished (for an email, after it was actually sent), never when it is handed over or in progress.';
+const DONE_PROP = { type: 'boolean', description: 'Only for kind=item: true records a task the user handed to you and you have finished, as done today' };
+const TOOLS_DIGEST = TOOLS.map(t => { if (t.name !== 'planner_add') return t; const p = t.inputSchema.properties, it = p.items.items;
+  return Object.assign({}, t, { description: t.description + DONE_HINT + DIGEST_HINT, inputSchema: Object.assign({}, t.inputSchema, { properties: { items: Object.assign({}, p.items, { items: Object.assign({}, it, { properties: Object.assign({}, it.properties, { done: DONE_PROP }) }) }), digest: DIGEST_PROP } }) }); });
+const INSTR_DONE = {
+  ko: `7) 사용자가 너에게 맡긴 일을 네가 끝내면 다시 묻지 말고 플래너에 한 일로 남긴다: 목록에 있던 일이면 그 id로 planner_update에 done=true, 없던 일이면 planner_add에 done=true로 한 줄. 끝났을 때만 적고(메일은 실제로 보낸 뒤), 맡은 때나 진행 중에는 적지 않는다. 사용자가 맡기지 않은 일과 찾기·요약·질문 답 같은 잔일은 적지 않는다. 남긴 뒤 "플래너에 한 일로 남겼습니다." 한 줄로 알린다.`,
+  en: `7) When you finish a task the user handed to you, record it as done without asking again: if it was in the list, planner_update with its id and done=true; if not, one planner_add item with done=true. Record it only once it is finished (an email only after it was actually sent), not when it is handed over or in progress. Do not record work the user did not hand to you, or small things such as lookups, summaries and answers. Then say in one line that it is in the planner as done.`,
+  'zh-Hans': `7) 用户交给你的事由你做完后，不必再问，直接在计划本里记为已完成：列表里已有的，用它的 id 调 planner_update 写 done=true；没有的，用 planner_add 加一条 done=true。只在做完时记（邮件要在真正发出之后），刚接手或进行中不记。用户没有交给你的事，以及查找、总结、回答问题这类小事不记。记完用一句话告诉用户。`,
+  'zh-Hant': `7) 使用者交給你的事由你做完後，不必再問，直接在計畫本裡記為已完成：清單裡已有的，用它的 id 呼叫 planner_update 寫 done=true；沒有的，用 planner_add 加一條 done=true。只在做完時記（郵件要在真正寄出之後），剛接手或進行中不記。使用者沒有交給你的事，以及查找、摘要、回答問題這類小事不記。記完用一句話告訴使用者。`,
+  ja: `7) ユーザーから任されたことをあなたが終えたら、改めて聞かずに手帳へ「終えたこと」として残す: 一覧にあったものはその id で planner_update に done=true、なかったものは planner_add に done=true で一行。書くのは終わったときだけ（メールは実際に送られた後）で、任された時点や途中では書かない。任されていないことや、検索・要約・質問への答えのような小さなことは書かない。残したら一行で伝える。`,
+  es: `7) Cuando termines una tarea que el usuario te encargó, regístrala como hecha sin volver a preguntar: si estaba en la lista, planner_update con su id y done=true; si no, un elemento de planner_add con done=true. Regístrala solo cuando esté terminada (un correo, solo después de enviado de verdad), no al recibir el encargo ni a medias. No registres lo que el usuario no te encargó ni cosas pequeñas como búsquedas, resúmenes o respuestas. Después dilo en una línea.`,
+  de: `7) Wenn du eine Aufgabe fertig hast, die der Nutzer dir übertragen hat, halte sie ohne erneute Rückfrage als erledigt fest: Stand sie in der Liste, planner_update mit ihrer ID und done=true; sonst ein planner_add-Eintrag mit done=true. Erst eintragen, wenn sie fertig ist (eine E-Mail erst, wenn sie wirklich gesendet wurde), nicht bei der Übergabe oder unterwegs. Nicht eintragen: was der Nutzer dir nicht übertragen hat, und Kleinigkeiten wie Suchen, Zusammenfassungen oder Antworten. Sag es danach in einer Zeile.`,
+  fr: `7) Quand tu as terminé une tâche que l'utilisateur t'a confiée, note-la comme faite sans redemander : si elle était dans la liste, planner_update avec son id et done=true ; sinon, un élément planner_add avec done=true. Ne la note qu'une fois terminée (un e-mail, seulement après son envoi réel), pas quand on te la confie ni en cours de route. Ne note pas ce que l'utilisateur ne t'a pas confié, ni les petites choses comme les recherches, résumés ou réponses. Dis-le ensuite en une ligne.`,
+};
 async function mcp(req, env, token) {
   if (req.method === 'GET') return new Response('Method Not Allowed', { status: 405, headers: CORS });
   if (req.method === 'DELETE') return new Response(null, { status: 204, headers: CORS });
@@ -292,7 +310,7 @@ async function mcp(req, env, token) {
     const reply = r => out.push({ jsonrpc: '2.0', id: m.id, result: r });
     try {
       if (m.method === 'initialize' && known) { const ci = (m.params && m.params.clientInfo) || {}; const S0 = Object.assign(empty(), JSON.parse(await env.PLANNER.get('u:' + token) || 'null') || {}); S0.agent = { name: ci.name || 'agent', version: ci.version || '', at: new Date().toISOString(), via: 'mcp' }; await env.PLANNER.put('u:' + token, JSON.stringify(S0)); }
-      if (m.method === 'initialize') { let il = 'en'; if (known) { try { il = sLang(Object.assign(empty(), JSON.parse(await env.PLANNER.get('u:' + token) || 'null') || {})); } catch (e) {} } reply({ protocolVersion: m.params && m.params.protocolVersion || '2025-03-26', capabilities: { tools: {} }, serverInfo: { name: 'dual-planner', version: '0.3' }, instructions: INSTR[il] || INSTR.en }); }
+      if (m.method === 'initialize') { let il = 'en'; if (known) { try { il = sLang(Object.assign(empty(), JSON.parse(await env.PLANNER.get('u:' + token) || 'null') || {})); } catch (e) {} } reply({ protocolVersion: m.params && m.params.protocolVersion || '2025-03-26', capabilities: { tools: {} }, serverInfo: { name: 'dual-planner', version: '0.3' }, instructions: (INSTR[il] || INSTR.en) + (/openai/i.test(req.headers.get('user-agent') || '') ? '' : '\n' + (INSTR_DONE[il] || INSTR_DONE.en)) }); }
       else if (m.method === 'ping') reply({});
       else if (m.method === 'tools/list') reply({ tools: /openai/i.test(req.headers.get('user-agent') || '') ? TOOLS : TOOLS_DIGEST });
       else if (m.method === 'tools/call' && !known) reply({ content: [{ type: 'text', text: GONE }], isError: true });
