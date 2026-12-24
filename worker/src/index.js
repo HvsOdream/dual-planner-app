@@ -304,7 +304,7 @@ async function mcp(req, env, token) {
         if (name === 'planner_read') { await env.PLANNER.put('u:' + token, JSON.stringify(S)); }
         const lang = sLang(S); if (name === 'planner_read') text = summary(S, lang);
         else if (name === 'planner_add' && sokjiLocked(S)) { reply({ content: [{ type: 'text', text: LOCKED[lang] || LOCKED.en }], isError: true }); continue; }
-        else if (name === 'planner_add' || name === 'planner_update') { const items = (args.items || []).map(x => name === 'planner_update' ? Object.assign({ op: 'update' }, x) : x); const r = applyItems(S, items, 'mcp'), dg = name === 'planner_add' && typeof args.digest === 'string' ? args.digest.replace(/\s+/g, ' ').trim().slice(0, 100) : ''; if (dg) digestLog(S, dg); await env.PLANNER.put('u:' + token, JSON.stringify(S)); if (dg) await pushAdded(env, token, S, r.added, lang, dg); const W = SUM[lang] || SUM.ko; text = W.wrote(r.added.length, r.updated.length) + (r.dups.length ? W.dup(r.dups.length, r.dups.map(d => `${d.title}(id=${d.id}${d.done ? ', done' : ''})`).join(', ')) : '') + (r.later.length ? W.later(r.later.length, r.later.join(', ')) : ''); }
+        else if (name === 'planner_add' || name === 'planner_update') { const items = (args.items || []).map(x => name === 'planner_update' ? Object.assign({ op: 'update' }, x) : x); const r = applyItems(S, items, 'mcp'), dg = name === 'planner_add' && typeof args.digest === 'string' ? args.digest.replace(/\s+/g, ' ').trim().slice(0, 100) : ''; if (dg) digestLog(S, dg, r.added); await env.PLANNER.put('u:' + token, JSON.stringify(S)); if (dg) await pushAdded(env, token, S, r.added, lang, dg); const W = SUM[lang] || SUM.ko; text = W.wrote(r.added.length, r.updated.length) + (r.dups.length ? W.dup(r.dups.length, r.dups.map(d => `${d.title}(id=${d.id}${d.done ? ', done' : ''})`).join(', ')) : '') + (r.later.length ? W.later(r.later.length, r.later.join(', ')) : ''); }
         else { out.push({ jsonrpc: '2.0', id: m.id, error: { code: -32602, message: 'unknown tool' } }); continue; }
         reply({ content: [{ type: 'text', text }] });
       } else out.push({ jsonrpc: '2.0', id: m.id, error: { code: -32601, message: 'method not found' } });
@@ -1405,9 +1405,10 @@ async function notifyMail(env, subject, body) {
   } catch (e) { console.log('notify mail failed', String(e && e.message || e)); return false; }
 }
 // 정리가 끝난 것을 그날 달력 기록에 한 줄로 남긴다(하루 한 줄, 다시 돌면 바꿔 쓴다). 적을 일이 없던 날도 남는다
-function digestLog(S, text) {
+function digestLog(S, text, ids) {
   const td = today(S), now = new Date().toISOString(), day = S.days[td] || (S.days[td] = { intent: '', note: '', picks: [], inbox: [] });
   const o = { id: 'dg_' + td, text, kind: 'note', src: 'mcp', at: nowOf(S).toISOString().slice(11, 16), role: '', log: 1 };
+  const old = (day.inbox || []).find(x => x.id === o.id); o.ids = [...new Set(((old && old.ids) || []).concat(ids || []))]; // 그 정리가 적은 일: 오늘 브리핑이 제목을 읽는다
   day.inbox = [o].concat((day.inbox || []).filter(x => x.id !== o.id)); day.u = now; S._modified = now;
 }
 // ── 아이폰 알림(APNs): 예약된 정리가 끝났을 때(planner_add의 digest) 앱이 꺼져 있어도 폰으로 알린다 ──
