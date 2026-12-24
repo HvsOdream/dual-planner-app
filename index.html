@@ -2502,12 +2502,17 @@ function niceToday(id) { niceAct(true); const day = dayOf(today()); if (!day.pic
 function niceLater(id) { const r = rock(id); if (r) r.niceSkip = today(); niceAct(false); save(); render(); toast(T('일주일 뒤에 다시 물어볼게요')); }
 function niceDrop() { niceAct(false); _save0(); render(); }
 function niceAdd(v) { v = (v || '').trim(); if (!v) return; D.rocks.push({ id: uid(), week: weekKey(new Date()), bucket: 'nice', role: '', title: v, done: false, carry: 0, checks: {}, parkedAt: today(), vol: (curVol() || {}).id }); niceAct(true); save(); render(); toast(T('D 나중에 칸에 적어 뒀어요')); }
+// 매일 아침 정리(메일·캘린더)가 오늘 남긴 것: 확인한 것 한 줄과, 그때 적어 준 일. 브리핑 한 장 안에 함께 보인다
+function digestOf(ds) {
+  const x = ((D.days[ds] || {}).inbox || []).find(i => i && i.id === 'dg_' + ds && !i._deleted && !i.dropped); if (!x || !x.text) return null;
+  return { text: x.text, list: (x.ids || []).map(rock).filter(r => r && !r._deleted && !r.done).map(r => r.title) };
+}
 function briefHtml(ds) {
   if (popHidden('morning')) return '';
   const tp = tapped('morning');
   if (ds !== today() || !featOn('brief') || (!tp && (new Date().getHours() >= 12 || noteOff('brief:' + ds)))) return '';
-  const { b, rows } = briefRows(ds); if (!tp && !b.ev.length && !rows.length && !b.picks.length && !apptsOn(ds).length) return '';
-  if (!tp && (D.days[ds] || {}).pickAt === 'done' && !b.ev.length && !(b.gap && b.gapTop)) return ''; // 아침에 오늘을 고른 날은 브리핑을 또 붙이지 않는다(캘린더 일정·빈 시간 제안이 있을 때만)
+  const { b, rows } = briefRows(ds), dg = digestOf(ds); if (!tp && !dg && !b.ev.length && !rows.length && !b.picks.length && !apptsOn(ds).length) return '';
+  if (!tp && !dg && (D.days[ds] || {}).pickAt === 'done' && !b.ev.length && !(b.gap && b.gapTop)) return ''; // 아침에 오늘을 고른 날은 브리핑을 또 붙이지 않는다(캘린더 일정·빈 시간 제안이 있을 때만)
   let h = firedText('morning', ds) || tp ? notifLine('morning', ds, T('오늘 브리핑')) : '';
   const ap = apptsOn(ds), all = b.timed.map(e => ({ t: e.start, n: e.title })).concat(ap.map(r => ({ t: atOn(r, ds), n: r.title }))).sort((x, y) => x.t < y.t ? -1 : 1), cnt = b.ev.length + ap.length;
   if (cnt && !h) { const f = all[0] || { t: T('종일'), n: b.ev[0].title }; h += `<div class="bev">${T('일정 {n}개', { n: cnt })}${ap.filter(r => !r.block).length ? T('(약속 {n})', { n: ap.filter(r => !r.block).length }) : ''} ${T('· 첫 일정')} <b>${hmS(f.t)}</b> ${esc(shortT(f.n))}</div>`; }
@@ -2523,6 +2528,8 @@ function briefHtml(ds) {
     if (top && yn(top)) h += `<div class="bev" style="white-space:normal;opacity:.85">${T('어제:')} ${esc(yn(top))}</div>`;
     const nx = openItems().filter(r => r !== top && !onT.includes(r) && !r.routine && r.due && r.due >= ds && dleft(r.due) <= 3).sort((x, y) => (x.due + (x.dueT || '99')) < (y.due + (y.dueT || '99')) ? -1 : 1)[0];
     if (nx) h += `<div class="bev" style="white-space:normal">${nx.on ? T('그다음') : T('그다음 마감')}: '${esc(sh(nx.title))}' ${dtx(nx)}${dleft(nx.due) > 0 ? ' · ' + dTag(dleft(nx.due)) : ''}</div>`; }
+  if (dg) { const sh = t => { t = tHead(t); return t.length > 24 ? t.slice(0, 23) + '…' : t; }, l = dg.list;
+    h += `<div class="bev" style="white-space:normal;margin-top:6px"><b>${T('매일 아침 정리')}</b> · ${esc(dg.text)}</div>${l.slice(0, 3).map(t => `<div class="bev" style="white-space:normal">· ${esc(sh(t))}</div>`).join('')}${l.length > 3 ? `<div class="bev" style="opacity:.75">${T('외 {n}개', { n: l.length - 3 })}</div>` : ''}`; }
   if (!h) return '';
   return `<div class="stickies">${aNote({ key: 'brief:' + ds, label: T('오늘 브리핑'), meta: md(ds), cls: 'wide brief' + flashCls('morning'), text: T('오늘 일정'), html: h, acts: `<button onclick="dropNote('brief:${ds}')">${T('떼기')}</button>` })}</div>`;
 }
