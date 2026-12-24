@@ -48,6 +48,13 @@ if ACTION == 'unsell':  # 판매 중지: TERR에 적은 나라(쉼표로 여럿)
         if on: api('PATCH', f'/v1/territoryAvailabilities/{tid}', {'data': {'type': 'territoryAvailabilities', 'id': tid, 'attributes': {'available': False}}})
         print('끔' if on else '이미 꺼짐', code)
     print('못 찾음', sorted(want - {h[1] for h in hit}) or '-'); time.sleep(5); show_avail(); sys.exit(0)
+if ACTION == 'testers':  # 읽기만: 최근 빌드의 TestFlight 상태와 테스터 모둠(이메일은 찍지 않고 수와 상태만)
+    for b in api('GET', f'/v1/builds?filter[app]={APP}&sort=-uploadedDate&limit=2&include=buildBetaDetail&fields[builds]=version,processingState,expired,buildBetaDetail')['data']:
+        d = api('GET', f"/v1/builds/{b['id']}/buildBetaDetail")['data']['attributes']; print('build', b['attributes']['version'], b['attributes']['processingState'], d.get('internalBuildState'), d.get('externalBuildState'))
+    for g in api('GET', f'/v1/apps/{APP}/betaGroups?limit=20')['data']:
+        t = api('GET', f"/v1/betaGroups/{g['id']}/betaTesters?limit=50")['data']; x = g['attributes']
+        print('group', x['name'], '· internal', x['isInternalGroup'], '· all builds', x.get('hasAccessToAllBuilds'), '· testers', len(t), [y['attributes'].get('state') for y in t])
+    sys.exit(0)
 if ACTION == 'meta':  # 상점 글 읽기: 앱 정보(이름·부제)와 최근 버전의 설명·키워드·새로운 기능
     for ai in api('GET', f'/v1/apps/{APP}/appInfos')['data']:
         print('APPINFO', ai['id'], ai['attributes'].get('state') or ai['attributes'].get('appStoreState'))
