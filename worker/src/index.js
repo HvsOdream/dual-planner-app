@@ -450,7 +450,7 @@ async function playindexStats(env) {
       if (env.PLAYINDEX_RUM_SITE) { try {
         const rq = `query($a:String!,$s:String!,$t:Time!){viewer{accounts(filter:{accountTag:$a}){ref:rumPageloadEventsAdaptiveGroups(limit:200,orderBy:[count_DESC],filter:{siteTag:$s,datetime_geq:$t}){count dimensions{refererHost}}}}}`;
         const rr = await (await fetch('https://api.cloudflare.com/client/v4/graphql', { method: 'POST', headers: H, body: JSON.stringify({ query: rq, variables: { a: acct, s: env.PLAYINDEX_RUM_SITE, t: new Date(Date.now() - 7 * 86400000).toISOString() } }) })).json();
-        const A = rr && rr.data && rr.data.viewer && rr.data.viewer.accounts && rr.data.viewer.accounts[0]; if (A) out.refs = tally(A.ref, 'refererHost', AI_REF);
+        const A = rr && rr.data && rr.data.viewer && rr.data.viewer.accounts && rr.data.viewer.accounts[0]; if (A) { out.refs = tally(A.ref, 'refererHost', AI_REF); out.human7 = (A.ref || []).reduce((n, x) => n + (x.count || 0), 0); }
       } catch (e) {} }
     }
     if (r && r.errors && r.errors.length) out.error = String(r.errors[0].message || 'graphql').slice(0, 200);
