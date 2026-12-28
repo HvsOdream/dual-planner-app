@@ -106,6 +106,9 @@ function applyItems(S, items, src) {
     if ((kind === 'note' && String(it.todo || '').trim()) || kind === 'todo') {
       const t = kind === 'note' ? String(it.todo).trim() : text, w = kind === 'note' && text !== t ? text : it.why;
       it = Object.assign({}, it, { kind: 'item', bucket: it.bucket || 'c', why: w }); text = t; kind = 'item'; }
+    // 주간 리뷰는 앱에서 뺐다(12/28). 심사 중인 ChatGPT와 예전 지침을 읽은 비서가 보내면 버리지 않고 보이는 곳에: 리뷰 글은 그날 달력 기록에, 후보는 B 할 일로
+    if (kind === 'review') kind = 'note';
+    if (kind === 'candidate') { it = Object.assign({}, it, { bucket: it.bucket || 'b' }); kind = 'item'; }
     if (kind === 'note' || kind === 'todo') {
       const day = S.days[td] || (S.days[td] = { intent: '', note: '', picks: [], inbox: [] });
       day.inbox = day.inbox || []; const id = it.id || uid('i_');
@@ -124,13 +127,6 @@ function applyItems(S, items, src) {
     } else if (kind === 'yearreview') {
       const v = (S.vols || []).filter(x => x && !x.closedAt && !x._deleted).sort((x, y) => x.start < y.start ? -1 : 1).pop();
       if (v) { v.summary = text; v.u = now; added.push('yearreview'); }
-    } else if (kind === 'review') {
-      const rv = S.reviews[wk] || (S.reviews[wk] = { candidates: [] }); rv.summary = text; rv.summaryBy = src; rv.u = now; added.push('review');
-    } else if (kind === 'candidate') {
-      const rv = S.reviews[wk] || (S.reviews[wk] = { candidates: [] }); rv.candidates = rv.candidates || [];
-      const id = it.id || uid('c_'); const c = { id, role: it.role || '', title: shortTitle(text).title, state: null, src };
-      if (it.routine) c.routine = Number(it.routine); else c.due = it.due || '';
-      rv.candidates.unshift(c); rv.u = now; added.push(id);
     } else { // item → 할 일 목록에 직접 적기
       const bucket = BUCKETS[String(it.bucket || 'nice').toLowerCase()] || 'nice';
       const id = it.id || uid();
@@ -286,7 +282,7 @@ const DIGEST_PROP = { type: 'string', description: 'Only for scheduled runs with
 const DONE_HINT = ' When you finish a task the user handed to you, record it as done without asking again: if it is already in the planner, use planner_update with its id and done=true; otherwise add one item here with done=true. Do this only once it is finished (for an email, after it was actually sent), never when it is handed over or in progress.';
 const DONE_PROP = { type: 'boolean', description: 'Only for kind=item: true records a task the user handed to you and you have finished, as done today' };
 const TOOLS_DIGEST = TOOLS.map(t => { if (t.name !== 'planner_add') return t; const p = t.inputSchema.properties, it = p.items.items;
-  return Object.assign({}, t, { description: t.description + DONE_HINT + DIGEST_HINT, inputSchema: Object.assign({}, t.inputSchema, { properties: { items: Object.assign({}, p.items, { items: Object.assign({}, it, { properties: Object.assign({}, it.properties, { done: DONE_PROP }) }) }), digest: DIGEST_PROP } }) }); });
+  return Object.assign({}, t, { description: t.description.replace(' candidate (a suggested B item for next week), review (weekly review text),', '') + DONE_HINT + DIGEST_HINT, inputSchema: Object.assign({}, t.inputSchema, { properties: { items: Object.assign({}, p.items, { items: Object.assign({}, it, { properties: Object.assign({}, it.properties, { kind: Object.assign({}, it.properties.kind, { enum: it.properties.kind.enum.filter(k => k !== 'candidate' && k !== 'review') }), done: DONE_PROP }) }) }), digest: DIGEST_PROP } }) }); });
 const INSTR_DONE = {
   ko: `7) 사용자가 너에게 맡긴 일을 네가 끝내면 다시 묻지 말고 플래너에 한 일로 남긴다: 목록에 있던 일이면 그 id로 planner_update에 done=true, 없던 일이면 planner_add에 done=true로 한 줄. 끝났을 때만 적고(메일은 실제로 보낸 뒤), 맡은 때나 진행 중에는 적지 않는다. 사용자가 맡기지 않은 일과 찾기·요약·질문 답 같은 잔일은 적지 않는다. 남긴 뒤 "플래너에 한 일로 남겼습니다." 한 줄로 알린다.`,
   en: `7) When you finish a task the user handed to you, record it as done without asking again: if it was in the list, planner_update with its id and done=true; if not, one planner_add item with done=true. Record it only once it is finished (an email only after it was actually sent), not when it is handed over or in progress. Do not record work the user did not hand to you, or small things such as lookups, summaries and answers. Then say in one line that it is in the planner as done.`,
@@ -297,6 +293,18 @@ const INSTR_DONE = {
   de: `7) Wenn du eine Aufgabe fertig hast, die der Nutzer dir übertragen hat, halte sie ohne erneute Rückfrage als erledigt fest: Stand sie in der Liste, planner_update mit ihrer ID und done=true; sonst ein planner_add-Eintrag mit done=true. Erst eintragen, wenn sie fertig ist (eine E-Mail erst, wenn sie wirklich gesendet wurde), nicht bei der Übergabe oder unterwegs. Nicht eintragen: was der Nutzer dir nicht übertragen hat, und Kleinigkeiten wie Suchen, Zusammenfassungen oder Antworten. Sag es danach in einer Zeile.`,
   fr: `7) Quand tu as terminé une tâche que l'utilisateur t'a confiée, note-la comme faite sans redemander : si elle était dans la liste, planner_update avec son id et done=true ; sinon, un élément planner_add avec done=true. Ne la note qu'une fois terminée (un e-mail, seulement après son envoi réel), pas quand on te la confie ni en cours de route. Ne note pas ce que l'utilisateur ne t'a pas confié, ni les petites choses comme les recherches, résumés ou réponses. Dis-le ensuite en une ligne.`,
 };
+// 지침 5번: 주간 리뷰를 플래너에 적지 않고 대화로 답한다(12/28). ChatGPT에는 심사가 끝날 때까지 예전 5번이 그대로 간다
+const INSTR_WEEK = {
+  ko: `5) "이번 주 정리"나 "다음 주 뭐 하지" 같은 요청: planner_read로 읽고 대화에서 바로 답한다(못 끝낸 일, 다음 주 마감). 리뷰 글이나 후보는 플래너에 적지 않는다. 사용자가 하겠다고 한 새 일만 kind=item으로 적는다.`,
+  en: `5) Requests like "wrap up my week" or "what's next week": read with planner_read and answer in the conversation (what is unfinished, what is due next week). Do not write review text or suggestions into the planner. Add only new to-dos the user says they will do, as kind=item.`,
+  'zh-Hans': `5) “整理这周”“下周做什么”之类的请求：用 planner_read 读取后直接在对话里回答（没做完的事、下周截止的事）。不要把回顾或候选写进计划本。只有用户说要做的新事项才用 kind=item 写入。`,
+  'zh-Hant': `5) 「整理這週」「下週做什麼」之類的請求：用 planner_read 讀取後直接在對話裡回答（沒做完的事、下週截止的事）。不要把回顧或候選寫進計畫本。只有使用者說要做的新事項才用 kind=item 寫入。`,
+  ja: `5) 「今週をまとめて」「来週は何をする?」のような依頼: planner_read で読み、会話の中で答える（終わっていないこと、来週締切のこと）。ふり返りの文や候補は手帳に書かない。ユーザーがやると言った新しいことだけを kind=item で書く。`,
+  es: `5) Peticiones como «resume mi semana» o «¿qué tengo la próxima semana?»: lee con planner_read y responde en la conversación (lo que quedó sin terminar, lo que vence la próxima semana). No escribas repasos ni sugerencias en la agenda. Añade como kind=item solo las tareas nuevas que el usuario diga que hará.`,
+  de: `5) Bitten wie „Fass meine Woche zusammen“ oder „Was steht nächste Woche an?“: Lies mit planner_read und antworte im Gespräch (was offen ist, was nächste Woche fällig ist). Schreib keine Rückblicke oder Vorschläge in den Planer. Trag nur neue Aufgaben, die der Nutzer machen will, als kind=item ein.`,
+  fr: `5) Demandes comme « fais le point sur ma semaine » ou « qu'est-ce qui m'attend la semaine prochaine ? » : lis avec planner_read et réponds dans la conversation (ce qui n'est pas terminé, ce qui arrive à échéance). N'écris ni bilan ni suggestions dans l'agenda. N'ajoute en kind=item que les nouvelles tâches que l'utilisateur dit vouloir faire.`,
+};
+const instrFor = il => (INSTR[il] || INSTR.en).replace(/^5\) .*$/m, () => INSTR_WEEK[il] || INSTR_WEEK.en) + '\n' + (INSTR_DONE[il] || INSTR_DONE.en);
 async function mcp(req, env, token) {
   if (req.method === 'GET') return new Response('Method Not Allowed', { status: 405, headers: CORS });
   if (req.method === 'DELETE') return new Response(null, { status: 204, headers: CORS });
@@ -310,7 +318,7 @@ async function mcp(req, env, token) {
     const reply = r => out.push({ jsonrpc: '2.0', id: m.id, result: r });
     try {
       if (m.method === 'initialize' && known) { const ci = (m.params && m.params.clientInfo) || {}; const S0 = Object.assign(empty(), JSON.parse(await env.PLANNER.get('u:' + token) || 'null') || {}); S0.agent = { name: ci.name || 'agent', version: ci.version || '', at: new Date().toISOString(), via: 'mcp' }; await env.PLANNER.put('u:' + token, JSON.stringify(S0)); }
-      if (m.method === 'initialize') { let il = 'en'; if (known) { try { il = sLang(Object.assign(empty(), JSON.parse(await env.PLANNER.get('u:' + token) || 'null') || {})); } catch (e) {} } reply({ protocolVersion: m.params && m.params.protocolVersion || '2025-03-26', capabilities: { tools: {} }, serverInfo: { name: 'dual-planner', version: '0.3' }, instructions: (INSTR[il] || INSTR.en) + (/openai/i.test(req.headers.get('user-agent') || '') ? '' : '\n' + (INSTR_DONE[il] || INSTR_DONE.en)) }); }
+      if (m.method === 'initialize') { let il = 'en'; if (known) { try { il = sLang(Object.assign(empty(), JSON.parse(await env.PLANNER.get('u:' + token) || 'null') || {})); } catch (e) {} } reply({ protocolVersion: m.params && m.params.protocolVersion || '2025-03-26', capabilities: { tools: {} }, serverInfo: { name: 'dual-planner', version: '0.3' }, instructions: /openai/i.test(req.headers.get('user-agent') || '') ? (INSTR[il] || INSTR.en) : instrFor(il) }); }
       else if (m.method === 'ping') reply({});
       else if (m.method === 'tools/list') reply({ tools: /openai/i.test(req.headers.get('user-agent') || '') ? TOOLS : TOOLS_DIGEST });
       else if (m.method === 'tools/call' && !known) reply({ content: [{ type: 'text', text: GONE }], isError: true });
