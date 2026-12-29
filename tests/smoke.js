@@ -92,15 +92,14 @@ async function ui(browser, label, ctxOpts) {
 
   // 2-1. 알림을 누르고 들어오면 그 포스트잇이 맨 위에, 알림 문장 그대로
   await ev(() => { const ds = today(); dropNote('brief:' + ds); D.nlog = (D.nlog || []).filter(x => x.k !== 'brief:' + ds); D._sched = [{ k: 'brief:' + ds, label: '오늘 브리핑', text: '오늘 브리핑 · 점검용 알림 문장', tab: 'today', at: Date.now() - 60000 }]; go('week'); onNotifTap(2000); });
-  const pop = await ev(() => { const s = document.querySelector('#npop .sticky'); return s ? { who: s.querySelector('.who').textContent, first: (s.querySelector('.bev') || { textContent: '' }).textContent, dup: [...document.querySelectorAll('#today .sticky .who')].some(e => /오늘 브리핑/.test(e.textContent)) } : null; });
-  C('아침 알림을 누르면 오늘 브리핑이 팝업으로 뜬다(뗀 것도)', !!pop && /오늘 브리핑/.test(pop.who) && !pop.dup, pop);
-  C('팝업 첫 줄이 알림으로 나간 문장이다', !!pop && pop.first === '점검용 알림 문장', pop);
-  await pg.locator('#npop .npf button').click();
-  const top = await ev(() => { const s = document.querySelector('#today .sticky'); return s ? { who: s.querySelector('.who').textContent, flash: s.classList.contains('flash'), pop: !!document.getElementById('npop') } : null; });
-  C('붙여 두기: 팝업이 닫히고 오늘 맨 위에 강조돼 붙는다', !!top && /오늘 브리핑/.test(top.who) && top.flash && !top.pop, top);
-  await ev(() => { nTap = null; onNotifTap(2000); }); await pg.locator('#npop .sticky .act button', { hasText: '떼기' }).click();
-  C('팝업에서 떼기: 닫히고 떼어진다', await ev(() => !document.getElementById('npop') && !!noteOff('brief:' + today())));
+  const top = await ev(() => { const s = document.querySelector('#today .sticky'); return s ? { who: s.querySelector('.who').textContent, first: (s.querySelector('.bev') || { textContent: '' }).textContent, flash: s.classList.contains('flash'), pop: !!document.getElementById('npop') } : null; });
+  C('아침 알림을 누르면 팝업 없이 오늘 맨 위에 브리핑이 강조돼 붙는다(뗀 것도)', !!top && /오늘 브리핑/.test(top.who) && top.flash && !top.pop, top);
+  C('브리핑 첫 줄이 알림으로 나간 문장이다', !!top && top.first === '점검용 알림 문장', top);
+  await pg.locator('#today .sticky').first().locator('.act button', { hasText: '떼기' }).click();
+  C('알림으로 붙은 브리핑을 떼면 떼어진다', await ev(() => !!noteOff('brief:' + today()) && ![...document.querySelectorAll('#today .sticky .who')].some(e => /오늘 브리핑/.test(e.textContent))));
+  C('약속 알림을 누르면 팝업 없이 오늘 맨 위에 약속이 붙는다', await ev(() => { onNotifTap(3000); const s = document.querySelector('#today .sticky'), l = document.getElementById('pickLbl'); return !document.getElementById('npop') && !!s && /약속/.test(s.querySelector('.who').textContent) && !!(s.compareDocumentPosition(l) & 4); }));
   await ev(() => { nTap = null; dayOf(today()).note = ''; D.rocks.push({ id: 'ev1', week: today(), bucket: 'urgent', role: '', title: '저녁 점검용', done: false, carry: 0, checks: {} }); dayOf(today()).picks.push('ev1'); onNotifTap(2001); });
+  C('저녁 팝업은 켜질 때의 표지·로그인보다 아래에 있다', await ev(() => { const z = c => { const e = document.createElement('div'); e.className = c; document.body.appendChild(e); const v = +getComputedStyle(e).zIndex; e.remove(); return v; }; return z('npop') < z('intro') && z('npop') < z('login'); }));
   C('저녁 알림: 오늘 닫기가 팝업으로 뜬다', await ev(() => !!document.querySelector('#npop #eveNote') && document.querySelectorAll('#eveNote').length === 1));
   C('오늘 닫기 줄에는 [진행 적기]만 있고 [내일로]는 없다', await ev(() => { const b = [...document.querySelectorAll('#npop .bb button')].map(e => e.textContent); return b.includes('진행 적기') && !b.includes('내일로'); }));
   await pg.locator('#npop .npf button', { hasText: '닫기' }).click(); C('저녁 팝업을 닫으면 오늘 화면에 남지 않고 할 일은 목록에 있다', await ev(() => !document.getElementById('eveNote') && [...document.querySelectorAll('#today .item')].some(e => /저녁 점검용/.test(e.textContent)))); await ev(() => onNotifTap(2001));
