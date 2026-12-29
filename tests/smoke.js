@@ -23,7 +23,7 @@ function seed(LONG) {
     const R = (id, bucket, title, x) => Object.assign({ id, week: td, bucket, role: '연구자', title, done: false, carry: 0, checks: {} }, x || {});
     localStorage.setItem('dpa_v1', JSON.stringify({
       v: 1, roles: ['교수자', '연구자'], preview: 'paid',
-      settings: { theme: 'leather', calUrl: 'x', notify: { on: false, morning: '00:00', evening: '00:00', sunday: '00:00', off: {} } },
+      settings: { theme: 'leather', calUrl: 'x', notify: { on: false, morning: '00:00', evening: '00:00', off: {} } },
       calCache: { url: 'x', at: Date.now(), events: [{ date: td, start: '09:00', end: '10:30', title: '게임기획의이해 수업' }, { date: td, allDay: true, title: '원서 접수' }, { date: tm, start: '10:00', end: '11:00', title: '산학협력단 미팅' }] },
       rocks: [
         R('a1', 'urgent', '중랑구 발표자료 제작 (11/18 발표)', { due: td }), R('a2', 'urgent', LONG, { due: yd }), R('a3', 'urgent', '끝낸 일', { done: true, doneAt: td, checks: { [td]: true } }),
@@ -312,7 +312,7 @@ async function ui(browser, label, ctxOpts) {
   }
   await pg.locator('#cover button[aria-label="메뉴로"]').click(); C('‹로 메뉴 첫 화면에 돌아온다', await ev(() => moreSec === '' && document.getElementById('moreIdx').style.display !== 'none'));
   await ev(() => { isNative = () => true; scheduleNotifs = async () => {}; openSec('notify'); });
-  C('메뉴 › 알림 쪽(앱 흉내)', (await ev(() => document.querySelectorAll('#notifyBox .mrow').length)) >= 5);
+  C('메뉴 › 알림 쪽(앱 흉내)', (await ev(() => document.querySelectorAll('#notifyBox .mrow').length)) >= 4);
   await ev(() => { isNative = () => false; moreSec = ''; });
 
   // 8. 지난 알림
@@ -465,13 +465,13 @@ async function ui(browser, label, ctxOpts) {
   await ev(() => { go('today'); go('week'); });
   C('첫날: 할 일 탭에는 다섯 개 안내만 있고 계획 배너·A·B·C 고르기는 아직 없다', await ev(() => { const a = document.querySelector('#week .pbanner'), b = document.querySelector('#week .stickies'), q = document.querySelector('#today .qb > span'); return !a && !!b && !!q && q.style.display === 'none' && !/한꺼번에 추가하기/.test(document.querySelector('#today .qb').textContent); })); // 첫날엔 A·B·C를 숨긴다. 오늘 화면엔 「한꺼번에 추가하기」가 없다
   await ev(() => { go('today'); D.rocks.push({ id: 'f1', week: weekKey(new Date()), bucket: 'light', role: '', title: '첫 할 일', done: false, carry: 0, checks: {} }); dayOf(today()).picks.push('f1'); render(); });
-  C('하나 적으면 다음 것(Claude 맛보기) 하나만 권한다', await ev(() => { const st = [...document.querySelectorAll('#today .sticky.start')]; return st.length === 1 && /Claude/.test(st[0].textContent) && st[0].querySelectorAll('.tipq').length === 3; }));
+  C('하나 적으면 다음 것(Claude 맛보기) 하나만 권한다', await ev(() => { const st = [...document.querySelectorAll('#today .sticky.start')]; return st.length === 1 && /Claude/.test(st[0].textContent) && st[0].querySelectorAll('.tipq').length === 2; }));
   await pg.locator('#today .sticky.start button', { hasText: '나중에' }).click();
   C('나중에를 누르면 그날은 더 권하지 않는다', await ev(() => !document.querySelector('#today .sticky.start')));
   await ev(() => { D.guide.skip.agent = addDays(today(), -1); render(); });
   C('나중에: 다음 날에는 그 항목 말고 다음 항목(캘린더)을 권한다', await ev(() => { const e = document.querySelector('#today .sticky.start'); return !!e && /캘린더/.test(e.textContent); }));
   await ev(() => { D.guide.skip = { agent: addDays(today(), -3) }; render(); });
-  C('나중에: 사흘 뒤 같은 것을 다시 묻는다', await ev(() => { const e = document.querySelector('#today .sticky.start'); return !!e && e.querySelectorAll('.tipq').length === 3; }));
+  C('나중에: 사흘 뒤 같은 것을 다시 묻는다', await ev(() => { const e = document.querySelector('#today .sticky.start'); return !!e && e.querySelectorAll('.tipq').length === 2; }));
   await pg.locator('#today .sticky.start button', { hasText: '다시 보지 않기' }).click();
   C('다시 보지 않기: 그 항목은 끝나고 다음 항목을 권한다', await ev(() => { const e = document.querySelector('#today .sticky.start'); return D.guide.off.agent === true && !!e && /캘린더/.test(e.textContent); }));
   { const o = await overflow(); C('첫인사 한 장에 넘치는 줄이 없다', !o.length, o.slice(0, 4)); }
@@ -511,6 +511,11 @@ async function server() {
     C('비슷하기만 한 일은 끝내지 않고 id를 알려 준다', r.length === 1 && !r[0].done && tx.includes(r[0].id), [r, tx]);
     const id = of(await st(), '연구실 계약서 회신')[0].id; await m('planner_update', [{ id, done: false }]); r = of(await st(), '연구실 계약서 회신')[0]; C('끝낸 것을 되돌리면 그날 한 일에서도 빠진다', !r.done && !r.doneAt, r);
     const ask = async (ua, method) => JSON.stringify(await (await w.fetch(new Request(`https://x/u/${T}/mcp`, { method: 'POST', headers: { 'user-agent': ua }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method }) }), env)).json());
+    // 주간 리뷰는 뺐다: Claude 지침·도구에는 없고(심사 중인 ChatGPT에는 그대로), 그래도 오면 달력 기록과 B 할 일로 남긴다
+    { const ci = await ask('Claude-User', 'initialize'), ct = await ask('Claude-User', 'tools/list'), oi = await ask('openai-mcp/1.0.0', 'initialize'), ot = await ask('openai-mcp/1.0.0', 'tools/list');
+      C('주간 리뷰 적기는 Claude 지침·도구에서 빠지고 ChatGPT에는 그대로', !/kind=review|kind=candidate/.test(ci) && /5\) .{0,3}이번 주 정리/.test(ci) && /kind=yearreview/.test(ci) && !/candidate \(a suggested|"candidate"|"review"/.test(ct) && /"yearreview"/.test(ct) && /kind=review/.test(oi) && /"candidate"/.test(ot));
+      await m('planner_add', [{ text: '이번 주 리뷰 두 문장', kind: 'review' }, { text: '다음 주 후보로 온 일', kind: 'candidate', due: '2030-01-07' }]); const S5 = await st(), c5 = of(S5, '다음 주 후보로 온 일')[0];
+      C('리뷰·후보로 온 글도 버리지 않는다', Object.values(S5.days).some(d => (d.inbox || []).some(x => x.text === '이번 주 리뷰 두 문장' && x.kind === 'note' && x.log)) && !!c5 && c5.bucket === 'important' && c5.due === '2030-01-07'); }
     C('끝난 일 남기기 안내는 Claude에게만(ChatGPT 심사 중)', /7\) 사용자가 너에게 맡긴 일/.test(await ask('Claude-User', 'initialize')) && !/7\) 사용자가/.test(await ask('openai-mcp/1.0.0', 'initialize')) && /handed to you/.test(await ask('Claude-User', 'tools/list')) && !/handed to you/.test(await ask('openai-mcp/1.0.0', 'tools/list'))); }
   { // 비서가 사용자 없이 정리를 마치면(digest) 알림을 켠 아이폰으로 한 통
     const { privateKey } = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']), pem = '-----BEGIN PRIVATE KEY-----\n' + Buffer.from(await crypto.subtle.exportKey('pkcs8', privateKey)).toString('base64') + '\n-----END PRIVATE KEY-----';
@@ -676,7 +681,7 @@ async function lang(browser) {
     C('영어: 날짜 읽기는 날/달 순서(5/12 = 12월 5일), 달 자리가 12를 넘으면 달/날', await pg.evaluate(() => { const y = Number(today().slice(0, 4)), f = (m, d) => { const a = `${y}-${m}-${d}`; return a < today() ? `${y + 1}-${m}-${d}` : a; }; const a = parseDue('Submit form by 5/12'), b = parseDue('Submit form by 12/25'), c = parseDue('Pay rent due 1 Dec 6pm'); return a.due === f('12', '05') && a.cut === 'Submit form' && b.due === f('12', '25') && c.due === f('12', '01') && c.t === '18:00' && c.cut === 'Pay rent'; }));
     C('영어: 요일·tomorrow·시각을 읽고, 신호 없는 줄은 건드리지 않는다', await pg.evaluate(() => { const wd = n => addDays(today(), (n - new Date(today() + 'T00:00').getDay() + 7) % 7); const a = parseDue('Send report by Friday 6pm'), b = parseDue('Call Sam tomorrow 2pm', true), c = parseDue('Call by fri at 2:30pm'); return a.due === wd(5) && a.t === '18:00' && a.cut === 'Send report' && b.due === addDays(today(), 1) && b.t === '14:00' && c.t === '14:30' && !parseDue('buy milk', true) && !parseDue('I sat down by the river', true) && !parseDue('Review before meeting') && JSON.stringify(parseTime('2pm call Sam')) === '["14:00","call Sam"]'; }));
     C('영어: 날짜는 날-달 이름으로 적는다(13 Dec)', await pg.evaluate(() => md('2026-12-13') === '13 Dec' && kDate('2026-12-13') === '13 Dec' && ymLabel(2026, 11) === 'November 2026' && dTag(1) === 'tomorrow' && mdw('2026-12-13') === 'Sun 13 Dec' && relFix('Call mom tomorrow', addDays(today(), 1), today()) === 'Call mom' && relFix('Send tomorrow morning brief', addDays(today(), 1), today()) === 'Send ' + md(addDays(today(), 1)) + ' morning brief' && relFix('내일 통화', addDays(today(), 1), today()) === md(addDays(today(), 1)) + ' 통화'));
-    C('영어: 메뉴 안쪽·비서 포스트잇 이름·빠른 적기 안내가 영어다', await pg.evaluate(() => { go('more'); openSec('feats'); const a = document.body.innerText; go('today'); const b = document.getElementById('quickIn').placeholder; return /Due soon/.test(a) && /Weekly review/.test(a) && !/[가-힣]/.test(a.replace(/[^\n]*(교수자|연구자)[^\n]*/g, '')) && b === 'Add a to-do' && featTab(T('마감 임박')) === 'week' && featTab(T('주간 리뷰')) === 'review'; }), await pg.evaluate(() => { go('more'); openSec('feats'); return (document.body.innerText.match(/[^\n]*[가-힣][^\n]*/g) || []).slice(0, 5); }));
+    C('영어: 메뉴 안쪽·비서 포스트잇 이름·빠른 적기 안내가 영어다', await pg.evaluate(() => { go('more'); openSec('feats'); const a = document.body.innerText; go('today'); const b = document.getElementById('quickIn').placeholder; return /Due soon/.test(a) && !/Weekly review|Next week/.test(a) && !/[가-힣]/.test(a.replace(/[^\n]*(교수자|연구자)[^\n]*/g, '')) && b === 'Add a to-do' && featTab(T('마감 임박')) === 'week' && featTab(T('이번 주 숫자')) === 'review'; }), await pg.evaluate(() => { go('more'); openSec('feats'); return (document.body.innerText.match(/[^\n]*[가-힣][^\n]*/g) || []).slice(0, 5); }));
     C('영어: 약관·방침 링크는 영어판을 연다', await pg.evaluate(() => { go('more'); openSec('legal'); const a = document.querySelector('.msec[data-sec="legal"] a'); a.addEventListener('click', e => e.preventDefault()); a.click(); return a.getAttribute('href') === 'legal/terms.en.html'; }) && fs.existsSync(path.join(ROOT, 'legal/terms.en.html')) && fs.existsSync(path.join(ROOT, 'legal/privacy.en.html')));
     C('영어: 아직 옮기지 않은 화면도 오류 없이 뜬다', await pg.evaluate(() => { go('today'); go('week'); go('memo'); go('review'); return true; }) && !errs.length, errs);
     await ctx.close(); }
@@ -719,14 +724,14 @@ async function abroad(browser) {
     const r = await pg.evaluate(async () => { document.querySelectorAll('#tour,.intro,.login').forEach(e => e.remove()); const out = {};
       D.rocks = [['mon', '2026-12-21'], ['sun', '2026-12-27'], ['before', '2026-12-20']].map(([t, d]) => ({ id: t, title: t, bucket: 'urgent', done: true, doneAt: d, checks: { [d]: true }, week: '2026-12-14', role: '' })).concat([{ id: 'x', title: 'Tax form', bucket: 'urgent', due: '2026-12-29', done: false, checks: {}, week: '2026-12-21', role: '' }]);
       go('review'); const m = () => document.querySelector('#review b').textContent, sel = () => document.getElementById('review').innerText; const a = [m()]; moveMonth(1); a.push(m()); moveMonth(1); a.push(m()); moveMonth(-3); a.push(m()); out.months = a.join('|'); calMonth = null; selDay('2026-12-24'); out.day = /Thu, Dec 24/.test(sel()); out.wno = /W52/.test(sel()) && /W52/.test(document.body.innerText) && !/W51/.test(document.body.innerText);
-      const f = weekFacts(reviewWeek()); out.facts = f.done.map(x => x.title).join() + ' ' + f.next;
+      D.preview = 'paid'; D.reviews = { [reviewWeek()]: { summary: 'OLD REVIEW', candidates: [{ id: 'c', title: 'OLD CAND' }] } }; go('review'); out.week = /2 done|Done: 2|2 finished/i.test(sel()) + '|' + /OLD/.test(sel()); out.wtx = sel().slice(-200);
       const pend = []; window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { LocalNotifications: { schedule: async x => { pend.push(...x.notifications); }, cancel: async () => {}, getPending: async () => ({ notifications: pend }) } } };
       D.settings = Object.assign({}, D.settings, { notify: { on: true, off: {} } }); await scheduleNotifs(); const at = n => { const d = new Date(n.schedule.at); return dstr(d) + ' ' + d.getHours(); };
       out.sun = pend.filter(n => /week/i.test(n.title)).map(at).join(); out.tmr = pend.filter(n => /Due tomorrow: Tax/.test(n.body)).map(at).join(); return out; });
     C('달력 달 이름과 앞뒤로 넘기기', r.months === 'December 2026|January 2027|February 2027|November 2026', r.months);
     C('고른 날과 주 번호가 밀리지 않는다', r.day && r.wno, r);
-    C('주간 리뷰는 월~일, 다음 주는 다음 월요일', r.facts === 'mon,sun 2026-12-28', r.facts);
-    C('회고 알림은 일요일, 「내일까지」는 마감 전날에만', r.sun === '2026-12-27 20' && r.tmr === '2026-12-28 8,2026-12-28 21', [r.sun, r.tmr]); C('오류가 없다', !errs.length, errs); await ctx.close(); }
+    C('이번 주 숫자는 월~일만 세고, 예전 주간 리뷰·후보는 달력에 안 보인다', r.week === 'true|false', [r.week, r.wtx]);
+    C('일요일 회고 알림은 없고, 「내일까지」는 마감 전날에만', r.sun === '' && r.tmr === '2026-12-28 8,2026-12-28 21', [r.sun, r.tmr]); C('오류가 없다', !errs.length, errs); await ctx.close(); }
   for (const [loc, want] of [['en-US', '2027-01-05'], ['en-GB', '2027-05-01']]) { const { ctx, pg } = await open('America/New_York', loc); const d = await pg.evaluate(() => (parseDue('Dentist 1/5', true) || {}).due); check(`[${loc}] 1/5를 그 나라 순서로 읽는다`, d === want, d); await ctx.close(); }
   // 시각: 미국 영어만 3:30 PM, 저장과 알림 열쇠는 늘 15:30
   for (const [loc, us] of [['en-US', true], ['en-GB', false]]) { const { ctx, pg, errs } = await open('America/New_York', loc);
@@ -771,7 +776,7 @@ async function firstRun(browser) {
   await pg.reload(); await pg.waitForTimeout(1300);
   C('다시 켜면 소개가 안 뜬다', await ev(() => !document.getElementById('tour')));
   await ev(() => { document.querySelectorAll('.intro,.login,.dpick').forEach(e => e.remove()); moreSec = ''; go('more'); }); await pg.click('#moreIdx .mrow:has-text("Claude와 잘 쓰는 법")');
-  C('메뉴 › Claude와 잘 쓰는 법: 상황별 문장 세 개가 오늘 맨 위에', await ev(() => document.querySelectorAll('#today .sticky.start .tipq').length === 3));
+  C('메뉴 › Claude와 잘 쓰는 법: 상황별 문장 두 개가 오늘 맨 위에', await ev(() => document.querySelectorAll('#today .sticky.start .tipq').length === 2));
   await ev(() => { _tipsShow = false; render(); });
   C('비서를 연결한 다음 날에만 매일 아침 정리를 권한다', await ev(() => { tourEnd(); D.agent = { at: new Date().toISOString(), w: 1 }; D.settings = Object.assign({}, D.settings, { calUrl: 'x', ai: true }); D.guide.skip = {}; D.guide.firstDay = ''; const a = helloNext(); D.guide.agentDay = addDays(today(), -1); const b = helloNext(); return !a && !!b && b.id === 'digest'; }));
   // 같은 일을 두 번 적지 않는다
@@ -782,10 +787,10 @@ async function firstRun(browser) {
   C('오늘 칸에 이미 있는 일을 또 적으면 새로 만들지 않고 그 줄을 가져온다', dp[0], dp);
   C('한꺼번에 넣을 때 이미 있는 줄은 건너뛴다', dp[1], dp);
   C('끝낸 일과 같은 제목은 새로 적을 수 있다', dp[2], dp);
-  C('첫 주 안내 알림: 연결 안 했으면 1일 연결 권하기 하나, 연결했으면 아침·회의 뒤·금요일 세 문장', await ev(() => { const g0 = JSON.stringify(D.guide), a0 = D.agent;
+  C('첫 주 안내 알림: 연결 안 했으면 1일 연결 권하기 하나, 연결했으면 아침·회의 뒤 두 문장', await ev(() => { const g0 = JSON.stringify(D.guide), a0 = D.agent;
     D.guide = { done: {}, off: {}, newbie: today() }; D.agent = null; const a = guideNotifs(Date.now()); const a1 = a.length === 1 && /연결/.test(a[0].title) && a[0].at.getHours() === 8;
-    D.agent = { at: new Date().toISOString(), name: 'claude' }; const b = guideNotifs(Date.now()); const fri = b.find(n => n.id === 4002); const b1 = b.length === 3 && !!fri && fri.at.getDay() === 5 && fri.at.getHours() === 17;
-    guideTap(4001); const t = document.querySelectorAll('#today .sticky.start .tipq').length === 3; _tipsShow = false;
+    D.agent = { at: new Date().toISOString(), name: 'claude' }; const b = guideNotifs(Date.now()); const b1 = b.length === 2 && b[1].id === 4001 && b[1].at.getHours() === 13;
+    guideTap(4001); const t = document.querySelectorAll('#today .sticky.start .tipq').length === 2; _tipsShow = false;
     D.guide = JSON.parse(g0); D.agent = a0; render(); return a1 && b1 && t; }));
   C('연결 화면을 열고 「나중에」면 닫힌다', await ev(() => { claudeConnect(); const on = !!document.getElementById('setup') && /Claude/.test(document.getElementById('setup').textContent); setupNoClaude(); return on; }));
   await pg.waitForTimeout(400);
