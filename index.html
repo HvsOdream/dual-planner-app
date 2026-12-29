@@ -293,7 +293,7 @@ body.kb .tabbar { display: none; }
 .dpf { display: flex; justify-content: space-between; align-items: center; padding-top: 10px; } .dpf button { height: 44px; padding: 0 6px; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; color: var(--ink-2); } .dpf .go { font-weight: 700; color: var(--ink); }
 .dbtn { text-align: left; min-width: 84px; } .dbtn.none { color: var(--muted); }
 .memogo { display: flex; justify-content: flex-end; padding: 4px 16px 0 52px; } .memogo button { height: 44px; min-width: 96px; padding: 0 22px; border-radius: 22px; font-size: 16px; font-weight: 700; color: var(--paper); background: var(--ink); } .memogo button.off { background: transparent; color: var(--muted); border: 1.5px solid var(--rule); }
-.npop { position: fixed; inset: 0; z-index: 125; background: rgba(31,24,16,.46); display: flex; align-items: center; justify-content: center; padding: 20px 18px calc(20px + env(safe-area-inset-bottom)); }
+/* 표지(.intro 120)·로그인(110)·시작 준비(108)보다 아래: 앱이 켜지는 중에 그 위로 떠오르지 않게 */ .npop { position: fixed; inset: 0; z-index: 105; background: rgba(31,24,16,.46); display: flex; align-items: center; justify-content: center; padding: 20px 18px calc(20px + env(safe-area-inset-bottom)); }
 .npbox { width: 100%; max-width: 440px; max-height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; animation: npin .22s ease-out 1; }
 .npbox .stickies { margin: 0; padding: 6px 4px; grid-template-columns: minmax(0,1fr); } .npbox .sticky { box-shadow: 0 18px 40px rgba(0,0,0,.34); }
 .npf { display: flex; justify-content: center; padding-top: 14px; } .npf button { height: 44px; padding: 0 18px; border-radius: 22px; background: var(--paper); color: var(--ink); font-size: 15px; font-weight: 700; }
@@ -1328,13 +1328,13 @@ function renderToday() {
   const inPick = id => (day.picks||[]).includes(id);
   const dueSoon = openItems().filter(r => !inPick(r.id) && !r.routine && r.due && r.due <= soon).sort((x, y) => (x.due + (x.dueT || '99')) < (y.due + (y.dueT || '99')) ? -1 : 1);
   const sugg = openItems().filter(r => !inPick(r.id) && !dueSoon.includes(r) && (r.bucket==='urgent' || (r.routine && checkedCount(r) < r.routine)));
-  const back = ds === today() && backMode(), tp = tapped('morning');
+  const back = ds === today() && backMode(), tp = tapped('morning'), ta = tapped('appt');
   // 맨 위 포스트잇은 한 장만 펴 둔다(아침엔 브리핑이 먼저). 나머지는 '몇 장 더'로 접는다
   const pkOn = ds === today() && !back && pickShow();
   const pkOpen = pkOn && (_pkOpen || !picks.length); // 후보를 한 줄로 접어 둔 동안에는 브리핑을 붙인다(펴면 고르기 포스트잇이 그 자리를 대신한다)
-  const tops = [trialHtml(ds), ds === today() && _dump ? helloHtml() : '', tp && !back ? briefHtml(ds) : '', notifStickies(ds), ds === today() && !_dump ? sheetHtml() : '', back ? `<div class="stickies">${backHtml()}</div>` : '', back || tp || pkOpen ? '' : briefHtml(ds), ds === today() && !_dump ? helloHtml() : '', back ? '' : niceHtml(ds)].filter(Boolean);
+  const tops = [ta ? notifStickies(ds) : '', tp && !back ? briefHtml(ds) : '', trialHtml(ds), ds === today() && _dump ? helloHtml() : '', ta ? '' : notifStickies(ds), ds === today() && !_dump ? sheetHtml() : '', back ? `<div class="stickies">${backHtml()}</div>` : '', back || tp || pkOpen ? '' : briefHtml(ds), ds === today() && !_dump ? helloHtml() : '', back ? '' : niceHtml(ds)].filter(Boolean);
   // 포스트잇은 「오늘 할 것」과 일정 아래에 둔다. 처음 적는 날·알림을 누르고 온 때·돌아온 날만 맨 위에 편다
-  const topFirst = (ds === today() && _dump) || back || tp;
+  const topFirst = (ds === today() && _dump) || back || tp || ta;
   const topsH = `${tops[0] || ''}${tops.length > 1 ? `<button class="morenotes" onclick="_moreNotes=!_moreNotes;renderToday()">${T('포스트잇 {a}장 더', { a: tops.length - 1 })}${LANG === 'ko' ? ' ' : ' · '}${_moreNotes ? T('접기') : T('보기')}</button><div id="moreNotes" style="display:${_moreNotes ? 'block' : 'none'}">${tops.slice(1).join('')}</div>` : ''}`;
   let h = `<div class="sp"></div>${fresh.length ? `<button class="notebar" aria-expanded="${_noteOpen}" onclick="noteBar()"><b>${T('비서 메모 {n}건', { n: fresh.length })}</b><span>${_noteOpen ? T('접기') : T('펼치기')}</span></button>${_noteOpen ? notePager(fresh, 'top') : ''}` : ''}${topFirst ? topsH : ''}
 
@@ -2388,7 +2388,7 @@ function notifLine(k, ds, label) {
 }
 // 방금 누른 알림: 10분 동안 그 포스트잇을 맨 위에 두고, 처음 2초 남짓 강조한다
 let nTap = null;
-// 알림을 눌러 들어오면 그 포스트잇 한 장을 화면 가운데에 띄운다. 띄운 동안 오늘 화면에서는 뺀다(같은 것이 두 번 보이지 않게)
+// 아침·약속 알림은 띄우지 않고 오늘 맨 위에 붙여 강조만 한다(12/29 교수님: 맨 위 레이어에 떠 있어 버그처럼 보인다). 오늘 화면에 자리가 없는 저녁 것만 화면 가운데에 띄운다. 띄운 동안 오늘 화면에서는 뺀다(같은 것이 두 번 보이지 않게)
 let nPop = '', _inPop = false;
 function popHidden(k) { return nPop === k && !_inPop; }
 function popHtml(k) { const ds = today(); _inPop = true; let h = ''; try { h = k === 'morning' ? briefHtml(ds) : k === 'evening' ? eveHtml(ds) : apptHtml(ds); } finally { _inPop = false; } return h && k !== 'morning' ? `<div class="stickies">${h}</div>` : h; }
@@ -2447,7 +2447,7 @@ function openFromNotif(k, pop) {
   const ds = today(); sweepNotifs(); nTap = { k, ds, at: Date.now() };
   const off = D.noteOff || {}; // 떼어 둔 것이어도 알림을 눌러 들어오면 다시 붙인다
   if (k === 'morning') delete off['brief:' + ds]; else if (k === 'evening') { delete off['eve:' + ds]; eveOpen = ds; } else Object.keys(off).forEach(x => { if (x.indexOf('appt:') === 0) delete off[x]; });
-  nPop = pop ? k : ''; if (nPop && !popHtml(k)) nPop = ''; // 띄울 게 없으면(이미 닫은 날 등) 그냥 연다
+  nPop = pop && k !== 'morning' && k !== 'appt' ? k : ''; if (nPop && !popHtml(k)) nPop = ''; // 띄울 게 없으면(이미 닫은 날 등) 그냥 연다
   go('today'); window.scrollTo(0, 0);
   const p = document.getElementById('p-today'); if (p) p.scrollTop = 0;
   unflashSoon();

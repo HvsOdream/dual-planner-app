@@ -184,7 +184,7 @@ function playindexHtml(P) {
   let h = `<h2>플레이인덱스 · playindex.ai</h2>${links}
   <div class="kpis" style="margin-top:10px"><div class="kpi"><b>${N(t.views)}${up(N(t.views), N(y.views))}</b><span>오늘 페이지 조회 · 어제 ${N(y.views)}</span></div><div class="kpi"><b>${N(t.uniq)}</b><span>오늘 방문자(추정)</span></div>
     <div class="kpi"><b>${v7}</b><span>7일 페이지 조회</span></div><div class="kpi"><b>${mt}</b><span>오늘 MCP 도구 호출</span></div><div class="kpi"><b>${m7}</b><span>7일 MCP 도구 호출</span></div>
-    <div class="kpi"><b>${sum((P.bots || []).map(([, n]) => ({ n })), 'n')}</b><span>24시간 AI 봇 요청</span></div></div>`;
+    <div class="kpi"><b>${sum((P.bots || []).map(([, n]) => ({ n })), 'n')}</b><span>24시간 AI 봇 요청</span></div>${P.human7 == null ? '' : `<div class="kpi"><b>${N(P.human7)}</b><span>7일 사람 방문 페이지(Web Analytics)</span></div>`}</div>`;
   if (D.length) h += `<div class="bars" style="margin-top:10px">${D.map((x, i) => `<i class="${N(x.views) ? '' : 'z'} ${i === D.length - 1 ? 'td' : ''}" style="height:${N(x.views) ? Math.max(6, N(x.views) / max * 100) : 2}%" title="${esc(x.day)} · 조회 ${N(x.views)} · 방문자 ${N(x.uniq)}"></i>`).join('')}</div><div class="axis"><span>${esc(D[0].day.slice(5))}</span><span>오늘</span></div>`;
   h += `<div class="card" style="margin-top:10px;font-size:13px;line-height:2"><b>AI 봇(24시간)</b> ${chips(P.bots)}<br><b>AI에서 넘어온 방문(7일)</b> ${chips(P.refs)}<br><b>MCP 도구(7일)</b> ${chips(rows(P.mcpTools))}<br><b>MCP 클라이언트(7일)</b> ${chips(rows(P.mcpClients))}</div>`;
   if (P.error || P.mcpError) h += `<div class="note err">일부를 못 읽었어요 · ${esc(P.error || '')} ${esc(P.mcpError || '')}</div>`;

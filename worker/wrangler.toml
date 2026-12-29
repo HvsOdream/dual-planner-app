@@ -42,7 +42,7 @@ GCAL_REDIRECTS = "https://app.contenthibi.com/"
 # 관리자 화면의 플레이인덱스 칸: 계정·영역 ID(비밀 아님). 읽기 토큰 PLAYINDEX_CF_TOKEN은 저장소 Secrets에서 넣는다
 PLAYINDEX_CF_ACCOUNT = "3e0f8aaebadcb0b24497090e4e4cb965"
 PLAYINDEX_ZONE = "59082c89c4813ccd66bef2fc318f9ebc"
-PLAYINDEX_RUM_SITE = "10471913cd16438bb5289305687f6419"
+PLAYINDEX_RUM_SITE = "e8f78121c9ea4a6184e4ff4524b8f38f" # Web Analytics playindex.ai (2026-12-28 등록). 옛 pages.dev 사이트 10471913…는 꺼짐
 # 알림 메일 보내는 주소(contenthibi.com 메일 전달 도메인)와 받는 주소
 NOTIFY_FROM = "alert@contenthibi.com"
 NOTIFY_TO = "withsky0@gmail.com"
